@@ -101,6 +101,11 @@ final class Account {
         try await call("/rest/v1/\(path)", method: method, token: try await accessToken(), json: json, prefer: prefer)
     }
 
+    /// Database function anyone can call, signed in or not (share links).
+    func publicRPC(_ fn: String, query: String = "", json: Any) async throws -> Data {
+        try await call("/rest/v1/rpc/\(fn)\(query)", method: "POST", json: json)
+    }
+
     // MARK: Plumbing
 
     private func call(_ path: String, method: String = "GET", token: String? = nil, json: Any? = nil, prefer: String? = nil) async throws -> Data {

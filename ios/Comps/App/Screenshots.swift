@@ -54,6 +54,28 @@ enum Screenshots {
                     entry("665", "1", since: 11, log: [[11, 1]]), entry("665", "3", since: 1, log: [[1, 1]]), entry("1067", "4", since: 6, log: [[6, 1]])])
     }
 
+    /// A shared collection for the pictures: Misty's cards, a few graded and doubled, and her trade list.
+    @MainActor
+    static func sampleShared() -> (SharedProfile, [SharedCard], [SharedCard]) {
+        let picks: [(String, String, String, String)] = [
+            ("tcg:246723", "Umbreon VMAX (Alternate Art Secret)", "Evolving Skies", "215"), ("tcg:509980", "Charizard ex", "Obsidian Flames", "223"),
+            ("tcg:517051", "Mew ex", "Scarlet & Violet 151", "205"), ("tcg:246733", "Rayquaza VMAX (Alternate Art Secret)", "Evolving Skies", "218"),
+            ("tcg:250303", "Pikachu", "Celebrations", "005"),
+        ]
+        var cards: [SharedCard] = []
+        for (i, p) in picks.enumerated() {
+            cards.append(SharedCard(id: "s\(i)", kind: nil, cardId: p.0, name: p.1, setName: p.2, number: p.3,
+                                    image: "https://tcgplayer-cdn.tcgplayer.com/product/\(p.0.dropFirst(4))_200w.jpg", variant: nil,
+                                    grader: i == 2 ? "PSA" : nil, grade: i == 2 ? "10" : nil, condition: "NM", language: nil,
+                                    quantity: i == 4 ? 3 : 1, customValue: nil, addedAt: Double(i), value: nil))
+        }
+        let profile = SharedProfile(title: nil, name: "Misty", handle: "misty_trades", area: "Shelbyville", trader: true,
+                                    cards: 7, unique: 5, graded: 1, updatedAt: nil, showValues: true, showTrade: true)
+        var have = cards[1]; have.kind = "have"; have.id = nil
+        var want = cards[4]; want.kind = "want"; want.id = nil
+        return (profile, cards, [have, want])
+    }
+
     /// A few weeks of Tuesday-morning deliveries at the first sample store.
     static func sampleStockHistory() -> StockHistoryDoc {
         let now = Date().timeIntervalSince1970 * 1000

@@ -58,6 +58,8 @@ struct RootView: View {
     @State private var selection: AppTab = RootView.firstTab
     @State private var scanning = false
     @State private var storeProblem = CompsApp.storeProblem
+    /// A shared collection opened from a link (or screenshot mode's "-shared").
+    @State private var openShared: SharedLink? = Screenshots.flag("-shared") ? SharedLink(token: String(repeating: "ab", count: 16)) : nil
     @State private var rescued = CompsApp.rescued != nil
     @State private var crashed = CrashLog.last != nil
     /// Screenshot mode: a sample scan being checked (see -review).
@@ -101,6 +103,11 @@ struct RootView: View {
             ScannerView()
         }
         .onOpenURL { url in
+            // comps://share/<code>: someone's shared collection (the website's "Open in the app").
+            if url.scheme == "comps", url.host == "share", let token = ShareAPI.token(from: url.absoluteString) {
+                openShared = SharedLink(token: token)
+                return
+            }
             // comps://connect?url=… from the website's Settings page QR code.
             if let pair = PairingScanner.parse(url.absoluteString) {
                 dataURL = pair.0
@@ -110,6 +117,7 @@ struct RootView: View {
                 }
             }
         }
+        .fullScreenCover(item: $openShared) { link in SharedCollectionView(token: link.token) }
         .alert("Couldn’t open your saved cards", isPresented: $storeProblem) {
             Button("Copy details") { UIPasteboard.general.string = CompsApp.storeError }
             Button("OK", role: .cancel) {}

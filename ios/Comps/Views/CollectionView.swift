@@ -19,6 +19,7 @@ struct CollectionView: View {
     @AppStorage("collection.layout") private var layoutRaw = Layout.list.rawValue
     /// Screenshot mode opens Master Sets straight away ("-tab masterSets").
     @State private var showMasterSets = Screenshots.value("-tab") == "masterSets"
+    @State private var sharing = Screenshots.flag("-shareSheet")
     var onScan: () -> Void
 
     enum Filter: String, CaseIterable { case all = "All", raw = "Raw", graded = "Graded" }
@@ -106,6 +107,8 @@ struct CollectionView: View {
                         .accessibilityLabel("History")
                     Button { showMasterSets = true } label: { Image(systemName: "checklist") }
                         .accessibilityLabel("Master Sets")
+                    Button { sharing = true } label: { Image(systemName: "square.and.arrow.up") }
+                        .accessibilityLabel("Share your collection")
                 }
             }
             .topBarButtons(first: true)
@@ -129,6 +132,7 @@ struct CollectionView: View {
             .task { await refresh() }
             .sheet(item: $editing) { h in HoldingEditor(holding: h) }
             .fullScreenCover(isPresented: $showMasterSets) { MasterSetsView(inSheet: true) }
+            .sheet(isPresented: $sharing) { ShareSheetView() }
         }
     }
 
