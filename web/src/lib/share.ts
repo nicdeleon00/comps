@@ -5,7 +5,12 @@ import { rest, rpc, publicRpc, accountsEnabled } from './supabase';
 import { BASE } from './router';
 import { post } from './api';
 
-export type ShareSettings = { token: string; title: string | null; show_values: boolean; show_trade: boolean; hidden: string[]; views: number; created_at: number };
+export type ShareSettings = { token: string; title: string | null; show_values: boolean; show_trade: boolean; hidden: string[]; views: number; created_at: number; listed: boolean };
+/** A listed collector in Collectors. */
+export type Collector = {
+  token: string; title: string | null; name: string | null; handle: string | null; area: string | null; trader: boolean;
+  cards: number; uniq: number; graded: number; preview: string[]; updated_at: number | null;
+};
 export type SharedProfile = {
   title: string | null; name: string | null; handle: string | null; area: string | null; trader: boolean;
   cards: number; unique: number; graded: number; updated_at: number | null; show_values: boolean; show_trade: boolean; since: number;
@@ -27,7 +32,7 @@ export const tokenFrom = (text: string) => /(?:^|\/s\/|share\/)([a-f0-9]{32})\b/
 // ---------------------------------------------------------------- your link
 export async function myShare(): Promise<ShareSettings | null> {
   if (!accountsEnabled) return null;
-  const rows = await rest<ShareSettings[]>('collection_shares?revoked=eq.false&select=token,title,show_values,show_trade,hidden,views,created_at');
+  const rows = await rest<ShareSettings[]>('collection_shares?revoked=eq.false&select=token,title,show_values,show_trade,hidden,views,created_at,listed');
   return rows[0] ?? null;
 }
 export async function startSharing(): Promise<ShareSettings | null> {
@@ -39,11 +44,17 @@ export async function newLink(): Promise<ShareSettings | null> {
   return myShare();
 }
 export const stopSharing = () => rpc('stop_sharing', { renew: false });
-export async function updateShare(token: string, patch: Partial<Pick<ShareSettings, 'title' | 'show_values' | 'show_trade' | 'hidden'>>) {
+export async function updateShare(token: string, patch: Partial<Pick<ShareSettings, 'title' | 'show_values' | 'show_trade' | 'hidden' | 'listed'>>) {
   await rest(`collection_shares?token=eq.${token}`, { method: 'PATCH', body: JSON.stringify({ ...patch, updated_at: Date.now() }) });
 }
 
 // ---------------------------------------------------------------- someone's link (no account needed)
+/** Collectors who listed their link, a page at a time, newest activity first. */
+export const findCollectors = (q: string, offset = 0, limit = 30) =>
+  publicRpc<Collector[]>('find_collectors', { q: q.trim().slice(0, 60), lim: limit, off: offset });
+export const collectorName = (c: { title: string | null; name: string | null; handle: string | null }) =>
+  c.title || c.name || (c.handle ? `@${c.handle}` : 'A collector');
+
 export const sharedProfile = (token: string) => publicRpc<SharedProfile | null>('shared_profile', { code: token });
 
 /** Every row, a page at a time (the server sends at most 1,000 per request). */

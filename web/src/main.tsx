@@ -7,7 +7,7 @@ import { useData, setToken, invalidate, STATIC } from './lib/api';
 import { startSync } from './lib/sync';
 import { ago, num } from './lib/format';
 import type { Status } from './lib/types';
-import { Mark, IconMarket, IconTag, IconStack, IconStar, IconGear, IconSearch, IconBinder, IconChecklist, IconX, IconBack, IconHistory, IconStore, IconTrade } from './components/icons';
+import { Mark, IconMarket, IconTag, IconStack, IconStar, IconGear, IconSearch, IconBinder, IconChecklist, IconX, IconBack, IconHistory, IconStore, IconTrade, IconPeople } from './components/icons';
 import { Palette, openPalette, type PaletteOpts } from './components/Palette';
 import { Sheet, Field } from './components/ui';
 import { MarketPage, lastRefresh } from './pages/Market';
@@ -23,6 +23,7 @@ import { MasterSetsPage, MasterSetPage } from './pages/MasterSets';
 import { StockPage, StockStorePage } from './pages/Stock';
 import { TradePage, TraderPage, useTradeWaiting } from './pages/Trade';
 import { SharedPage } from './pages/SharedCollection';
+import { CollectorsPage } from './pages/Collectors';
 import { useAccount } from './components/Account';
 import { accountsEnabled } from './lib/supabase';
 
@@ -37,6 +38,7 @@ const NAV = [
 // Sidebar only; on a phone these are reached from their section (History from Collection, Market from Deals, Watchlist from the top bar).
 const MORE = [
   { href: '/market', label: 'Market', icon: IconMarket },
+  { href: '/collectors', label: 'Collectors', icon: IconPeople },
   { href: '/history', label: 'History', icon: IconHistory },
   { href: '/sets', label: 'Sets', icon: IconBinder },
   { href: '/watchlist', label: 'Watchlist', icon: IconStar },
@@ -51,6 +53,7 @@ function route(path: string, panel = false) {
   const ss = /^\/stock\/store\/([^/]+)$/.exec(path);
   if (ss) return { title: 'Store', el: <StockStorePage id={decodeURIComponent(ss[1])} key={ss[1]} /> };
   if (path === '/trade') return { title: 'Trade', el: <TradePage /> };
+  if (path === '/collectors') return { title: 'Collectors', el: <CollectorsPage /> };
   const sh = /^\/s\/([a-f0-9]{32})$/i.exec(path);
   if (sh) return { title: 'Shared collection', el: <SharedPage token={sh[1].toLowerCase()} key={sh[1]} /> };
   const tr = /^\/trade\/u\/([^/]+)$/.exec(path);
@@ -74,7 +77,7 @@ function sectionOf(path: string) {
   if (path === '/' || path === '/collection' || path === '/history') return '/';
   if (path === '/deals' || path === '/grading') return '/deals';
   if (path === '/market' || path.startsWith('/sets')) return '/deals';
-  if (path.startsWith('/trade')) return '/trade';
+  if (path.startsWith('/trade') || path === '/collectors') return '/trade';
   return NAV.find((n) => n.href !== '/' && path.startsWith(n.href))?.href ?? null;
 }
 

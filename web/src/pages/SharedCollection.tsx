@@ -25,7 +25,25 @@ const numberOrder = (a: { set_name: string | null; number: string | null; name: 
 const thumb = (c: { card_id: string; name: string; image: string | null; set_name: string | null; number: string | null }) =>
   ({ id: c.card_id, name: c.name, game: 'pokemon' as const, image: c.image, set: c.set_name, number: c.number });
 const ownerName = (p: SharedProfile) => p.title || p.name || (p.handle ? `@${p.handle}` : 'A collector');
-const isPhone = () => /iPhone|iPad|iPod/i.test(navigator.userAgent);
+/** iPhone or iPad (an iPad's Safari says it's a Mac, but has a touch screen). */
+const isPhone = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+/** On an iPhone, open the link in the app straight away. If the app doesn't open (not installed,
+ *  or the question was turned down), that's remembered and the page stays, with its button. */
+const APP_PREF = 'comps.openInApp';
+function tryApp(token: string) {
+  let pref: string | null = null;
+  try { pref = localStorage.getItem(APP_PREF); } catch { /* private mode */ }
+  if (pref === 'no' || new URLSearchParams(location.search).has('web')) return;
+  let left = false;
+  const away = () => { if (document.visibilityState === 'hidden') left = true; };
+  document.addEventListener('visibilitychange', away);
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', away);
+    try { localStorage.setItem(APP_PREF, left ? 'yes' : 'no'); } catch { /* private mode */ }
+  }, 2500);
+  location.href = appUrl(token);
+}
 
 /** Someone's collection from a link they sent: no account needed. */
 export function SharedPage({ token }: { token: string }) {
@@ -65,6 +83,8 @@ export function SharedPage({ token }: { token: string }) {
   }, [token]);
 
   useEffect(() => { document.title = profile ? `${ownerName(profile)} · Comps` : 'Shared collection · Comps'; }, [profile]);
+  // Only for a link that works, so a dead link doesn't open the app to say so.
+  useEffect(() => { if (profile && isPhone()) tryApp(token); }, [Boolean(profile), token]);
 
   const words = fold(query).split(/\s+/).filter(Boolean);
   const source: { list: (Card | (SharedTradeCard & { value: number | null }))[] } = {
@@ -125,7 +145,7 @@ export function SharedPage({ token }: { token: string }) {
           <div class="muted">{[profile.title && profile.handle ? `@${profile.handle}` : null, profile.area, profile.updated_at ? `updated ${ago(profile.updated_at)}` : null].filter(Boolean).join(' · ')}</div>
         </div>
         <div class="shared-actions">
-          {isPhone() && <a class="btn primary" href={appUrl(token)}>Open in the app</a>}
+          {isPhone() && <a class="btn primary" href={appUrl(token)} onClick={() => { try { localStorage.setItem(APP_PREF, 'yes'); } catch { /* private mode */ } }}>Open in the app</a>}
           {profile.trader && profile.handle && user && <Link class="btn" href={`/trade/u/${profile.handle}`}><IconTrade size={16} />Make an offer</Link>}
           <button class="btn" onClick={copy}>Copy link</button>
         </div>

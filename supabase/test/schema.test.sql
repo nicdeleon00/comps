@@ -288,6 +288,32 @@ do $$ begin
 end $$;
 reset role;
 
+-- Collectors: nobody is listed until they choose to be.
+set role anon;
+do $$ begin if (select count(*) from public.find_collectors()) <> 0 then raise exception 'listed without choosing'; end if; end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+update public.collection_shares set listed = true where user_id = auth.uid();
+reset role;
+set role anon;
+do $$ declare r record; begin
+  select * into r from public.find_collectors();
+  if r.token <> current_setting('test.share1') or r.handle <> 'ash_k' or r.cards <> 6 or r.uniq <> 2 then raise exception 'listing wrong: %', row_to_json(r); end if;
+  if r.preview is null then raise exception 'preview missing'; end if;
+  if (select count(*) from public.find_collectors('ASH')) <> 1 then raise exception 'search by name failed'; end if;
+  if (select count(*) from public.find_collectors('nobody here')) <> 0 then raise exception 'search matched wrongly'; end if;
+  if (select count(*) from public.find_collectors('%')) <> 0 then raise exception '%% treated as a wildcard'; end if;
+  if (select count(*) from public.find_collectors('', 1000, 0)) <> 1 or (select count(*) from public.find_collectors('', 30, 1)) <> 0 then raise exception 'paging wrong'; end if;
+end $$;
+reset role;
+-- The result never carries the owner's account id.
+do $$ begin
+  if exists (select 1 from information_schema.routines r join information_schema.parameters p on p.specific_name = r.specific_name
+             where r.routine_name = 'find_collectors' and p.parameter_name in ('user_id', 'cost', 'notes')) then
+    raise exception 'find_collectors exposes private fields';
+  end if;
+end $$;
+
 -- A new link ends the old one at once and keeps the settings; stopping ends it.
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 do $$ declare t text; begin
@@ -295,8 +321,10 @@ do $$ declare t text; begin
   if t = current_setting('test.share1') or t !~ '^[a-f0-9]{32}$' then raise exception 'renew failed'; end if;
   if public.shared_profile(current_setting('test.share1')) is not null then raise exception 'old link still works'; end if;
   if public.shared_profile(t) is null or (select show_values from public.collection_shares where token = t) then raise exception 'new link wrong'; end if;
+  if (select token from public.find_collectors()) <> t then raise exception 'new link not listed in place of the old'; end if;
   perform public.stop_sharing(false);
   if public.shared_profile(t) is not null then raise exception 'stopped link still works'; end if;
+  if (select count(*) from public.find_collectors()) <> 0 then raise exception 'stopped link still listed'; end if;
   if public.share_collection() = t then raise exception 'a stopped link came back'; end if;
 end $$;
 reset role;

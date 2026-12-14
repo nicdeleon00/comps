@@ -410,6 +410,8 @@ create table if not exists public.collection_shares (
   created_at bigint not null default public.now_ms(),
   updated_at bigint not null default public.now_ms()
 );
+-- Listed: shown in Collectors, where anyone can find the link. Off unless the owner turns it on.
+alter table public.collection_shares add column if not exists listed boolean not null default false;
 create unique index if not exists collection_shares_live on public.collection_shares (user_id) where not revoked;
 alter table public.collection_shares enable row level security;
 -- Owners see and change their own links (settings, hidden cards); nobody else reads this table.
@@ -444,8 +446,9 @@ begin
   update collection_shares set revoked = true, updated_at = public.now_ms() where user_id = auth.uid() and not revoked;
   if not renew then return null; end if;
   t := replace(gen_random_uuid()::text, '-', '');
-  insert into collection_shares (token, user_id, title, show_values, show_trade, hidden)
-    values (t, auth.uid(), old.title, coalesce(old.show_values, true), coalesce(old.show_trade, true), coalesce(old.hidden, '{}'));
+  insert into collection_shares (token, user_id, title, show_values, show_trade, hidden, listed)
+    values (t, auth.uid(), old.title, coalesce(old.show_values, true), coalesce(old.show_trade, true), coalesce(old.hidden, '{}'),
+            coalesce(old.listed, false));
   return t;
 end $$;
 revoke execute on function public.stop_sharing(boolean) from public;
@@ -500,6 +503,44 @@ create or replace function public.shared_trade(code text) returns table (
 $$;
 revoke execute on function public.shared_trade(text) from public;
 grant execute on function public.shared_trade(text) to anon, authenticated;
+
+-- Collectors: everyone who listed their link, newest activity first, with a few of their cards
+-- to look at. Search matches the page name, name, @handle or area. Anyone can call it. Only
+-- what the link itself shows: a listed link with no name, or no cards, doesn't appear.
+drop function if exists public.find_collectors(text, integer, integer);
+create or replace function public.find_collectors(q text default '', lim integer default 30, off integer default 0) returns table (
+  token text, title text, name text, handle text, area text, trader boolean,
+  cards integer, uniq integer, graded integer, preview text[], updated_at bigint)
+  language sql stable security definer set search_path = public as $$
+  with s as (
+    select s.*, t.name as t_name, t.handle as t_handle, t.area as t_area, t.user_id is not null as is_trader
+    from collection_shares s left join traders t on t.user_id = s.user_id
+    where s.listed and not s.revoked
+      and coalesce(nullif(btrim(s.title), ''), nullif(btrim(t.name), ''), t.handle) is not null
+      and (coalesce(btrim(q), '') = '' or concat_ws(' ', s.title, t.name, t.handle, t.area) ilike
+           '%' || replace(replace(replace(left(btrim(q), 60), '\', '\\'), '%', '\%'), '_', '\_') || '%')
+  )
+  select s.token, s.title, s.t_name, s.t_handle, s.t_area, s.is_trader, n.cards, n.uniq, n.graded, p.preview, n.changed
+  from s
+  cross join lateral (
+    select coalesce(sum(h.quantity), 0)::int as cards, count(*)::int as uniq,
+           coalesce(sum(h.quantity) filter (where h.grader is not null), 0)::int as graded, max(h.updated_at) as changed
+    from holdings h where h.user_id = s.user_id and not h.deleted and not (h.id = any (s.hidden))
+  ) n
+  cross join lateral (
+    select coalesce(array_agg(x.image), '{}') as preview from (
+      select h.image from holdings h
+      where h.user_id = s.user_id and not h.deleted and not (h.id = any (s.hidden)) and coalesce(h.image, '') <> ''
+      order by (h.grader is not null) desc, coalesce(h.custom_value, 0) desc, h.created_at desc, h.id
+      limit 4
+    ) x
+  ) p
+  where n.cards > 0
+  order by n.changed desc nulls last, s.token
+  limit least(greatest(coalesce(lim, 30), 1), 100) offset greatest(coalesce(off, 0), 0)
+$$;
+revoke execute on function public.find_collectors(text, integer, integer) from public;
+grant execute on function public.find_collectors(text, integer, integer) to anon, authenticated;
 
 -- ---------------------------------------------------------------- removed features
 -- Drop alerts were taken out; running this file again clears what they stored.

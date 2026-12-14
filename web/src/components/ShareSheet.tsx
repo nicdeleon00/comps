@@ -66,6 +66,7 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
               <li>They never see what you paid, your notes or your email.</li>
               <li>You choose whether values and your trade list show, and can hide cards.</li>
               <li>Stop sharing or make a new link at any time; the old link stops working at once.</li>
+              <li>Want other collectors to find you? Turn on “Show me in Collectors” once your link is made.</li>
             </ul>
             {error && <div class="tr-err">{error}</div>}
             <button class="btn primary" disabled={busy} onClick={() => run(startSharing, 'Link ready')}>{busy ? 'Making your link…' : 'Make my link'}</button>
@@ -93,6 +94,13 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
                 <span class="switch"><input type="checkbox" checked={share.show_trade} onChange={(e) => set({ show_trade: (e.target as HTMLInputElement).checked })} /><span /></span>
               </label>
             )}
+            <label class="tr-share">
+              <span><b>Show me in Collectors</b><span class="muted">{!trader && !title.trim()
+                ? 'Add a name on the page first, so people know whose collection it is.'
+                : 'Anyone can find your link in Collectors, search for you by name, and look through your cards.'}</span></span>
+              <span class="switch"><input type="checkbox" checked={share.listed} disabled={!share.listed && !trader && !title.trim()}
+                onChange={(e) => set({ listed: (e.target as HTMLInputElement).checked })} /><span /></span>
+            </label>
             <div class="tr-share">
               <span><b>Hidden cards</b><span class="muted">{share.hidden.length ? `${share.hidden.length} card${share.hidden.length === 1 ? '' : 's'} left out of your link.` : 'Every card in your collection is shown.'}</span></span>
               <button class="btn sm" onClick={() => setHiding(true)}>Choose</button>

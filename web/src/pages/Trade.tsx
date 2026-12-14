@@ -125,7 +125,7 @@ export function TradePage() {
   if (!user) {
     return (
       <div class="page">
-        <Header title="Trade"><span>Trade cards with other collectors.</span></Header>
+        <Header title="Trade" actions={<Link class="btn" href="/collectors">Browse collectors</Link>}><span>Trade cards with other collectors.</span></Header>
         <Empty icon={<IconTrade size={26} />} title="Sign in to trade" action={<Link class="btn primary" href="/settings#account">Sign in</Link>}>
           Trading uses your account, the same one as the iPhone app. Your collection stays private unless you choose to share it.
         </Empty>
@@ -145,7 +145,7 @@ export function TradePage() {
   const me = profile.data;
   return (
     <div class="page">
-      <Header title="Trade" actions={<button class="btn" onClick={() => setEditing(true)}><Avatar t={me} size={22} />@{me.handle}</button>}>
+      <Header title="Trade" actions={<><Link class="btn" href="/collectors">Collectors</Link><button class="btn" onClick={() => setEditing(true)}><Avatar t={me} size={22} />@{me.handle}</button></>}>
         <span>Trade cards with other collectors. Offer cards and cash, counter, and agree on a deal.</span>
       </Header>
       <div class="toolbar">

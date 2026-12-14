@@ -655,3 +655,21 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .hide-list { display: grid; }
 .hide-row { cursor: pointer; grid-template-columns: auto minmax(0, 1fr) auto; }
 .hide-row input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+/* Collectors */
+.collectors { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.collector { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: var(--surface); border: 0.5px solid var(--sep); box-shadow: var(--shadow-1); color: inherit; text-decoration: none; transition: transform 300ms var(--spring), box-shadow 200ms; }
+.collector:hover { transform: translateY(-2px); }
+.collector-fan { position: relative; height: 112px; display: flex; justify-content: center; align-items: flex-end; }
+.collector-card { position: absolute; bottom: 0; left: 50%; transform: translateX(calc(-50% + (var(--i) - (var(--n) - 1) / 2) * 44px)) rotate(calc((var(--i) - (var(--n) - 1) / 2) * 6deg)); transform-origin: 50% 100%; }
+.collector-card .thumb.md { width: 72px; box-shadow: 0 0 0 0.5px var(--sep-strong), 0 3px 10px rgba(0,0,0,.16); }
+.collector-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.collector-text { display: grid; min-width: 0; }
+.collector-text b, .collector-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.collector-text span { font-size: 13px; }
+.collector-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; font: 700 15px var(--font-display); color: #fff; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #8a2be2)); }
+.collector-avatar.big { width: 72px; height: 72px; font-size: 30px; align-self: center; }
+.collector-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.collector-facts b { color: var(--label); }
+.collector-trader { color: var(--up); font-weight: 600; }
+@media (max-width: 640px) { .collectors { grid-template-columns: 1fr; } }
