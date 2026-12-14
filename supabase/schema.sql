@@ -392,6 +392,115 @@ $$;
 revoke execute on function public.trade_matches() from public;
 grant execute on function public.trade_matches() to authenticated;
 
+-- ---------------------------------------------------------------- share links
+-- A private link to your collection that anyone can open without an account
+-- (…/comps/s/<code>). The code is 32 random characters, so links can't be guessed. What a
+-- link shows: card facts and quantities, and (when you allow it) values and your trade list.
+-- Never what you paid, your notes, dates you set or your email. Stopping a link or making a new
+-- one ends the old link at once.
+create table if not exists public.collection_shares (
+  token text primary key check (token ~ '^[a-f0-9]{32}$'),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  title text check (title is null or length(title) <= 60),
+  show_values boolean not null default true,
+  show_trade boolean not null default true,
+  hidden uuid[] not null default '{}' check (cardinality(hidden) <= 20000),
+  revoked boolean not null default false,
+  views bigint not null default 0,
+  created_at bigint not null default public.now_ms(),
+  updated_at bigint not null default public.now_ms()
+);
+create unique index if not exists collection_shares_live on public.collection_shares (user_id) where not revoked;
+alter table public.collection_shares enable row level security;
+-- Owners see and change their own links (settings, hidden cards); nobody else reads this table.
+drop policy if exists "own links" on public.collection_shares;
+create policy "own links" on public.collection_shares for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own links edit" on public.collection_shares;
+create policy "own links edit" on public.collection_shares for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Your live link, made if there isn't one. Returns its code.
+create or replace function public.share_collection() returns text
+  language plpgsql security definer set search_path = public as $$
+declare t text;
+begin
+  if auth.uid() is null then raise exception 'Sign in first' using errcode = 'insufficient_privilege'; end if;
+  select token into t from collection_shares where user_id = auth.uid() and not revoked;
+  if t is null then
+    t := replace(gen_random_uuid()::text, '-', '') ;
+    insert into collection_shares (token, user_id) values (t, auth.uid());
+  end if;
+  return t;
+end $$;
+revoke execute on function public.share_collection() from public;
+grant execute on function public.share_collection() to authenticated;
+
+-- End your link (and, with renew, make a new one with the same settings). Returns the new code or null.
+create or replace function public.stop_sharing(renew boolean default false) returns text
+  language plpgsql security definer set search_path = public as $$
+declare old collection_shares; t text;
+begin
+  if auth.uid() is null then raise exception 'Sign in first' using errcode = 'insufficient_privilege'; end if;
+  select * into old from collection_shares where user_id = auth.uid() and not revoked for update;
+  update collection_shares set revoked = true, updated_at = public.now_ms() where user_id = auth.uid() and not revoked;
+  if not renew then return null; end if;
+  t := replace(gen_random_uuid()::text, '-', '');
+  insert into collection_shares (token, user_id, title, show_values, show_trade, hidden)
+    values (t, auth.uid(), old.title, coalesce(old.show_values, true), coalesce(old.show_trade, true), coalesce(old.hidden, '{}'));
+  return t;
+end $$;
+revoke execute on function public.stop_sharing(boolean) from public;
+grant execute on function public.stop_sharing(boolean) to authenticated;
+
+-- What a link shows at the top: who, how many cards, and what the owner allows. Null for a link
+-- that doesn't exist or was stopped. Anyone can call it, signed in or not.
+create or replace function public.shared_profile(code text) returns jsonb
+  language plpgsql security definer set search_path = public as $$
+declare s collection_shares; t traders; n record;
+begin
+  select * into s from collection_shares where token = code and not revoked;
+  if s.token is null then return null; end if;
+  update collection_shares set views = views + 1 where token = code;
+  select * into t from traders where user_id = s.user_id;
+  select coalesce(sum(h.quantity), 0)::int as cards, count(*)::int as uniq,
+         coalesce(sum(h.quantity) filter (where h.grader is not null), 0)::int as graded,
+         max(h.updated_at) as changed
+    into n from holdings h where h.user_id = s.user_id and not h.deleted and not (h.id = any (s.hidden));
+  return jsonb_build_object(
+    'title', s.title, 'name', t.name, 'handle', t.handle, 'area', t.area, 'trader', t.user_id is not null,
+    'cards', n.cards, 'unique', n.uniq, 'graded', n.graded, 'updated_at', n.changed,
+    'show_values', s.show_values, 'show_trade', s.show_trade and t.user_id is not null, 'since', s.created_at);
+end $$;
+revoke execute on function public.shared_profile(text) from public;
+grant execute on function public.shared_profile(text) to anon, authenticated;
+
+-- The cards behind a link: card facts only (your own value only when values are shown).
+-- Read in pages with limit/offset; ordered by name.
+create or replace function public.shared_cards(code text) returns table (
+  id uuid, card_id text, name text, set_name text, number text, image text, variant text, grader text, grade text,
+  condition text, language text, quantity integer, custom_value numeric, added_at bigint)
+  language sql stable security definer set search_path = public as $$
+  select h.id, h.card_id, h.name, h.set_name, h.number, h.image, h.variant, h.grader, h.grade, h.condition, h.language, h.quantity,
+         case when s.show_values then h.custom_value end, h.created_at
+  from collection_shares s join holdings h on h.user_id = s.user_id
+  where s.token = code and not s.revoked and not h.deleted and not (h.id = any (s.hidden))
+  order by h.name, h.id
+$$;
+revoke execute on function public.shared_cards(text) from public;
+grant execute on function public.shared_cards(text) to anon, authenticated;
+
+-- The owner's trade list (have and want), when they allow it.
+create or replace function public.shared_trade(code text) returns table (
+  kind text, card_id text, name text, set_name text, number text, image text, variant text, grader text, grade text,
+  condition text, language text, quantity integer)
+  language sql stable security definer set search_path = public as $$
+  select c.kind, c.card_id, c.name, c.set_name, c.number, c.image, c.variant, c.grader, c.grade, c.condition, c.language, c.quantity
+  from collection_shares s join trade_cards c on c.user_id = s.user_id
+  where s.token = code and not s.revoked and s.show_trade
+  order by c.kind, c.name, c.id
+$$;
+revoke execute on function public.shared_trade(text) from public;
+grant execute on function public.shared_trade(text) to anon, authenticated;
+
 -- ---------------------------------------------------------------- removed features
 -- Drop alerts were taken out; running this file again clears what they stored.
 drop table if exists public.drop_events, public.drop_status, public.push_devices, public.watch_items, public.monitor_state;

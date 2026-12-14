@@ -228,4 +228,79 @@ do $$ begin
 end $$;
 reset role;
 
+
+-- ---------------------------------------------------------------- share links
+-- A makes a link; asking again gives the same link.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+do $$ declare t text; begin
+  t := public.share_collection();
+  if t !~ '^[a-f0-9]{32}$' then raise exception 'bad code %', t; end if;
+  if public.share_collection() <> t then raise exception 'second call made another link'; end if;
+  perform set_config('test.share1', t, false);
+end $$;
+-- A hides one card and gives their own value to another.
+update public.collection_shares set hidden = array['33333333-3333-3333-3333-333333333333'::uuid] where user_id = auth.uid();
+reset role;
+
+-- Signed out: the link shows A's cards (facts only), not the hidden one, not deleted ones.
+set role anon;
+do $$ declare p jsonb; n int; begin
+  p := public.shared_profile(current_setting('test.share1'));
+  if p is null or p->>'handle' <> 'ash_k' or (p->>'trader')::boolean is not true then raise exception 'profile wrong: %', p; end if;
+  if (p->>'cards')::int <> 5 or (p->>'unique')::int <> 1 then raise exception 'counts wrong: %', p; end if;
+  select count(*) into n from public.shared_cards(current_setting('test.share1'));
+  if n <> 1 then raise exception 'expected 1 visible card, got %', n; end if;
+  if exists (select 1 from public.shared_cards(current_setting('test.share1')) where name = 'Pikachu') then raise exception 'hidden or deleted card shown'; end if;
+  if (select count(*) from public.shared_trade(current_setting('test.share1'))) <> 2 then raise exception 'trade list not shown'; end if;
+  -- No way to read the links table itself, or anyone's holdings.
+  begin
+    if (select count(*) from public.collection_shares) <> 0 then raise exception 'anon reads links'; end if;
+  exception when insufficient_privilege then null; end;
+  -- A made-up code shows nothing.
+  if public.shared_profile('0123456789abcdef0123456789abcdef') is not null then raise exception 'made-up code worked'; end if;
+  if (select count(*) from public.shared_cards('0123456789abcdef0123456789abcdef')) <> 0 then raise exception 'made-up code shows cards'; end if;
+end $$;
+reset role;
+-- The function never returns cost or notes (they aren't columns of its result).
+do $$ begin
+  if exists (select 1 from information_schema.routines r join information_schema.parameters p on p.specific_name = r.specific_name
+             where r.routine_name = 'shared_cards' and p.parameter_name in ('cost', 'notes', 'acquired_at', 'user_id')) then
+    raise exception 'shared_cards exposes private fields';
+  end if;
+end $$;
+
+-- B can't see or change A's link settings.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+update public.collection_shares set show_values = false where user_id = '00000000-0000-0000-0000-00000000000a';
+do $$ begin if (select count(*) from public.collection_shares) <> 0 then raise exception 'B sees A''s link'; end if; end $$;
+reset role;
+do $$ begin if not (select show_values from public.collection_shares where token = current_setting('test.share1')) then raise exception 'B changed A''s link'; end if; end $$;
+
+-- Values and trade list off: own values hidden, trade list empty.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+update public.collection_shares set show_values = false, show_trade = false, hidden = '{}' where user_id = auth.uid();
+reset role;
+set role anon;
+do $$ begin
+  if exists (select 1 from public.shared_cards(current_setting('test.share1')) where custom_value is not null) then raise exception 'own value shown with values off'; end if;
+  if (select count(*) from public.shared_trade(current_setting('test.share1'))) <> 0 then raise exception 'trade list shown when off'; end if;
+  if (select count(*) from public.shared_cards(current_setting('test.share1'))) <> 2 then raise exception 'unhidden card should show'; end if;
+end $$;
+reset role;
+
+-- A new link ends the old one at once and keeps the settings; stopping ends it.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+do $$ declare t text; begin
+  t := public.stop_sharing(true);
+  if t = current_setting('test.share1') or t !~ '^[a-f0-9]{32}$' then raise exception 'renew failed'; end if;
+  if public.shared_profile(current_setting('test.share1')) is not null then raise exception 'old link still works'; end if;
+  if public.shared_profile(t) is null or (select show_values from public.collection_shares where token = t) then raise exception 'new link wrong'; end if;
+  perform public.stop_sharing(false);
+  if public.shared_profile(t) is not null then raise exception 'stopped link still works'; end if;
+  if public.share_collection() = t then raise exception 'a stopped link came back'; end if;
+end $$;
+reset role;
+-- Sharing never touched the collection.
+do $$ begin if (select count(*) from public.holdings) <> 3 then raise exception 'sharing changed holdings'; end if; end $$;
+
 select 'all schema tests passed' as result;
