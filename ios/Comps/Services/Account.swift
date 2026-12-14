@@ -262,6 +262,33 @@ final class CollectionSync {
             }
             let remote = rows.map(\.item)
 
+            // Nothing new on the server (the usual 30-second check): only the phone's own
+            // changes go up. Same result as the full merge below, without rebuilding every card.
+            if remote.isEmpty && state.synced {
+                let all = (try? context.fetch(FetchDescriptor<Holding>())) ?? []
+                let now = Date().millis.rounded()
+                let pushStarted = now
+                var expired = false
+                for h in all where h.isTombstoned && now - h.updatedAt.millis.rounded() >= SyncMerge.keepTombstones {
+                    context.delete(h)
+                    expired = true
+                }
+                if expired { try? context.save() }
+                let toPush = all.filter { !$0.isDeleted && $0.updatedAt.millis.rounded() > state.pushedAt }.map(\.syncItem)
+                var start = 0
+                while start < toPush.count {
+                    let chunk = toPush[start..<min(start + 500, toPush.count)].map(Self.row)
+                    _ = try await Account.shared.rest("rpc/upsert_holdings", method: "POST", json: ["items": chunk])
+                    start += 500
+                }
+                state.pushedAt = pushStarted
+                saveState(state, user)
+                lastSync = Date()
+                count = all.filter { !$0.isDeleted && !$0.isTombstoned }.count
+                lastError = nil
+                return
+            }
+
             // 2. Merge with the phone's cards (on the first sync, the same card added on both before signing in is kept once).
             let all = (try? context.fetch(FetchDescriptor<Holding>())) ?? []
             let now = Date().millis.rounded()

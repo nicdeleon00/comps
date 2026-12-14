@@ -10,8 +10,6 @@ struct CollectionView: View {
 
     @State private var filter: Filter = .all
     @State private var sort: Sort = .value
-    @State private var range: Span = .threeMonths
-    @State private var selected: Date?
     @State private var refreshing = false
     @State private var editing: Holding?
     @State private var path = NavigationPath()
@@ -25,36 +23,9 @@ struct CollectionView: View {
     enum Filter: String, CaseIterable { case all = "All", raw = "Raw", graded = "Graded" }
     enum Sort: String, CaseIterable { case value = "Value", gain = "Gain", recent = "Recent", name = "Name", number = "Set & number" }
     enum Layout: String { case list, grid }
-    enum Span: String, CaseIterable {
-        case month = "1M", threeMonths = "3M", sixMonths = "6M", year = "1Y"
-        var days: Int {
-            switch self {
-            case .month: return 30
-            case .threeMonths: return 90
-            case .sixMonths: return 180
-            case .year: return 365
-            }
-        }
-    }
 
     private var layout: Layout { Layout(rawValue: layoutRaw) ?? .list }
     private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
-    private var total: Double { holdings.reduce(0) { $0 + ($1.totalValue ?? 0) } }
-    private var cost: Double { holdings.reduce(0) { $0 + ($1.totalCost ?? 0) } }
-    private var costedValue: Double { holdings.filter { $0.costBasis != nil }.reduce(0) { $0 + ($1.totalValue ?? 0) } }
-    private var cardCount: Int { holdings.reduce(0) { $0 + $1.quantity } }
-    private var week: Double {
-        holdings.reduce(0) { sum, h in
-            guard let v = h.totalValue, let c = h.change7d else { return sum }
-            return sum + (v - v / (1 + c))
-        }
-    }
-
-    private var series: [(date: Date, value: Double)] {
-        let cutoff = Calendar.current.date(byAdding: .day, value: -range.days, to: .now) ?? .distantPast
-        let raw: [(Date, Double)] = snapshots.map { ($0.date, $0.value) }
-        return raw.filter { $0.0 >= cutoff }.map { (date: $0.0, value: $0.1) }
-    }
 
     /// Every word has to appear in the card's name, set, number, grade or printing.
     private func matches(_ h: Holding, _ words: [String]) -> Bool {
@@ -129,7 +100,6 @@ struct CollectionView: View {
                 if let s = AddHistory.sessions(holdings).first { path.append(HistoryRoute(s)) }
             }
             .refreshable { await refresh() }
-            .task { await refresh() }
             .sheet(item: $editing) { h in HoldingEditor(holding: h) }
             .fullScreenCover(isPresented: $showMasterSets) { MasterSetsView(inSheet: true) }
             .sheet(isPresented: $sharing) { ShareSheetView() }
@@ -183,7 +153,8 @@ struct CollectionView: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
-            .animation(.snappy, value: shown.map(\.id))
+            .animation(.snappy, value: filter)
+            .animation(.snappy, value: sort)
         }
     }
 
@@ -237,52 +208,101 @@ struct CollectionView: View {
             }
             .animation(.snappy, value: value)
         } else {
-            header
+            CollectionHeader(holdings: holdings, snapshots: snapshots)
         }
     }
 
-    private var header: some View {
+    private func refresh() async {
+        guard !refreshing else { return }
+        refreshing = true
+        defer { refreshing = false }
+        await Portfolio.refreshPrices(context: context)
+    }
+}
+
+/// The value, the chart and the counts. Its own view, so dragging along the chart only
+/// redraws this and not the whole card list under it.
+private struct CollectionHeader: View {
+    let holdings: [Holding]
+    let snapshots: [ValueSnapshot]
+    @State private var range: Span = .threeMonths
+    @State private var selected: Date?
+
+    enum Span: String, CaseIterable {
+        case month = "1M", threeMonths = "3M", sixMonths = "6M", year = "1Y"
+        var days: Int {
+            switch self {
+            case .month: return 30
+            case .threeMonths: return 90
+            case .sixMonths: return 180
+            case .year: return 365
+            }
+        }
+    }
+
+    struct Point { let date: Date; let value: Double }
+
+    struct Totals {
+        var value = 0.0, cost = 0.0, costedValue = 0.0, week = 0.0
+        var cards = 0, graded = 0
+
+        init(_ holdings: [Holding]) {
+            for h in holdings {
+                let v = h.totalValue
+                value += v ?? 0
+                cards += h.quantity
+                if h.isGraded { graded += h.quantity }
+                if let c = h.totalCost { cost += c; costedValue += v ?? 0 }
+                if let v, let c = h.change7d { week += v - v / (1 + c) }
+            }
+        }
+    }
+
+    var body: some View {
+        let t = Totals(holdings)
+        let cutoff = Calendar.current.date(byAdding: .day, value: -range.days, to: .now) ?? .distantPast
+        let series = snapshots.map { Point(date: $0.date, value: $0.value) }.filter { $0.date >= cutoff }
+        let shown = selected.flatMap { d in series.min(by: { abs($0.date.timeIntervalSince(d)) < abs($1.date.timeIntervalSince(d)) }) }
         VStack(alignment: .leading, spacing: 6) {
-            let shown = selected.flatMap { d in series.min(by: { abs($0.date.timeIntervalSince(d)) < abs($1.date.timeIntervalSince(d)) }) }
             Text(shown.map { $0.date.formatted(date: .abbreviated, time: .omitted) } ?? "Collection value")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Text(Fmt.money(shown?.value ?? total))
+            Text(Fmt.money(shown?.value ?? t.value))
                 .font(.system(size: 42, weight: .bold, design: .rounded))
-                .contentTransition(.numericText(value: shown?.value ?? total))
-                .animation(.snappy, value: shown?.value ?? total)
+                .contentTransition(.numericText(value: shown?.value ?? t.value))
+                .animation(.snappy, value: shown?.value ?? t.value)
             HStack(spacing: 8) {
-                if week != 0 {
-                    Text(Fmt.signedMoney(week))
+                if t.week != 0 {
+                    Text(Fmt.signedMoney(t.week))
                         .font(.footnote.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(week >= 0 ? Color.up : Color.down)
+                        .foregroundStyle(t.week >= 0 ? Color.up : Color.down)
                     Text("this week").font(.footnote).foregroundStyle(.secondary)
                 }
-                if cost > 0 {
-                    let gain = costedValue - cost
+                if t.cost > 0 {
+                    let gain = t.costedValue - t.cost
                     Text("·").foregroundStyle(.tertiary)
-                    Text("\(Fmt.signedMoney(gain)) (\(Fmt.percent(gain / cost)))")
+                    Text("\(Fmt.signedMoney(gain)) (\(Fmt.percent(gain / t.cost)))")
                         .font(.footnote.weight(.semibold).monospacedDigit())
                         .foregroundStyle(gain >= 0 ? Color.up : Color.down)
                     Text("all time").font(.footnote).foregroundStyle(.secondary)
                 }
             }
             if series.count > 1 {
-                chart.frame(height: 160).padding(.top, 10)
+                chart(series).frame(height: 160).padding(.top, 10)
                 Picker("Range", selection: $range) { ForEach(Span.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                     .pickerStyle(.segmented)
                     .padding(.top, 4)
             }
             HStack(spacing: 10) {
-                StatTile(title: "Cards", value: cardCount.formatted())
+                StatTile(title: "Cards", value: t.cards.formatted())
                 StatTile(title: "Unique", value: holdings.count.formatted())
-                StatTile(title: "Graded", value: holdings.filter(\.isGraded).reduce(0) { $0 + $1.quantity }.formatted())
+                StatTile(title: "Graded", value: t.graded.formatted())
             }
             .padding(.top, 10)
         }
     }
 
-    private var chart: some View {
+    private func chart(_ series: [Point]) -> some View {
         let up = (series.last?.value ?? 0) >= (series.first?.value ?? 0)
         let tint = up ? Color.up : Color.down
         let lo = series.map(\.value).min() ?? 0
@@ -312,13 +332,6 @@ struct CollectionView: View {
         }
         .chartXSelection(value: $selected)
         .sensoryFeedback(.selection, trigger: selected)
-    }
-
-    private func refresh() async {
-        guard !refreshing else { return }
-        refreshing = true
-        defer { refreshing = false }
-        await Portfolio.refreshPrices(context: context)
     }
 }
 
@@ -365,7 +378,7 @@ struct HoldingTile: View {
         VStack(alignment: .leading, spacing: 5) {
             CardImage(url: URL(string: holding.imageURL ?? ""), name: holding.name, game: holding.gameKind, corner: 5)
                 .chineseBanner(holding.isChinese)
-                .cardShadow()
+                .cardShadow(corner: 5)
                 .overlay(alignment: .topTrailing) {
                     if holding.quantity > 1 {
                         Text("×\(holding.quantity)")

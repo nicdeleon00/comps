@@ -10,29 +10,59 @@ enum Portfolio {
         return (try? context.fetch(descriptor)) ?? []
     }
 
-    /// Syncs with the website (when set up), then reprices everything.
+    private static var refreshing: Task<Void, Never>?
+    private static var repricing: Task<Void, Never>?
+
+    /// Syncs with the website (when set up), then reprices everything. Calls that come in
+    /// while one is running wait for it instead of starting another.
     static func refreshPrices(context: ModelContext) async {
-        await CollectionSync.shared.sync(context, reprice: false)
-        await reprice(context: context)
+        if let running = refreshing { return await running.value }
+        let task = Task { @MainActor in
+            await CollectionSync.shared.sync(context, reprice: false)
+            await reprice(context: context)
+        }
+        refreshing = task
+        await task.value
+        refreshing = nil
     }
 
     static func reprice(context: ModelContext) async {
+        if let running = repricing { return await running.value }
+        let task = Task { @MainActor in await repriceNow(context: context) }
+        repricing = task
+        await task.value
+        repricing = nil
+    }
+
+    /// Only what actually changed is written: a card whose price is the same isn't touched,
+    /// so the lists showing it don't redraw (writing every card made scrolling stutter).
+    private static func repriceNow(context: ModelContext) async {
         await Catalog.shared.ensureLoaded()
         let holdings = activeHoldings(context)
         guard !holdings.isEmpty else { return }
         let queries = holdings.map { Catalog.PriceQuery(id: $0.cardID, variant: $0.variant, grader: $0.grader, grade: $0.grade, condition: $0.condition) }
         let answers = await Catalog.shared.prices(queries)
-        for (h, a) in zip(holdings, answers) {
-            if h.customValue != nil || h.isChinese { h.unitValue = Holding.value(market: nil, language: h.language, custom: h.customValue) }
-            guard let a else { continue }
-            if h.customValue == nil && !h.isChinese, let v = a.value { h.unitValue = v }
-            h.rawPrice = a.raw ?? h.rawPrice
-            h.change7d = a.change7d
-            h.priceBasis = a.basis
-            if h.variant == nil { h.variant = a.variant }
-            h.priceUpdatedAt = .now
+        func set<T: Equatable>(_ h: Holding, _ path: ReferenceWritableKeyPath<Holding, T>, _ value: T) -> Bool {
+            guard h[keyPath: path] != value else { return false }
+            h[keyPath: path] = value
+            return true
         }
-        try? context.save()
+        var changed = 0
+        for (h, a) in zip(holdings, answers) where !h.isDeleted {
+            var c = false
+            if h.customValue != nil || h.isChinese { c = set(h, \.unitValue, Holding.value(market: nil, language: h.language, custom: h.customValue)) || c }
+            guard let a else { if c { changed += 1 }; continue }
+            if h.customValue == nil && !h.isChinese, let v = a.value { c = set(h, \.unitValue, v) || c }
+            c = set(h, \.rawPrice, a.raw ?? h.rawPrice) || c
+            c = set(h, \.change7d, a.change7d) || c
+            c = set(h, \.priceBasis, a.basis) || c
+            if h.variant == nil, a.variant != nil { c = set(h, \.variant, a.variant) || c }
+            if c || h.priceUpdatedAt == nil {
+                h.priceUpdatedAt = .now
+                changed += 1
+            }
+        }
+        if changed > 0 { try? context.save() }
         snapshot(context: context)
     }
 
@@ -66,6 +96,8 @@ enum Portfolio {
         let today = Fmt.day()
         let descriptor = FetchDescriptor<ValueSnapshot>(predicate: #Predicate { $0.day == today })
         if let existing = try? context.fetch(descriptor).first {
+            // Unchanged: nothing written, so the chart doesn't redraw.
+            guard abs(existing.value - value) > 0.004 || abs(existing.cost - cost) > 0.004 else { return }
             existing.value = value
             existing.cost = cost
         } else {

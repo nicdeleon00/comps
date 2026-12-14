@@ -607,7 +607,7 @@ private struct TradeTile: View {
                             .background(Color.up, in: RoundedRectangle(cornerRadius: 5, style: .continuous)).padding(4)
                     }
                 }
-                .cardShadow()
+                .cardShadow(corner: 6)
                 .scaleEffect(picked ? 0.96 : 1)
                 .animation(.snappy, value: picked)
             Text(card.name).font(.caption.weight(.semibold)).lineLimit(2)

@@ -102,7 +102,7 @@ struct MasterSetRow: View {
         HStack(spacing: 12) {
             CardImage(url: set.art, name: set.name, game: .pokemon, corner: 3)
                 .frame(width: 38)
-                .cardShadow()
+                .cardShadow(corner: 3)
             VStack(alignment: .leading, spacing: 3) {
                 Text(set.name).font(.subheadline.weight(.semibold)).lineLimit(2)
                 if started {
@@ -280,9 +280,9 @@ struct SlotTile: View {
         let done = MasterSet.isDone(slot, owned, mode)
         VStack(alignment: .leading, spacing: 5) {
             CardImage(url: slot.image, name: slot.name, game: .pokemon, corner: 5)
-                .opacity(any ? 1 : 0.45)
                 .saturation(any ? 1 : 0.2)
-                .cardShadow()
+                .cardShadow(corner: 5)
+                .opacity(any ? 1 : 0.45)
                 .overlay(alignment: .topTrailing) {
                     if done {
                         Image(systemName: "checkmark.circle.fill")

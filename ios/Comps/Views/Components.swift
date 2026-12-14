@@ -123,8 +123,16 @@ extension View {
             .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
     }
 
-    /// The soft drop shadow card art gets in grids and headers.
-    func cardShadow() -> some View { shadow(color: .black.opacity(0.22), radius: 6, y: 3) }
+    /// The soft drop shadow card art gets in grids and headers. Drawn from a plain rounded
+    /// shape behind the card (pass the card's corner): shadowing the picture itself makes the
+    /// phone work it out from the pixels on every frame, which stutters long lists.
+    func cardShadow(corner: CGFloat = 4) -> some View {
+        background(
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
+                .fill(Color(.systemBackground))
+                .shadow(color: .black.opacity(0.22), radius: 6, y: 3)
+        )
+    }
 }
 
 /// A small number with a label, used in headers (Collection, Master Sets).

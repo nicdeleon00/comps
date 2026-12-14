@@ -186,7 +186,7 @@ private struct ThumbStack: View {
                 CardImage(url: URL(string: h.imageURL ?? ""), name: h.name, game: h.gameKind, corner: 3)
                     .frame(width: 34)
                     .chineseBanner(h.isChinese)
-                    .cardShadow()
+                    .cardShadow(corner: 3)
                     .offset(x: CGFloat(i) * 12)
             }
         }
