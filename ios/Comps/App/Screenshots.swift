@@ -76,6 +76,18 @@ enum Screenshots {
         return (profile, cards, [have, want])
     }
 
+    static func sampleCollectors() -> [Collector] {
+        let img = { (id: Int) in "https://tcgplayer-cdn.tcgplayer.com/product/\(id)_200w.jpg" }
+        return [
+            Collector(token: String(repeating: "ab", count: 16), title: nil, name: "Misty", handle: "misty_trades", area: "Shelbyville", trader: true,
+                      cards: 2058, uniq: 1600, graded: 52, preview: [img(246723), img(509980), img(517051)], updatedAt: nil),
+            Collector(token: String(repeating: "cd", count: 16), title: "Brock's binder", name: "Brock", handle: "brock", area: "Pewter", trader: false,
+                      cards: 412, uniq: 380, graded: 6, preview: [img(246733), img(250303)], updatedAt: nil),
+            Collector(token: String(repeating: "ef", count: 16), title: nil, name: "Gary", handle: "gary_oak", area: nil, trader: true,
+                      cards: 96, uniq: 90, graded: 0, preview: [], updatedAt: nil),
+        ]
+    }
+
     /// A few weeks of Tuesday-morning deliveries at the first sample store.
     static func sampleStockHistory() -> StockHistoryDoc {
         let now = Date().timeIntervalSince1970 * 1000

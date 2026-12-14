@@ -11,6 +11,27 @@ struct ShareSettings: Codable, Equatable {
     var hidden: [String]
     var views: Int
     var createdAt: Double
+    /// Shown in Collectors. Nil until the database has the setting.
+    var listed: Bool?
+}
+
+/// Someone who listed their link in Collectors.
+struct Collector: Codable, Identifiable, Hashable {
+    var token: String
+    var title: String?
+    var name: String?
+    var handle: String?
+    var area: String?
+    var trader: Bool
+    var cards: Int
+    var uniq: Int
+    var graded: Int
+    var preview: [String]
+    var updatedAt: Double?
+
+    var id: String { token }
+    var displayName: String { title ?? name ?? handle.map { "@\($0)" } ?? "A collector" }
+    var previewURLs: [URL] { preview.compactMap(ImageURL.resolve) }
 }
 
 struct SharedProfile: Codable {
@@ -76,8 +97,11 @@ enum ShareAPI {
 
     // Your link
     static func mine() async throws -> ShareSettings? {
-        let rows: [ShareSettings] = try decoder.decode([ShareSettings].self, from: try await account.rest("collection_shares?revoked=eq.false&select=token,title,show_values,show_trade,hidden,views,created_at"))
-        return rows.first
+        let select = "collection_shares?revoked=eq.false&select=token,title,show_values,show_trade,hidden,views,created_at"
+        // Without "listed" when the database doesn't have it yet, so sharing still works.
+        let data: Data
+        do { data = try await account.rest(select + ",listed") } catch { data = try await account.rest(select) }
+        return try decoder.decode([ShareSettings].self, from: data).first
     }
     static func start() async throws -> ShareSettings? {
         _ = try await account.rest("rpc/share_collection", method: "POST", json: [String: Any]())
@@ -94,6 +118,12 @@ enum ShareAPI {
         var body = patch
         body["updated_at"] = Int(Date().timeIntervalSince1970 * 1000)
         _ = try await account.rest("collection_shares?token=eq.\(token)", method: "PATCH", json: body)
+    }
+
+    // Collectors (no account needed)
+    static func collectors(_ query: String, offset: Int = 0, limit: Int = 30) async throws -> [Collector] {
+        let q = String(query.trimmingCharacters(in: .whitespaces).prefix(60))
+        return try decoder.decode([Collector].self, from: try await account.publicRPC("find_collectors", json: ["q": q, "lim": limit, "off": offset]))
     }
 
     // Someone's link (no account needed)

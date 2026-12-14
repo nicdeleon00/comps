@@ -14,6 +14,7 @@ struct TradeView: View {
     @State private var offers: [TradeOffer] = []
     @State private var signingIn = false
     @State private var editingProfile = false
+    @State private var browsing = Screenshots.flag("-collectors")
 
     var body: some View {
         NavigationStack {
@@ -21,11 +22,13 @@ struct TradeView: View {
                 .navigationTitle("Trade")
                 .topBarButtons()
                 .toolbar {
-                    if let profile {
-                        ToolbarItem(placement: .topBarLeading) {
+                    ToolbarItemGroup(placement: .topBarLeading) {
+                        if let profile {
                             Button { editingProfile = true } label: { TraderAvatar(trader: profile, size: 28) }
                                 .accessibilityLabel("Your trading profile")
                         }
+                        Button { browsing = true } label: { Image(systemName: "person.2") }
+                            .accessibilityLabel("Collectors")
                     }
                 }
                 .navigationDestination(for: Trader.self) { TraderView(trader: $0, me: profile) }
@@ -33,6 +36,7 @@ struct TradeView: View {
         .task(id: account.userID) { await load() }
         .onReceive(NotificationCenter.default.publisher(for: .tradeChanged)) { _ in Task { await load() } }
         .sheet(isPresented: $signingIn) { NavigationStack { SignInView() } }
+        .fullScreenCover(isPresented: $browsing) { CollectorsView() }
         .sheet(isPresented: $editingProfile) { if let profile { NavigationStack { ProfileForm(existing: profile) } } }
     }
 
@@ -48,6 +52,7 @@ struct TradeView: View {
                 Text("Trading uses your account, the same one as the website. Your collection stays private unless you choose to share it.")
             } actions: {
                 Button("Sign in") { signingIn = true }.buttonStyle(.borderedProminent)
+                Button("Browse collectors") { browsing = true }
             }
         } else if !loaded {
             ProgressView()
@@ -207,13 +212,16 @@ private struct TradersSection: View {
     @State private var finding = false
     @State private var found: (card: CardSummary, rows: [TradeCard], traders: [String: Trader])?
     @State private var query = ""
+    @State private var browsingCollectors = false
 
     var body: some View {
         Section {
+            Button { browsingCollectors = true } label: { Label("Browse collectors' collections", systemImage: "person.2") }
             Button { finding = true } label: { Label("Find a card: who has it?", systemImage: "magnifyingglass") }
             TextField("Find a trader", text: $query).textInputAutocapitalization(.never)
         }
         .sheet(isPresented: $finding) { CardPicker(query: "") { c in Task { await find(c.card) } } }
+        .fullScreenCover(isPresented: $browsingCollectors) { CollectorsView() }
         .task { await load() }
         .onReceive(NotificationCenter.default.publisher(for: .tradeChanged)) { _ in Task { await load() } }
 

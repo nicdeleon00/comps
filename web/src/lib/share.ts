@@ -32,7 +32,9 @@ export const tokenFrom = (text: string) => /(?:^|\/s\/|share\/)([a-f0-9]{32})\b/
 // ---------------------------------------------------------------- your link
 export async function myShare(): Promise<ShareSettings | null> {
   if (!accountsEnabled) return null;
-  const rows = await rest<ShareSettings[]>('collection_shares?revoked=eq.false&select=token,title,show_values,show_trade,hidden,views,created_at,listed');
+  const select = 'collection_shares?revoked=eq.false&select=token,title,show_values,show_trade,hidden,views,created_at';
+  // Without "listed" when the database doesn't have it yet, so sharing still works.
+  const rows = await rest<ShareSettings[]>(`${select},listed`).catch(() => rest<ShareSettings[]>(select).then((r) => r.map((x) => ({ ...x, listed: false }))));
   return rows[0] ?? null;
 }
 export async function startSharing(): Promise<ShareSettings | null> {

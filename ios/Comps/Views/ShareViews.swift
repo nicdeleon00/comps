@@ -20,6 +20,7 @@ struct ShareSheetView: View {
     @State private var opening: String?
     @State private var signingIn = false
     @State private var copied = false
+    @State private var browsing = false
 
     var body: some View {
         NavigationStack {
@@ -64,6 +65,7 @@ struct ShareSheetView: View {
                         .autocorrectionDisabled()
                     Button("Open their collection") { opening = ShareAPI.token(from: pasted) }
                         .disabled(ShareAPI.token(from: pasted) == nil)
+                    Button { browsing = true } label: { Label("Browse collectors", systemImage: "person.2") }
                 } header: {
                     Text("Open someone's collection")
                 }
@@ -78,6 +80,7 @@ struct ShareSheetView: View {
                 }
             }
             .sheet(isPresented: $signingIn, onDismiss: { Task { await load() } }) { NavigationStack { SignInView() } }
+            .fullScreenCover(isPresented: $browsing) { CollectorsView() }
             .fullScreenCover(item: Binding(get: { opening.map(SharedLink.init) }, set: { opening = $0?.token })) { link in
                 SharedCollectionView(token: link.token)
             }
@@ -121,6 +124,23 @@ struct ShareSheetView: View {
             if trader {
                 Toggle("Show my trade list", isOn: Binding(get: { share.showTrade }, set: { on in Task { await set(["show_trade": on]) { $0.showTrade = on } } }))
             }
+            if share.listed != nil {
+                let named = trader || !(share.title ?? "").isEmpty || !title.trimmingCharacters(in: .whitespaces).isEmpty
+                Toggle(isOn: Binding(get: { share.listed ?? false }, set: { on in
+                    let name = title.trimmingCharacters(in: .whitespaces)
+                    // A name typed but not yet saved goes with it, so the listing has a name.
+                    let addTitle = on && !name.isEmpty && name != share.title
+                    let patch: [String: Any] = addTitle ? ["listed": on, "title": name] : ["listed": on]
+                    Task { await set(patch) { $0.listed = on; if addTitle { $0.title = name } } }
+                })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show me in Collectors")
+                        Text(named ? "Anyone can find your link and look through your cards." : "Add a name on the page first.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .disabled(!(share.listed ?? false) && !named)
+            }
             Button { hiding = true } label: {
                 HStack {
                     Text("Hidden cards").foregroundStyle(.primary)
@@ -138,7 +158,7 @@ struct ShareSheetView: View {
 
     private func load() async {
         if Screenshots.on {
-            share = ShareSettings(token: String(repeating: "ab", count: 16), title: nil, showValues: true, showTrade: true, hidden: [], views: 12, createdAt: 0)
+            share = ShareSettings(token: String(repeating: "ab", count: 16), title: nil, showValues: true, showTrade: true, hidden: [], views: 12, createdAt: 0, listed: true)
             trader = true
             loaded = true
             return

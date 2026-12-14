@@ -71,6 +71,7 @@ jobs:
           shoot deals -tab deals
           shoot stock -tab stock
           shoot shared -tab collection -shared
+          shoot collectors -tab trade -collectors
           shoot share-sheet -tab collection -shareSheet
           shoot stock-store -tab stock -storePage
           shoot trade -tab trade
