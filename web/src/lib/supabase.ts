@@ -118,6 +118,10 @@ async function accessToken(): Promise<string> {
   return refreshing;
 }
 
+/** A database function anyone can call, signed in or not (share links). */
+export const publicRpc = <T = any>(fn: string, args: unknown, query = ''): Promise<T> =>
+  call(`/rest/v1/rpc/${fn}${query}`, { method: 'POST', body: JSON.stringify(args) }) as Promise<T>;
+
 /** Data API read anyone can make, signed in or not (for public tables). */
 export const publicRest = <T = any>(path: string): Promise<T> => call(`/rest/v1/${path}`) as Promise<T>;
 

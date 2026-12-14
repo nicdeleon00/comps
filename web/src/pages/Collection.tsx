@@ -8,7 +8,8 @@ import { AreaChart, type Pt } from '../components/Chart';
 import { Segmented, Delta, Counter, GradeBadge, Empty, SkRows, toast } from '../components/ui';
 import { HoldingSheet } from '../components/HoldingSheet';
 import { openPalette } from '../components/Palette';
-import { IconPlus, IconStack, IconPencil, IconHistory, IconDownload, IconSearch, IconGrid, IconList } from '../components/icons';
+import { IconPlus, IconStack, IconPencil, IconHistory, IconDownload, IconSearch, IconGrid, IconList, IconShare } from '../components/icons';
+import { ShareSheet } from '../components/ShareSheet';
 import { downloadBackup } from '../lib/backup';
 import { Header } from './shared';
 import { useAccount } from '../components/Account';
@@ -44,6 +45,7 @@ export function CollectionPage() {
   const setLayout = (l: Layout) => { setLayoutState(l); try { localStorage.setItem('comps.collectionLayout', l); } catch {} };
   const [scrub, setScrub] = useState<Pt | null>(null);
   const [sheet, setSheet] = useState<null | { cardId: string; holding?: Holding }>(null);
+  const [sharing, setSharing] = useState(false);
   const s = data?.summary;
 
   const items = useMemo(() => {
@@ -80,6 +82,7 @@ export function CollectionPage() {
         <button class="btn" disabled={!data?.items.length} title="Download your whole collection as a JSON and a CSV file"
           onClick={() => data && toast(`Saved ${downloadBackup(data.items)} cards to your Downloads`)}><IconDownload size={17} />Download backup</button>
         <Link class="btn" href="/history"><IconHistory size={17} />History</Link>
+        {STATIC && accountsEnabled && <button class="btn" onClick={() => setSharing(true)}><IconShare size={17} />Share</button>}
         <button class="btn primary" onClick={add}><IconPlus size={17} />Add card</button>
       </>}>
         {STATIC && <span>{user ? 'Saved to your account' : 'Saved in this browser'}</span>}
@@ -221,6 +224,7 @@ export function CollectionPage() {
       )}
 
       {sheet && <HoldingSheet cardId={sheet.cardId} holding={sheet.holding} onClose={() => setSheet(null)} />}
+      {sharing && <ShareSheet onClose={() => setSharing(false)} />}
     </div>
   );
 }

@@ -22,6 +22,7 @@ import { SetsPage, SetPage } from './pages/Sets';
 import { MasterSetsPage, MasterSetPage } from './pages/MasterSets';
 import { StockPage, StockStorePage } from './pages/Stock';
 import { TradePage, TraderPage, useTradeWaiting } from './pages/Trade';
+import { SharedPage } from './pages/SharedCollection';
 import { useAccount } from './components/Account';
 import { accountsEnabled } from './lib/supabase';
 
@@ -50,6 +51,8 @@ function route(path: string, panel = false) {
   const ss = /^\/stock\/store\/([^/]+)$/.exec(path);
   if (ss) return { title: 'Store', el: <StockStorePage id={decodeURIComponent(ss[1])} key={ss[1]} /> };
   if (path === '/trade') return { title: 'Trade', el: <TradePage /> };
+  const sh = /^\/s\/([a-f0-9]{32})$/i.exec(path);
+  if (sh) return { title: 'Shared collection', el: <SharedPage token={sh[1].toLowerCase()} key={sh[1]} /> };
   const tr = /^\/trade\/u\/([^/]+)$/.exec(path);
   if (tr) return { title: 'Trader', el: <TraderPage handle={decodeURIComponent(tr[1])} key={tr[1]} /> };
   if (path === '/history') return { title: 'History', el: <HistoryPage /> };

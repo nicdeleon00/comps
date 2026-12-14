@@ -31,6 +31,7 @@ export const IconPin = make(<><path d="M12 21s6.5-5.6 6.5-10.6a6.5 6.5 0 1 0-13 
 export const IconGrid = make(<><rect x="4" y="4" width="6.6" height="6.6" rx="1.4" /><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.4" /><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.4" /><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.4" /></>);
 export const IconList = make(<><path d="M8.500 6.500h11.500M8.500 12h11.500M8.500 17.500h11.500" /><path d="M4.200 6.500h.1M4.200 12h.1M4.200 17.500h.1" /></>);
 export const IconTrade = make(<><path d="M4 8.5h13.5" /><path d="M14 5l3.5 3.5L14 12" /><path d="M20 15.5H6.5" /><path d="M10 12l-3.5 3.5L10 19" /></>);
+export const IconShare = make(<><path d="M12 3.8v11.4" /><path d="M8 7.6l4-3.8 4 3.8" /><path d="M7.5 10.5H6.3c-.8 0-1.5.7-1.5 1.5v6.7c0 .8.7 1.5 1.5 1.5h11.4c.8 0 1.5-.7 1.5-1.5V12c0-.8-.7-1.5-1.5-1.5h-1.2" /></>);
 export const IconPencil = make(<><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>);
 
 /** The Comps mark: a graded slab with a price line in the window. */
