@@ -21,11 +21,15 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 | T14 | security | done | Fix S5 from SECURITY.md: owners may update only `title`, `show_values`, `show_trade`, `hidden`, `listed` on their share links (column grants) | Schema change + test merged, OWNER-TODO entry |
 | T15 | web | done | Show condition prices on the website's card pages from `docs/design/conditions.md` | Website matches the spec, real prices only, build green, screenshots in the PR |
 | T16 | ios | review | Show condition prices in the iPhone app's card page from `docs/design/conditions.md` | App matches the spec, real prices only, "iOS app" check green, screenshots in the PR |
-| T17 | web | todo | CSV import and export on the website, from `docs/design/csv.md` (our format first, then Collectr and TCGplayer imports) | Export and re-import round-trips a collection; build green; screenshots |
+| T17 | web | doing | CSV import and export on the website, from `docs/design/csv.md` (our format first, then Collectr and TCGplayer imports) | Export and re-import round-trips a collection; build green; screenshots |
 | T18 | ios | todo | CSV import and export in the iPhone app, from `docs/design/csv.md`. Import only adds cards; it never changes or removes existing ones | Same file works on web and iOS; "iOS app" check green; screenshots |
-| T19 | uiux | todo | Spec for a wishlist with price alerts (free ntfy push, like stock alerts) on web and iOS | `docs/design/wishlist.md` merged |
-| T20 | security | todo | Audit dependencies (`npm audit --omit=dev` in root and `web/`) and the extension's permissions; fix small things | Findings in SECURITY.md; small fixes in a PR |
-| T21 | uiux | todo | Spec for several binders/portfolios per user (create, rename, move cards, each with value and chart), web and iOS. Additive data only: existing cards land in a default binder | `docs/design/binders.md` merged |
-| T22 | uiux | todo | Spec for sealed products (boxes, ETBs, tins): search, add, real prices, collection value | `docs/design/sealed.md` merged |
-| T23 | uiux | todo | Spec for profit/loss: per card, per binder and overall, using what you paid; honest when cost is missing | `docs/design/profit.md` merged |
-| T24 | uiux | todo | Design system: one type scale, spacing scale and colour set for web and iOS, plus a list of the screens that break it most (quality bar in RULES.md) | `docs/design/system.md` merged |
+| T19 | uiux | done | Spec for a wishlist with price alerts (free ntfy push, like stock alerts) on web and iOS | `docs/design/wishlist.md` merged |
+| T20 | security | done | Audit dependencies (`npm audit --omit=dev` in root and `web/`) and the extension's permissions; fix small things | Findings in SECURITY.md; small fixes in a PR |
+| T21 | uiux | done | Spec for several binders/portfolios per user (create, rename, move cards, each with value and chart), web and iOS. Additive data only: existing cards land in a default binder | `docs/design/binders.md` merged |
+| T22 | uiux | done | Spec for sealed products (boxes, ETBs, tins): search, add, real prices, collection value | `docs/design/sealed.md` merged |
+| T23 | uiux | done | Spec for profit/loss: per card, per binder and overall, using what you paid; honest when cost is missing | `docs/design/profit.md` merged |
+| T24 | uiux | done | Design system: one type scale, spacing scale and colour set for web and iOS, plus a list of the screens that break it most (quality bar in RULES.md) | `docs/design/system.md` merged |
+| T25 | web | todo | Wishlist with price alerts on the website, from `docs/design/wishlist.md` (after T17) | Works end to end with a real ntfy push; build green; screenshots |
+| T26 | ios | todo | Wishlist with price alerts in the app, from `docs/design/wishlist.md` (after T16 and T10). Also fix the "No change yet" and "3M" wording UI/UX flagged on #11 | Same behaviour as web; "iOS app" check green; screenshots |
+| T27 | security | todo | Fix S2 (build shared-page pictures from `card_id`, not the owner's image URL) and W2 (extension updater trusts GitHub Pages) from SECURITY.md | Small PRs merged; SECURITY.md updated |
+| T28 | uiux | todo | Design QA: check the screens shipped today against `docs/design/system.md` and fix the worst offenders on the website (small PRs) | At least 2 fixes merged with before/after shots |
