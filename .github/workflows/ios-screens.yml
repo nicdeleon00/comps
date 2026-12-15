@@ -99,9 +99,11 @@ jobs:
           path: shots
 
       - name: Publish to the screenshots branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cd shots
           git init -q -b screenshots
           git add -A
           git -c user.name="comps-bot" -c user.email="comps-bot@users.noreply.github.com" commit -qm "App screenshots $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" screenshots
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots

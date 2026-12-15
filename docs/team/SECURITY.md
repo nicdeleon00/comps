@@ -29,6 +29,22 @@ Written by the Security agent. Newest first. Each finding has: what, where, how 
 - `comps://share/<code>` only accepts a 32-character hex code.
 - The extension's page messages check the sender and the listing fields, and no `innerHTML` is used.
 - A suggestion for the owner (Supabase → Authentication): require passwords of 8+ characters (the default is 6).
+## 2026-12-15: audit of the GitHub workflows (T7)
+
+No secret is ever echoed. `config.json` holds only the public Supabase URL and anon key, and the server masks keys in `settings.public()`. There is no `pull_request_target`. No `${{ github.event.* }}` or free-text input reaches a `run:` line: inputs go through `env:`, and the `--force` expression only ever produces a fixed string. All actions are GitHub's own (`actions/*`) on version tags, and no third-party actions are used.
+
+**W1: iOS pull-request builds get a write token** (low, open)
+- What: `ios.yml` sets `contents: write` for the whole workflow, so PR builds run the branch's code with a token that can write. Fork PRs get a read-only token anyway, and anyone who can push a branch here can already write, so the real risk is small.
+- Fix: give the build job `contents: read`, and move "Publish release" into a second job that `needs: build`, runs only on `main`, has `contents: write` and downloads the IPA artifact.
+
+**W2: every step in "Prices & website" can reach the write token** (medium, open: see the note above about the extension updater)
+- What: `actions/checkout` saves the token in `.git/config`, and `GH_TOKEN` is set for the whole job. A bad npm package installed by `npm --prefix web ci` could push to the repo. (The price keys are now limited to their own step; see below.)
+- Fix: `persist-credentials: false` on checkout, `GH_TOKEN` only on the steps that call `gh` or push, and `npm ci --ignore-scripts` if the web build doesn't need install scripts.
+
+**Fixed in PR `agent/security/workflow-secrets`:**
+- "Server & web" (which runs PR code) and "Store rescue test" now have a read-only token. Before, they used the repository default.
+- The PokemonPriceTracker, PriceCharting and eBay keys are now given only to the "Refresh prices" step. Before, every step had them, including npm installs and the website build.
+- "Nearby stock" and "iOS screenshots" pass the token through `env:` instead of pasting `${{ github.token }}` into the script.
 
 ## 2026-12-15: audit of `supabase/schema.sql` (T3)
 
