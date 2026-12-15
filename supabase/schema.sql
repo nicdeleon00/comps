@@ -618,3 +618,73 @@ drop table if exists public.drop_events, public.drop_status, public.push_devices
 -- Lets the price-refresh job show the project is in use (free projects pause after a week idle).
 create or replace function public.keepalive() returns bigint language sql stable as $$ select public.now_ms() $$;
 grant execute on function public.keepalive() to anon, authenticated;
+
+-- ---------------------------------------------------------------- price alerts (docs/design/wishlist.md)
+-- After each price refresh, a job tells people (through their own ntfy topic) when a watched card
+-- gets to or under its target. It sees only what these two functions return: topics and card lines,
+-- never user ids or whole user_data rows. "Already alerted" lives here, never in user_data (which
+-- syncs newest-wins and must only be written by its owner).
+create table if not exists public.price_alert_state (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  card_key text not null,          -- "tcg:123|holofoil"
+  alerted boolean not null default false,
+  updated_at bigint not null default public.now_ms(),
+  primary key (user_id, card_key)
+);
+alter table public.price_alert_state enable row level security;
+-- No policies: nobody signed in or anonymous can read or write it.
+revoke all on public.price_alert_state from anon, authenticated;
+
+-- A JSON number as numeric, else null. Watchlists are user-written: a bad value must never raise
+-- (that would stop alerts for everyone), so nothing here casts text.
+create or replace function public.json_number(v jsonb) returns numeric language sql immutable set search_path = public as $$
+  select case when jsonb_typeof(v) = 'number' then (v #>> '{}')::numeric end $$;
+
+-- p_prices: { "tcg:123|holofoil": 12.5, ... } (raw Near Mint market prices from this refresh).
+-- Returns the cards that are now at or under target and weren't alerted yet, per valid topic,
+-- for people with alerts on. Cards back above their target are re-armed.
+create or replace function public.due_price_alerts(p_prices jsonb)
+  returns table (topic text, card_key text, price numeric, target numeric)
+  language plpgsql security definer set search_path = public as $$
+begin
+  -- Re-arm cards whose price is back above target (or no longer watched with an alert).
+  update price_alert_state s set alerted = false, updated_at = now_ms()
+   where s.alerted and not exists (
+     select 1 from user_data d, jsonb_array_elements(case when jsonb_typeof(d.watchlist) = 'array' then d.watchlist else '[]'::jsonb end) w
+      where d.user_id = s.user_id
+        and (w->>'cardId') || '|' || coalesce(w->>'variant', '') = s.card_key
+        and w->'alert' = 'true'::jsonb
+        and jsonb_typeof(p_prices -> s.card_key) = 'number'
+        and (p_prices ->> s.card_key)::numeric <= public.json_number(w->'target'));
+  return query
+    select d.settings->>'alertTopic', k.card_key, (p_prices ->> k.card_key)::numeric, public.json_number(w->'target')
+      from user_data d
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(d.watchlist) = 'array' then d.watchlist else '[]'::jsonb end) w
+      cross join lateral (select (w->>'cardId') || '|' || coalesce(w->>'variant', '') as card_key) k
+     where (d.settings->>'alerts') is distinct from 'false'
+       and coalesce(d.settings->>'alertTopic', '') ~ '^[A-Za-z0-9_-]{8,64}$'
+       and w->'alert' = 'true'::jsonb
+       and public.json_number(w->'target') is not null
+       and jsonb_typeof(p_prices -> k.card_key) = 'number'
+       and (p_prices ->> k.card_key)::numeric <= public.json_number(w->'target')
+       and not exists (select 1 from price_alert_state s where s.user_id = d.user_id and s.card_key = k.card_key and s.alerted);
+end $$;
+
+-- After a message to p_topic was sent: those cards won't alert again until they go back above target.
+create or replace function public.mark_price_alerts(p_topic text, p_keys text[])
+  returns integer language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+  if p_topic !~ '^[A-Za-z0-9_-]{8,64}$' then return 0; end if;
+  insert into price_alert_state (user_id, card_key, alerted)
+    select d.user_id, k, true from user_data d, unnest(p_keys) k
+     where d.settings->>'alertTopic' = p_topic
+  on conflict (user_id, card_key) do update set alerted = true, updated_at = now_ms();
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+revoke all on function public.due_price_alerts(jsonb) from public, anon, authenticated;
+revoke all on function public.mark_price_alerts(text, text[]) from public, anon, authenticated;
+grant execute on function public.due_price_alerts(jsonb) to service_role;
+grant execute on function public.mark_price_alerts(text, text[]) to service_role;

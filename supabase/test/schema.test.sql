@@ -418,4 +418,41 @@ do $$ begin if (select settings->>'gradingFee' from public.user_data) <> '22' th
 reset role;
 delete from public.holdings where id = '44444444-4444-4444-4444-444444444444';
 
+-- Price alerts: only the service role can call the two functions; they return topics and card
+-- lines (no user ids), once per crossing.
+delete from public.user_data;
+insert into public.user_data (user_id, watchlist, settings) values
+  ('00000000-0000-0000-0000-00000000000a', '[{"cardId":"tcg:1","variant":"holofoil","target":100,"alert":true},{"cardId":"tcg:2","variant":"normal","target":5,"alert":false},{"cardId":"tcg:3","variant":"normal","target":"x","alert":"abc"},{"cardId":"tcg:4","variant":"normal","target":{"a":1},"alert":true},"not an object",{"cardId":null}]', '{"alertTopic":"comps-abcdefgh12345678"}'),
+  ('00000000-0000-0000-0000-00000000000b', '[{"cardId":"tcg:1","variant":"holofoil","target":100,"alert":true}]', '{"alertTopic":"bad topic!","alerts":true}'),
+  ('00000000-0000-0000-0000-00000000000c', '[{"cardId":"tcg:1","variant":"holofoil","target":100,"alert":true}]', '{"alertTopic":"comps-offoffoffoff0000","alerts":false}');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+do $$ begin
+  begin perform public.due_price_alerts('{}'::jsonb); raise exception 'signed-in users must not call due_price_alerts';
+  exception when insufficient_privilege then null; end;
+  begin perform public.mark_price_alerts('comps-abcdefgh12345678', array['tcg:1|holofoil']); raise exception 'signed-in users must not call mark_price_alerts';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.price_alert_state; raise exception 'signed-in users must not read alert state';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set role service_role;
+-- Above target: nothing. At or under: one line, for the valid topic with alerts on only.
+do $$ begin if (select count(*) from public.due_price_alerts('{"tcg:1|holofoil":120,"tcg:2|normal":1,"tcg:3|normal":1,"tcg:4|normal":1}')) <> 0 then raise exception 'above target should not alert (and bad items must not raise)'; end if; end $$;
+do $$ declare r record; n int; begin
+  -- Bad items ("alert":"abc", "target":"x", a non-object) sit next to the good one: it still alerts.
+  select count(*) into n from public.due_price_alerts('{"tcg:1|holofoil":95,"tcg:2|normal":1,"tcg:3|normal":1,"tcg:4|normal":1}');
+  if n <> 1 then raise exception 'expected 1 due alert, got %', n; end if;
+  select * into r from public.due_price_alerts('{"tcg:1|holofoil":95}');
+  if r.topic <> 'comps-abcdefgh12345678' or r.card_key <> 'tcg:1|holofoil' or r.price <> 95 or r.target <> 100 then raise exception 'wrong alert row'; end if;
+end $$;
+-- Once sent, not again until it goes back above target.
+do $$ begin if public.mark_price_alerts('comps-abcdefgh12345678', array['tcg:1|holofoil']) <> 1 then raise exception 'mark should record 1'; end if; end $$;
+do $$ begin if (select count(*) from public.due_price_alerts('{"tcg:1|holofoil":90}')) <> 0 then raise exception 'should not alert twice'; end if; end $$;
+do $$ begin if (select count(*) from public.due_price_alerts('{"tcg:1|holofoil":130}')) <> 0 then raise exception 'above target again: no alert'; end if; end $$;
+do $$ begin if (select count(*) from public.due_price_alerts('{"tcg:1|holofoil":99}')) <> 1 then raise exception 'crossing again should alert'; end if; end $$;
+do $$ begin if public.mark_price_alerts('not valid!', array['tcg:1|holofoil']) <> 0 then raise exception 'bad topic must mark nothing'; end if; end $$;
+reset role;
+delete from public.price_alert_state;
+delete from public.user_data;
+
 select 'all schema tests passed' as result;

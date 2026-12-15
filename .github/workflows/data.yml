@@ -156,3 +156,40 @@ jobs:
             git -c user.name="comps-bot" -c user.email="comps-bot@users.noreply.github.com" commit -q --allow-empty -m "Keep scheduled price refresh active"
             git push -q "$REPO_URL" main
           fi
+
+  alerts:
+    # Watchlist price alerts through ntfy (docs/design/wishlist.md), in their own job so the service key
+    # never shares a workspace with npm installs: a fresh checkout, Node only, nothing installed.
+    # The log says counts only. Skips quietly until the SUPABASE_SERVICE_KEY secret exists.
+    needs: refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Get the price database
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          gh release download data --repo "$GITHUB_REPOSITORY" --pattern comps.db.gz --dir data
+          gunzip -f data/comps.db.gz
+
+      - name: Price alerts
+        env:
+          DATA_DIR: ${{ github.workspace }}/data
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          [ -n "$SUPABASE_URL" ] || SUPABASE_URL=$(node -p 'require("./supabase/public.json").url || ""')
+          export SUPABASE_URL
+          node --disable-warning=ExperimentalWarning server/src/cli.js alerts
