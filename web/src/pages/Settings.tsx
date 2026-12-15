@@ -15,7 +15,7 @@ function Group({ id, title, note, children }: { id?: string; title: string; note
   return (
     <section class="group" id={id}>
       <h2>{title}</h2>
-      {note && <p class="section-note" style={{ marginTop: 4 }}>{note}</p>}
+      {note && <p class="section-note set-note">{note}</p>}
       <div class="group-body panel">{children}</div>
     </section>
   );
@@ -32,8 +32,8 @@ function KeyRow({ label, desc, k, s, status, href, onSave }: { label: string; de
       </div>
       <div class="g-ctl">
         {env ? <span class="section-note">Set by environment</span> : (
-          <form onSubmit={async (e) => { e.preventDefault(); await onSave({ [k]: v }); setV(''); }} style={{ display: 'flex', gap: 8 }}>
-            <input class="input sm" type="password" autocomplete="off" placeholder={s[k] || 'Paste key'} value={v} onInput={(e) => setV((e.target as HTMLInputElement).value)} style={{ width: 190 }} aria-label={label} />
+          <form onSubmit={async (e) => { e.preventDefault(); await onSave({ [k]: v }); setV(''); }} class="inline-form">
+            <input class="input sm set-input" type="password" autocomplete="off" placeholder={s[k] || 'Paste key'} value={v} onInput={(e) => setV((e.target as HTMLInputElement).value)} aria-label={label} />
             <button class="btn sm" disabled={!v}>Save</button>
           </form>
         )}
@@ -170,15 +170,15 @@ function HostedSettings() {
           <div class="pair">
             <Qr text={`comps://connect?url=${encodeURIComponent(site)}`} />
             <div>
-              <div class="pair-url num" style={{ fontSize: 14 }}>{site}</div>
-              <p class="g-desc" style={{ marginTop: 10, maxWidth: 380 }}>The app is already set to this site. If you ever move it, scan this code from the app's Settings → Advanced.</p>
-              {gh && <a class="btn sm" style={{ marginTop: 12 }} href={`${gh}/releases/tag/ios-latest`} target="_blank" rel="noopener noreferrer">AltStore source</a>}
+              <div class="pair-url num">{site}</div>
+              <p class="g-desc set-desc">The app is already set to this site. If you ever move it, scan this code from the app's Settings → Advanced.</p>
+              {gh && <a class="btn sm set-gap" href={`${gh}/releases/tag/ios-latest`} target="_blank" rel="noopener noreferrer">AltStore source</a>}
             </div>
           </div>
           <div class="g-foot"><button class="btn sm" onClick={() => { try { localStorage.removeItem('comps.owner'); } catch {} setOwner(false); }}>Hide owner tools</button></div>
         </Group>
       )}
-      <p class="muted" style={{ fontSize: 12, marginTop: 28 }}>Prices from TCGplayer and Cardmarket. Signed in, your collection, watchlist and settings are kept in your account; signed out, they stay in this browser.</p>
+      <p class="set-foot">Prices from TCGplayer and Cardmarket. Signed in, your collection, watchlist and settings are kept in your account; signed out, they stay in this browser.</p>
     </div>
   );
 }
@@ -270,7 +270,7 @@ function ServerSettings() {
             {st.jobs.map((j) => (
               <div class="g-row">
                 <div class="g-main">
-                  <div class="g-title" style={{ textTransform: 'capitalize' }}>{j.name}</div>
+                  <div class="g-title cap">{j.name}</div>
                   <div class="g-desc">{j.status === 'running' ? `Running${j.message ? ` · ${j.message}` : ''}` : j.status === 'error' ? j.message : `${j.items != null ? `${num(j.items)} items · ` : ''}${ago(j.finished_at)}`}</div>
                 </div>
                 <span class={`dot ${j.status === 'running' ? 'busy' : j.status === 'error' ? 'err' : ''}`} />
@@ -288,9 +288,9 @@ function ServerSettings() {
               <Qr text={pairing} />
               <div>
                 {urls.map((u) => <div class="pair-url num">{u}</div>)}
-                <p class="g-desc" style={{ marginTop: 10, maxWidth: 360 }}>Your phone and this computer need to be on the same network, unless you host the server somewhere public. If you set <code>COMPS_TOKEN</code>, enter it below so this browser and the code include it.</p>
-                <form style={{ display: 'flex', gap: 8, marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); setToken(tok); invalidate('/api/'); toast('Token saved in this browser'); }}>
-                  <input class="input sm" type="password" placeholder="Access token" value={tok} onInput={(e) => setTok((e.target as HTMLInputElement).value)} style={{ width: 200 }} aria-label="Access token" />
+                <p class="g-desc set-desc">Your phone and this computer need to be on the same network, unless you host the server somewhere public. If you set <code>COMPS_TOKEN</code>, enter it below so this browser and the code include it.</p>
+                <form class="inline-form set-gap" onSubmit={(e) => { e.preventDefault(); setToken(tok); invalidate('/api/'); toast('Token saved in this browser'); }}>
+                  <input class="input sm set-input" type="password" placeholder="Access token" value={tok} onInput={(e) => setTok((e.target as HTMLInputElement).value)} aria-label="Access token" />
                   <button class="btn sm">Use token</button>
                 </form>
               </div>
@@ -303,7 +303,7 @@ function ServerSettings() {
               <Segmented value={theme} onChange={applyTheme} label="Theme" options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
             </div>
           </Group>
-          <p class="muted" style={{ fontSize: 12, marginTop: 28 }}>Comps {st.version} · EUR→USD {st.fx.eurUsd.toFixed(4)} ({st.fx.source})</p>
+          <p class="set-foot">Comps {st.version} · EUR→USD {st.fx.eurUsd.toFixed(4)} ({st.fx.source})</p>
         </>
       )}
     </div>
