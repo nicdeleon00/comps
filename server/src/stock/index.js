@@ -10,7 +10,8 @@
 //                  suspect ('auto' = its counts were caught not moving, 'manual' = you listed it; else absent) }],
 //     flags:    { store id: { at (first caught), seen (last caught), product } }  what the checker has learned,
 //     products: [{ id, chain, sku, name, price, image, url }],
-//     stock:    [{ s (store id), p (product id), in, low, qty, since (when it got to how it is now), log: [[time, in ? (qty ?? 1) : 0], …] }] }
+//     stock:    [{ s (store id), p (product id), in, low, qty, since (when it got to how it is now), log: [[time, in ? (qty ?? 1) : 0], …],
+//                  rel: { ok, score 0–1, why } on in-stock entries: how much to trust it (reliability.js) }] }
 //
 // A chain goes in CHAINS; nothing else needs to know about it.
 
@@ -157,6 +158,7 @@ export function findRestocks(previous, doc, { miles = 15 } = {}) {
     if (!e.in || e.since !== doc.updatedAt || !doc.chains[chain]?.ok || !previous.chains?.[chain]?.checkedAt) continue;
     const store = stores.get(e.s), product = products.get(e.p);
     if (!store || !product || !known.has(e.s) || store.suspect || (store.distance ?? 1e9) > miles) continue;
+    if (e.rel && !e.rel.ok) continue; // likely not really there (reliability.js)
     out.push({ store, product, qty: e.qty, chain: doc.chains[chain].name });
   }
   return out.sort((a, b) => (a.store.distance ?? 0) - (b.store.distance ?? 0));

@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { checkStock, configuredChains, findRestocks, restockMessage } from './index.js';
 import { updateHistory } from './history.js';
+import { scoreReliability } from './reliability.js';
 
 const [out, prev] = process.argv.slice(2);
 const zip = (process.env.STOCK_ZIP ?? '').trim();
@@ -36,11 +37,14 @@ const num = (v) => (v == null || v === '' ? null : Number(v));
 const badStores = (process.env.STOCK_BAD_STORES ?? '').split(/[\s,]+/).filter(Boolean);
 const doc = await checkStock({ zip, radius, lat: num(process.env.STOCK_LAT), lon: num(process.env.STOCK_LON), badStores, previous, log: (m) => console.log(m) });
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, JSON.stringify(doc));
 let oldHistory = null;
 try { oldHistory = JSON.parse(readFileSync(join(dirname(prev ?? out), 'previous-history.json'), 'utf8')); } catch { /* first run */ }
 const history = updateHistory(oldHistory, doc);
+// How much to trust each result, from its history (reliability.js); unreliable ones get no alert.
+const unreliable = scoreReliability(doc, history);
+writeFileSync(out, JSON.stringify(doc));
 writeFileSync(join(dirname(out), 'history.json'), JSON.stringify(history));
+console.log(`${unreliable} result${unreliable === 1 ? '' : 's'} look unreliable (hidden by default, no alerts)`);
 console.log(`history.json: ${Object.keys(history.series).length} store/product series`);
 const inStock = doc.stock.filter((e) => e.in).length;
 console.log(`stock.json: ${doc.stores.length} stores, ${doc.products.length} products, ${inStock} in stock`);
