@@ -174,6 +174,10 @@ npm start
 
 Then open http://localhost:8787. `npm run demo` starts it with sample data. Run the tests with `npm test`.
 
+## The agent team
+
+Scheduled Claude agents (Manager, UI/UX, Web, iOS, Security) improve Comps on their own through pull requests. Only the Manager merges, after the checks and a security review pass. What they did: `docs/team/LOG.md`. What they need from you: `docs/team/OWNER-TODO.md`. Their rules: `docs/team/RULES.md`.
+
 ## Code
 
 ```

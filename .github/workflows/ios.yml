@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
     paths: ["ios/**", ".github/workflows/ios.yml"]
+  # Pull requests get a build check only; publishing is limited to main below.
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
     inputs:
       runner:
