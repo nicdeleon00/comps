@@ -427,13 +427,15 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
     saveHoldings([...added, ...allHoldings()], added.map((h) => h.id));
     return { added: added.reduce((n, h) => n + h.quantity, 0) };
   }
-  // Move every card in one binder to another (null/'main' = Main): used when a binder is deleted.
+  // Move cards to a binder (null/'main' = Main): the ones listed in ids, or every card in binder `from`
+  // (used when a binder is deleted).
   if (path === '/api/collection/move' && method === 'POST') {
     const to = body.to && body.to !== 'main' ? String(body.to) : null;
+    const ids: Set<string> | null = Array.isArray(body.ids) ? new Set(body.ids.map(String)) : null;
     const now = Date.now();
     const moved: string[] = [];
     const list = allHoldings().map((h) => {
-      if (h.deleted || (h.binderId ?? null) !== body.from) return h;
+      if (h.deleted || (ids ? !ids.has(h.id) : (h.binderId ?? null) !== body.from)) return h;
       moved.push(h.id);
       return { ...h, binderId: to, updatedAt: now };
     });
