@@ -63,23 +63,32 @@ create policy "own holdings" on public.holdings for all to authenticated
 alter table public.holdings add column if not exists language text;
 alter table public.holdings add column if not exists custom_value numeric;
 
+-- Sizes a saved card can have, so one account can't fill the free database. Text is cut to a
+-- length no real card needs (notes 2,000 characters, a picture link 1,000, the rest 300); money
+-- keeps 4 decimals, and amounts from $10 billion up are dropped as nonsense.
+create or replace function public.clip_text(v text, n integer) returns text
+  language sql immutable as $$ select left(v, n) $$;
+create or replace function public.clip_money(v numeric) returns numeric
+  language sql immutable as $$
+  select case when v is null or abs(v) >= 10000000000 then null when scale(v) > 4 then round(v, 4) else v end $$;
+
 -- Save changes from a device. A row only overwrites the stored one if it's newer
 -- (the same "newest change wins" rule the app and website use). Language and your own
 -- value only change when the device sends them, so an older app version that doesn't
--- know about them can't erase them.
+-- know about them can't erase them. Sizes are capped (see clip_text): nothing is refused.
 create or replace function public.upsert_holdings(items jsonb) returns integer
   language plpgsql security invoker set search_path = public as $$
 declare updated integer; inserted integer;
 begin
   update public.holdings h set
-    card_id = x.e->>'card_id', name = coalesce(x.e->>'name', 'Card'), set_name = x.e->>'set_name', number = x.e->>'number',
-    image = x.e->>'image', variant = x.e->>'variant', grader = x.e->>'grader', grade = x.e->>'grade',
-    condition = coalesce(nullif(x.e->>'condition', ''), 'NM'), quantity = greatest(1, coalesce((x.e->>'quantity')::integer, 1)),
-    cost = (x.e->>'cost')::numeric, acquired_at = x.e->>'acquired_at', notes = x.e->>'notes',
+    card_id = public.clip_text(x.e->>'card_id', 300), name = coalesce(public.clip_text(x.e->>'name', 300), 'Card'), set_name = public.clip_text(x.e->>'set_name', 300), number = public.clip_text(x.e->>'number', 300),
+    image = public.clip_text(x.e->>'image', 1000), variant = public.clip_text(x.e->>'variant', 300), grader = public.clip_text(x.e->>'grader', 300), grade = public.clip_text(x.e->>'grade', 300),
+    condition = coalesce(nullif(public.clip_text(x.e->>'condition', 300), ''), 'NM'), quantity = greatest(1, coalesce((x.e->>'quantity')::integer, 1)),
+    cost = public.clip_money((x.e->>'cost')::numeric), acquired_at = public.clip_text(x.e->>'acquired_at', 300), notes = public.clip_text(x.e->>'notes', 2000),
     created_at = coalesce(h.created_at, (x.e->>'created_at')::bigint), updated_at = (x.e->>'updated_at')::bigint,
     deleted = coalesce((x.e->>'deleted')::boolean, false),
-    language = case when x.e ? 'language' then x.e->>'language' else h.language end,
-    custom_value = case when x.e ? 'custom_value' then (x.e->>'custom_value')::numeric else h.custom_value end
+    language = case when x.e ? 'language' then public.clip_text(x.e->>'language', 300) else h.language end,
+    custom_value = case when x.e ? 'custom_value' then public.clip_money((x.e->>'custom_value')::numeric) else h.custom_value end
   from jsonb_array_elements(items) as x(e)
   where h.id = (x.e->>'id')::uuid
     and (h.updated_at < (x.e->>'updated_at')::bigint
@@ -88,11 +97,11 @@ begin
 
   insert into public.holdings (id, user_id, card_id, name, set_name, number, image, variant, grader, grade,
                                condition, quantity, cost, acquired_at, notes, created_at, updated_at, deleted, language, custom_value)
-  select (x.e->>'id')::uuid, auth.uid(), x.e->>'card_id', coalesce(x.e->>'name', 'Card'), x.e->>'set_name', x.e->>'number', x.e->>'image',
-         x.e->>'variant', x.e->>'grader', x.e->>'grade', coalesce(nullif(x.e->>'condition', ''), 'NM'),
-         greatest(1, coalesce((x.e->>'quantity')::integer, 1)), (x.e->>'cost')::numeric, x.e->>'acquired_at', x.e->>'notes',
+  select (x.e->>'id')::uuid, auth.uid(), public.clip_text(x.e->>'card_id', 300), coalesce(public.clip_text(x.e->>'name', 300), 'Card'), public.clip_text(x.e->>'set_name', 300), public.clip_text(x.e->>'number', 300), public.clip_text(x.e->>'image', 1000),
+         public.clip_text(x.e->>'variant', 300), public.clip_text(x.e->>'grader', 300), public.clip_text(x.e->>'grade', 300), coalesce(nullif(public.clip_text(x.e->>'condition', 300), ''), 'NM'),
+         greatest(1, coalesce((x.e->>'quantity')::integer, 1)), public.clip_money((x.e->>'cost')::numeric), public.clip_text(x.e->>'acquired_at', 300), public.clip_text(x.e->>'notes', 2000),
          (x.e->>'created_at')::bigint, (x.e->>'updated_at')::bigint, coalesce((x.e->>'deleted')::boolean, false),
-         x.e->>'language', (x.e->>'custom_value')::numeric
+         public.clip_text(x.e->>'language', 300), public.clip_money((x.e->>'custom_value')::numeric)
   from jsonb_array_elements(items) as x(e)
   where not exists (select 1 from public.holdings h where h.id = (x.e->>'id')::uuid)
   on conflict (id) do nothing;
@@ -113,6 +122,32 @@ alter table public.user_data enable row level security;
 drop policy if exists "own data" on public.user_data;
 create policy "own data" on public.user_data for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Watchlist + settings together are kept under 256 KB (thousands of cards). A row that is
+-- already bigger can still be saved as long as it doesn't grow, so nobody's sync breaks.
+-- (The website saves with an upsert, which runs the insert check first: compare with the
+-- stored row then too.)
+create or replace function public.limit_user_data() returns trigger
+  language plpgsql set search_path = public as $$
+declare
+  size integer := octet_length(new.watchlist::text) + octet_length(new.settings::text);
+  before integer;
+begin
+  if size <= 262144 then return new; end if;
+  if tg_op = 'UPDATE' then
+    before := octet_length(old.watchlist::text) + octet_length(old.settings::text);
+  else
+    select octet_length(d.watchlist::text) + octet_length(d.settings::text) into before
+      from user_data d where d.user_id = new.user_id;
+  end if;
+  if before is null or size > before then
+    raise exception 'Watchlist and settings are too big to save' using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+drop trigger if exists user_data_limit on public.user_data;
+create trigger user_data_limit before insert or update on public.user_data
+  for each row execute function public.limit_user_data();
 
 -- ---------------------------------------------------------------- marketplace listings
 -- Card listings that people's browsers priced on Facebook Marketplace (with the
