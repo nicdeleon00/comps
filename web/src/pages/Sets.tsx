@@ -110,10 +110,10 @@ export function SetPage({ id }: { id: string }) {
             <div class="binder-meta">
               <div class="binder-name ellipsis">{c.name}</div>
               <div class="binder-row">
-                <span class="faint num">{c.number}{c.total && /^\d/.test(c.number ?? '') ? `/${c.total}` : ''}</span>
+                <span class="muted num">{c.number}{c.total && /^\d/.test(c.number ?? '') ? `/${c.total}` : ''}</span>
                 <b class="num">{money(c.price)}</b>
               </div>
-              {c.grades?.psa10 && <div class="binder-row faint"><span>PSA 10</span><span class="num">{money(c.grades.psa10)}</span></div>}
+              {c.grades?.psa10 && <div class="binder-row muted"><span>PSA 10</span><span class="num">{money(c.grades.psa10)}</span></div>}
             </div>
           </Link>
         ))}

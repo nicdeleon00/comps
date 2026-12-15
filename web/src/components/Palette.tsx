@@ -75,7 +75,7 @@ export function Palette({ opts, onClose }: { opts: PaletteOpts; onClose: () => v
           <IconSearch size={20} />
           <input ref={input} value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder={opts.placeholder ?? 'Search cards, sets, players'}
             aria-label="Search" autocomplete="off" spellcheck={false} role="combobox" aria-expanded={items.length > 0} aria-controls="palette-list" />
-          {busy && <span class="faint" style={{ fontSize: 12 }}>Searching…</span>}
+          {busy && <span class="muted" style={{ fontSize: 12 }}>Searching…</span>}
         </div>
         <div class="palette-results" ref={list} id="palette-list" role="listbox">
           {items.length === 0 && (

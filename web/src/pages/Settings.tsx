@@ -176,7 +176,7 @@ function HostedSettings() {
           <div class="g-foot"><button class="btn sm" onClick={() => { try { localStorage.removeItem('comps.owner'); } catch {} setOwner(false); }}>Hide owner tools</button></div>
         </Group>
       )}
-      <p class="faint" style={{ fontSize: 12, marginTop: 28 }}>Prices from TCGplayer and Cardmarket. Signed in, your collection, watchlist and settings are kept in your account; signed out, they stay in this browser.</p>
+      <p class="muted" style={{ fontSize: 12, marginTop: 28 }}>Prices from TCGplayer and Cardmarket. Signed in, your collection, watchlist and settings are kept in your account; signed out, they stay in this browser.</p>
     </div>
   );
 }
@@ -301,7 +301,7 @@ function ServerSettings() {
               <Segmented value={theme} onChange={applyTheme} label="Theme" options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
             </div>
           </Group>
-          <p class="faint" style={{ fontSize: 12, marginTop: 28 }}>Comps {st.version} · EUR→USD {st.fx.eurUsd.toFixed(4)} ({st.fx.source})</p>
+          <p class="muted" style={{ fontSize: 12, marginTop: 28 }}>Comps {st.version} · EUR→USD {st.fx.eurUsd.toFixed(4)} ({st.fx.source})</p>
         </>
       )}
     </div>

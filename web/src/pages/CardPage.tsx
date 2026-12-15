@@ -39,7 +39,7 @@ function Ladder({ v }: { v: VariantDetail }) {
           <span class="lname">{GRADE_LABEL[r.k]}</span>
           <span class="lbar"><i style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%` }} class={r.k === 'raw' ? 'raw' : ''} /></span>
           <span class="lval num">{money(r.value)}</span>
-          <span class="lmul num faint">{r.k === 'raw' || !v.price ? '' : multiple(r.value / v.price)}</span>
+          <span class="lmul num muted">{r.k === 'raw' || !v.price ? '' : multiple(r.value / v.price)}</span>
         </div>
       ))}
     </div>
@@ -63,7 +63,7 @@ function ConditionPrices({ v }: { v: VariantDetail }) {
             <span class="lname" title={r.name}><span class="cond-long">{r.name}</span><span class="cond-short">{r.k}</span></span>
             <span class="lbar">{r.value != null && <i style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%` }} class={r.k === 'NM' ? 'raw' : ''} />}</span>
             <span class={`lval num${r.value == null ? ' faint' : ''}`}>{r.value != null ? money(r.value) : 'No price'}</span>
-            <span class="lmul num faint">{r.k !== 'NM' && r.value != null && v.price ? pct(r.value / v.price - 1, { digits: 0 }) : ''}</span>
+            <span class="lmul num muted">{r.k !== 'NM' && r.value != null && v.price ? pct(r.value / v.price - 1, { digits: 0 }) : ''}</span>
           </div>
         ))}
       </div>
@@ -381,7 +381,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
                   <div class="row-main left"><div class="row-text">{h.language === 'zh' && <span class="lang-pill lead">Chinese</span>}{h.quantity} × {money(h.value)}</div>
                     <div class="row-sub">{h.costBasis != null ? `Paid ${money(h.costBasis)} each` : 'No cost basis'}{h.acquiredAt ? ` · ${longDate(h.acquiredAt)}` : ''}</div></div>
                   <div class="row-right"><div class="row-value">{money(h.total)}</div>{h.costBasis != null && h.value != null && <div class={`row-meta ${h.value >= h.costBasis ? 'up' : 'down'}`}>{signedMoney((h.value - h.costBasis) * h.quantity)}</div>}</div>
-                  <IconPencil size={16} class="faint" />
+                  <IconPencil size={16} class="muted" />
                 </button>
               ))}
             </section>
@@ -393,8 +393,8 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               <div class="sources">
                 {v.sources.map((s) => (
                   <div class="source">
-                    <div class="src-name">{s.source === 'ppt' ? 'PokemonPriceTracker (graded sales)' : s.label}{s.linked && <span class="faint"> · matched {Math.round((s.linkConfidence ?? 0) * 100)}%</span>}</div>
-                    {s.updatedAt ? <div class="src-when faint">updated {ago(s.updatedAt)}</div> : null}
+                    <div class="src-name">{s.source === 'ppt' ? 'PokemonPriceTracker (graded sales)' : s.label}{s.linked && <span class="muted"> · matched {Math.round((s.linkConfidence ?? 0) * 100)}%</span>}</div>
+                    {s.updatedAt ? <div class="src-when muted">updated {ago(s.updatedAt)}</div> : null}
                     <div class="src-metrics">
                       {sourceMetrics(s.source, s.metrics).map(([label, k, x]) => (
                         <span><i>{label}</i>{k === 'volume' ? x : s.currency === 'EUR' ? `€${Number(x).toFixed(2)}` : money(x as number)}</span>

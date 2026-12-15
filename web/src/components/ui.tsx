@@ -204,7 +204,7 @@ export function Field({ label, children, hint }: { label: string; children: Comp
     <label class="field">
       <span>{label}</span>
       {children}
-      {hint && <small class="faint" style={{ fontSize: 12 }}>{hint}</small>}
+      {hint && <small class="muted" style={{ fontSize: 12 }}>{hint}</small>}
     </label>
   );
 }

@@ -227,7 +227,7 @@ export function CollectionPage() {
                   <div class="row-right">
                     <div class="row-value">{money(h.total)}</div>
                     <Delta value={h.change7d} />
-                    {onNmFallback(h) && <div class="row-meta faint">NM price</div>}
+                    {onNmFallback(h) && <div class="row-meta muted">NM price</div>}
                   </div>
                   <button class="btn icon sm" onClick={() => setSheet({ cardId: h.cardId, holding: h })} aria-label={`Edit ${h.name}`}><IconPencil size={15} /></button>
                 </div>
