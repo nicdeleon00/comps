@@ -673,3 +673,14 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .collector-facts b { color: var(--label); }
 .collector-trader { color: var(--up); font-weight: 600; }
 @media (max-width: 640px) { .collectors { grid-template-columns: 1fr; } }
+
+/* Add / edit card sheet. minmax(0, …) lets every row shrink to the sheet, so nothing runs off the side at 320 px. */
+.hs-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.hs-form .seg { width: 100%; }
+.hs-form .seg:not(.scroll) button { min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
+.hs-numbers { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.hs-numbers .input { min-width: 0; }
+@media (max-width: 420px) {
+  .hs-numbers { grid-template-columns: 96px minmax(0, 1fr); }
+  .hs-numbers > :last-child { grid-column: 1 / -1; }
+}

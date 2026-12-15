@@ -113,7 +113,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
             Was {holding.name}{holding.setName ? ` · ${holding.setName}` : ''}{holding.number ? ` #${holding.number}` : ''}. Saves as this card, in the same place in History.
           </div>
         )}
-        <div style={{ display: 'grid', gap: 16 }}>
+        <div class="hs-form">
           {data && data.variants.length > 1 && (
             <Field label="Printing">
               <Segmented value={v?.variant ?? ''} options={data.variants.map((x) => ({ value: x.variant, label: x.label || 'Standard' }))} onChange={setVariant} scroll />
@@ -146,7 +146,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
               </Field>
             </div>
           )}
-          <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr 1fr', gap: 12 }}>
+          <div class="hs-numbers">
             <Field label="Quantity">
               <input class="input num" type="number" min={1} value={qty} onInput={(e) => setQty(Math.max(1, Number((e.target as HTMLInputElement).value) || 1))} />
             </Field>
