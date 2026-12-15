@@ -331,4 +331,35 @@ reset role;
 -- Sharing never touched the collection.
 do $$ begin if (select count(*) from public.holdings) <> 3 then raise exception 'sharing changed holdings'; end if; end $$;
 
+-- Listings are capped at 50,000: once full, new ones are skipped and known ones still update.
+reset role;
+insert into public.market_listings (id, card_id, title, price)
+  select 'fb:' || (700000000 + g), 'tcg:1', 'filler', 1 from generate_series(1, 50000 - (select count(*) from public.market_listings)::int - 1) g;
+set role anon;
+do $$ begin
+  if public.report_listings('[{"id":"fb:880000001","card_id":"tcg:1","title":"a","price":1},{"id":"fb:880000002","card_id":"tcg:1","title":"b","price":1}]'::jsonb) <> 1
+    then raise exception 'only one new listing fits'; end if;
+  if (select count(*) from public.market_listings) <> 50000 then raise exception 'listing cap broken'; end if;
+  perform public.report_listings('[{"id":"fb:1234567890","card_id":"tcg:517045","title":"Charizard ex SIR 151","price":140}]'::jsonb);
+  if (select price from public.market_listings where id = 'fb:1234567890') <> 140 then raise exception 'known listing should still update when full'; end if;
+end $$;
+reset role;
+delete from public.market_listings where title in ('filler', 'a', 'b');
+
+-- Messages: the send time is the server's, and one person can send 100 an hour.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+insert into public.trade_messages (offer_id, body, created_at) values (current_setting('test.offer1')::uuid, 'backdated?', 0);
+do $$ begin
+  if (select created_at from public.trade_messages where body = 'backdated?') < public.now_ms() - 60000 then raise exception 'message was backdated'; end if;
+  for i in 1 .. 101 loop
+    begin
+      insert into public.trade_messages (offer_id, body) values (current_setting('test.offer1')::uuid, 'msg ' || i);
+    exception when check_violation then exit;
+    end;
+  end loop;
+  if (select count(*) from public.trade_messages where from_user = auth.uid()) <> 100 then raise exception 'message limit should be 100 an hour'; end if;
+end $$;
+reset role;
+delete from public.trade_messages where body = 'backdated?' or body like 'msg %';
+
 select 'all schema tests passed' as result;

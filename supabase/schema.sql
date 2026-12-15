@@ -143,6 +143,8 @@ create table if not exists public.market_report_log (hour bigint primary key, n 
 alter table public.market_report_log enable row level security;
 
 -- The extension sends what it saw (up to 100 listings at a time). Bad rows are skipped.
+-- At most 50,000 listings are kept (a few MB), so nobody can fill the free database by sending
+-- made-up listings: once full, listings already known still update and new ones wait for room.
 create or replace function public.report_listings(items jsonb) returns integer
   language plpgsql security definer set search_path = public as $$
 declare
@@ -150,6 +152,8 @@ declare
   it jsonb;
   hr bigint := public.now_ms() / 3600000;
   used integer;
+  room integer;
+  was_new boolean;
 begin
   if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) > 100 then
     raise exception 'Send a list of up to 100 listings' using errcode = 'check_violation';
@@ -157,21 +161,27 @@ begin
   insert into market_report_log as l (hour, n) values (hr, jsonb_array_length(items))
     on conflict (hour) do update set n = l.n + excluded.n returning l.n into used;
   if used > 20000 then raise exception 'Too many reports this hour' using errcode = 'check_violation'; end if;
+  delete from market_listings where seen_at < public.now_ms() - 30::bigint * 86400000;
+  room := 50000 - (select count(*) from market_listings);
   for it in select * from jsonb_array_elements(items) loop
+    if room <= 0 and not exists (select 1 from market_listings where id = it->>'id') then
+      continue; -- full: only listings we already have are updated
+    end if;
     begin
       insert into market_listings as m (id, card_id, variant, grade, title, price, location, confident, status)
       values (it->>'id', it->>'card_id', it->>'variant', it->>'grade', left(it->>'title', 200), (it->>'price')::numeric,
               left(it->>'location', 80), coalesce((it->>'confident')::boolean, true), coalesce(it->>'status', 'active'))
       on conflict (id) do update set card_id = excluded.card_id, variant = excluded.variant, grade = excluded.grade,
         title = excluded.title, price = excluded.price, location = coalesce(excluded.location, m.location),
-        confident = excluded.confident, status = excluded.status, seen_at = public.now_ms();
+        confident = excluded.confident, status = excluded.status, seen_at = public.now_ms()
+      returning (xmax = 0) into was_new;
+      if was_new then room := room - 1; end if;
       saved := saved + 1;
     exception when check_violation or not_null_violation or invalid_text_representation or numeric_value_out_of_range then
       null; -- skip a bad row, keep the rest
     end;
   end loop;
   delete from market_report_log where hour < hr - 48;
-  delete from market_listings where seen_at < public.now_ms() - 30::bigint * 86400000;
   return saved;
 end $$;
 revoke execute on function public.report_listings(jsonb) from public;
@@ -281,6 +291,26 @@ create policy "the two people in it" on public.trade_messages for select to auth
 drop policy if exists "write in your own offers" on public.trade_messages;
 create policy "write in your own offers" on public.trade_messages for insert to authenticated
   with check (from_user = auth.uid() and exists (select 1 from public.trade_offers o where o.id = offer_id and auth.uid() in (o.from_user, o.to_user)));
+
+-- Limits on messages, so one account can't flood the free database or someone's inbox:
+-- 100 messages an hour per person, and 1,000 messages under one offer. The send time is always
+-- the server's, so a message can't be backdated (or slip past the hourly limit).
+create index if not exists trade_messages_from on public.trade_messages (from_user, created_at);
+create or replace function public.limit_trade_messages() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from trade_messages where from_user = new.from_user and created_at > public.now_ms() - 3600000) >= 100 then
+    raise exception 'Too many messages this hour' using errcode = 'check_violation';
+  end if;
+  if (select count(*) from trade_messages where offer_id = new.offer_id) >= 1000 then
+    raise exception 'This conversation is full' using errcode = 'check_violation';
+  end if;
+  new.created_at := public.now_ms();
+  return new;
+end $$;
+drop trigger if exists trade_messages_limit on public.trade_messages;
+create trigger trade_messages_limit before insert on public.trade_messages
+  for each row execute function public.limit_trade_messages();
 
 -- One card in an offer, cleaned: only these fields, with sane lengths.
 create or replace function public.trade_item(it jsonb) returns jsonb
