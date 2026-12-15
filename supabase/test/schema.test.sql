@@ -422,7 +422,7 @@ delete from public.holdings where id = '44444444-4444-4444-4444-444444444444';
 -- lines (no user ids), once per crossing.
 delete from public.user_data;
 insert into public.user_data (user_id, watchlist, settings) values
-  ('00000000-0000-0000-0000-00000000000a', '[{"cardId":"tcg:1","variant":"holofoil","target":100,"alert":true},{"cardId":"tcg:2","variant":"normal","target":5,"alert":false}]', '{"alertTopic":"comps-abcdefgh12345678"}'),
+  ('00000000-0000-0000-0000-00000000000a', '[{"cardId":"tcg:1","variant":"holofoil","target":100,"alert":true},{"cardId":"tcg:2","variant":"normal","target":5,"alert":false},{"cardId":"tcg:3","variant":"normal","target":"x","alert":"abc"},{"cardId":"tcg:4","variant":"normal","target":{"a":1},"alert":true},"not an object",{"cardId":null}]', '{"alertTopic":"comps-abcdefgh12345678"}'),
   ('00000000-0000-0000-0000-00000000000b', '[{"cardId":"tcg:1","variant":"holofoil","target":100,"alert":true}]', '{"alertTopic":"bad topic!","alerts":true}'),
   ('00000000-0000-0000-0000-00000000000c', '[{"cardId":"tcg:1","variant":"holofoil","target":100,"alert":true}]', '{"alertTopic":"comps-offoffoffoff0000","alerts":false}');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
@@ -437,9 +437,10 @@ end $$;
 reset role;
 set role service_role;
 -- Above target: nothing. At or under: one line, for the valid topic with alerts on only.
-do $$ begin if (select count(*) from public.due_price_alerts('{"tcg:1|holofoil":120,"tcg:2|normal":1}')) <> 0 then raise exception 'above target should not alert'; end if; end $$;
+do $$ begin if (select count(*) from public.due_price_alerts('{"tcg:1|holofoil":120,"tcg:2|normal":1,"tcg:3|normal":1,"tcg:4|normal":1}')) <> 0 then raise exception 'above target should not alert (and bad items must not raise)'; end if; end $$;
 do $$ declare r record; n int; begin
-  select count(*) into n from public.due_price_alerts('{"tcg:1|holofoil":95,"tcg:2|normal":1}');
+  -- Bad items ("alert":"abc", "target":"x", a non-object) sit next to the good one: it still alerts.
+  select count(*) into n from public.due_price_alerts('{"tcg:1|holofoil":95,"tcg:2|normal":1,"tcg:3|normal":1,"tcg:4|normal":1}');
   if n <> 1 then raise exception 'expected 1 due alert, got %', n; end if;
   select * into r from public.due_price_alerts('{"tcg:1|holofoil":95}');
   if r.topic <> 'comps-abcdefgh12345678' or r.card_key <> 'tcg:1|holofoil' or r.price <> 95 or r.target <> 100 then raise exception 'wrong alert row'; end if;

@@ -635,6 +635,11 @@ alter table public.price_alert_state enable row level security;
 -- No policies: nobody signed in or anonymous can read or write it.
 revoke all on public.price_alert_state from anon, authenticated;
 
+-- A JSON number as numeric, else null. Watchlists are user-written: a bad value must never raise
+-- (that would stop alerts for everyone), so nothing here casts text.
+create or replace function public.json_number(v jsonb) returns numeric language sql immutable set search_path = public as $$
+  select case when jsonb_typeof(v) = 'number' then (v #>> '{}')::numeric end $$;
+
 -- p_prices: { "tcg:123|holofoil": 12.5, ... } (raw Near Mint market prices from this refresh).
 -- Returns the cards that are now at or under target and weren't alerted yet, per valid topic,
 -- for people with alerts on. Cards back above their target are re-armed.
@@ -648,20 +653,20 @@ begin
      select 1 from user_data d, jsonb_array_elements(case when jsonb_typeof(d.watchlist) = 'array' then d.watchlist else '[]'::jsonb end) w
       where d.user_id = s.user_id
         and (w->>'cardId') || '|' || coalesce(w->>'variant', '') = s.card_key
-        and (w->>'alert')::boolean is true
-        and (p_prices ->> s.card_key) is not null
-        and (p_prices ->> s.card_key)::numeric <= (w->>'target')::numeric);
+        and w->'alert' = 'true'::jsonb
+        and jsonb_typeof(p_prices -> s.card_key) = 'number'
+        and (p_prices ->> s.card_key)::numeric <= public.json_number(w->'target'));
   return query
-    select d.settings->>'alertTopic', k.card_key, (p_prices ->> k.card_key)::numeric, (w->>'target')::numeric
+    select d.settings->>'alertTopic', k.card_key, (p_prices ->> k.card_key)::numeric, public.json_number(w->'target')
       from user_data d
       cross join lateral jsonb_array_elements(case when jsonb_typeof(d.watchlist) = 'array' then d.watchlist else '[]'::jsonb end) w
       cross join lateral (select (w->>'cardId') || '|' || coalesce(w->>'variant', '') as card_key) k
      where (d.settings->>'alerts') is distinct from 'false'
        and coalesce(d.settings->>'alertTopic', '') ~ '^[A-Za-z0-9_-]{8,64}$'
-       and (w->>'alert')::boolean is true
-       and jsonb_typeof(w->'target') = 'number'
+       and w->'alert' = 'true'::jsonb
+       and public.json_number(w->'target') is not null
        and jsonb_typeof(p_prices -> k.card_key) = 'number'
-       and (p_prices ->> k.card_key)::numeric <= (w->>'target')::numeric
+       and (p_prices ->> k.card_key)::numeric <= public.json_number(w->'target')
        and not exists (select 1 from price_alert_state s where s.user_id = d.user_id and s.card_key = k.card_key and s.alerted);
 end $$;
 
