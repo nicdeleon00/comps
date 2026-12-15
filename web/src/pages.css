@@ -760,3 +760,8 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .set-gap { margin-top: var(--s-3); }
 .set-foot { font: var(--t-caption); color: var(--label-2); margin-top: var(--s-6); }
 .g-title.cap { text-transform: capitalize; }
+/* Smaller pages (design system pass). */
+.gap-top { margin-top: var(--s-4); }
+.gap-top-lg { margin-top: var(--s-5); }
+.deal-min { width: 128px; }
+.list-more { text-align: center; margin-top: var(--s-5); }

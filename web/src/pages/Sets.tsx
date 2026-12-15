@@ -86,7 +86,7 @@ export function SetPage({ id }: { id: string }) {
     <div class="page">
       <Header title={data?.set.name ?? ' '}>
         {data && <>
-          <Link href={`/sets?series=${encodeURIComponent(data.set.series)}`} style={{ color: 'var(--accent)' }}>{data.set.series}</Link>
+          <Link href={`/sets?series=${encodeURIComponent(data.set.series)}`} class="link">{data.set.series}</Link>
           <span class="faint">·</span><span>{data.set.released?.slice(0, 4) ?? 'Undated'}</span>
           <span class="faint">·</span><span>{data.cards.length} cards</span>
           <span class="faint">·</span><span>{money(total, { whole: true })} for one of each</span>

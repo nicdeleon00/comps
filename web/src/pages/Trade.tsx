@@ -358,7 +358,7 @@ function MyListTab({ me, reload }: { me: Trader; reload: number }) {
         <span class="switch"><input type="checkbox" checked={me.share_collection} onChange={(e) => share((e.target as HTMLInputElement).checked)} /><span /></span>
       </label>
 
-      <div class="toolbar" style={{ marginTop: 20 }}>
+      <div class="toolbar gap-top-lg">
         <Segmented value={kind} label="List" onChange={setKind} options={[{ value: 'have', label: 'For trade', count: counts.have }, { value: 'want', label: 'Wanted', count: counts.want }]} />
         <span class="spacer" />
         {kind === 'have' && <button class="btn" onClick={() => setPicking(true)}><IconStack size={16} />From my collection</button>}
@@ -417,7 +417,7 @@ function CollectionPicker({ title, hide, onClose, onDone, initial = [] }: { titl
         <div class="input-wrap tr-search wide"><span class="prefix"><IconSearch size={14} /></span>
           <input class="input sm" type="search" placeholder="Search your cards" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} /></div>
         {res.loading && !res.data && <SkRows n={4} />}
-        {res.data && !items.length && <p class="muted" style={{ marginTop: 16 }}>{res.data.items.length ? 'No cards match.' : 'Your collection is empty. Use “Any card” instead.'}</p>}
+        {res.data && !items.length && <p class="note gap-top">{res.data.items.length ? 'No cards match.' : 'Your collection is empty. Use “Any card” instead.'}</p>}
         <div class="tr-grid compact">
           {items.slice(0, shown).map((h) => <CardTile key={h.id} c={fromHolding(h)} picked={picked.has(h.id)} onPick={() => toggle(h.id)} />)}
         </div>

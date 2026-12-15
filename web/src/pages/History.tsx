@@ -118,7 +118,7 @@ export function HistoryPage() {
                     <div class="hist-body">
                       <div class="hist-tools">
                         <span class="muted">{words.length ? 'The matching cards from this add. Edit a card to fix it.' : 'In the order they were added. Edit a card to fix the card itself, its printing, grade or quantity.'}</span>
-                        {!words.length && <button class="btn sm" style={{ color: 'var(--down)' }} disabled={busy} onClick={() => removeAll(s)}>Remove all</button>}
+                        {!words.length && <button class="btn sm danger" disabled={busy} onClick={() => removeAll(s)}>Remove all</button>}
                       </div>
                       {s.items.map((h, i) => (
                         <div class="row hist-row enter" style={{ '--i': i }} key={h.id}>
