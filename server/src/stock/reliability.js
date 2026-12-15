@@ -3,7 +3,7 @@
 // Store systems often show stock that isn't on the shelf. Each rule below is one plain pattern we
 // can point at, so every flagged result carries a reason a person can check:
 //
-//   stuck     the same count for days, and it has never gone down (real stock sells)
+//   stuck     the same count for a week, and it has never gone down (real stock sells)
 //   one       a count of 1 that hasn't changed for a week (the classic "ghost" unit)
 //   flapping  in and out of stock again and again within a few days
 //   vanishing a store whose new "in stock" items are mostly gone again by the next check
@@ -17,7 +17,7 @@ const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 
 export const RULES = {
-  stuckDays: 3,
+  stuckDays: 7, // a week without a single sale (3 days flagged half of all Dollar General results)
   oneDays: 7,
   flapWindowDays: 3,
   flapTimes: 3, // times it came back in stock within the window

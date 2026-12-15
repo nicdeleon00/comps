@@ -28,11 +28,15 @@ test('a healthy store: counts move and sell down, nothing flagged', () => {
 });
 
 test('stuck: the same count for days that never sold down', () => {
-  const history = { series: { 'dg:2|tin': [[t(10), 0], [t(5), 2], [t(4), 3]] } };
+  const history = { series: { 'dg:2|tin': [[t(14), 0], [t(10), 2], [t(8), 3]] } };
   const doc = docWith([['dg:2', 'tin']]);
   scoreReliability(doc, history);
   assert.equal(doc.stock[0].rel.ok, false);
-  assert.equal(doc.stock[0].rel.why, 'Same count (3) for 4 days, never sold down');
+  assert.equal(doc.stock[0].rel.why, 'Same count (3) for 8 days, never sold down');
+  // Four quiet days is normal for a slow store.
+  const calm = docWith([['dg:2', 'tin']]);
+  scoreReliability(calm, { series: { 'dg:2|tin': [[t(10), 2], [t(4), 3]] } });
+  assert.equal(calm.stock[0].rel.ok, true);
   // Not for chains that don't report counts (Best Buy says only in or out).
   const bb = docWith([['bestbuy:2', 'tin']]);
   scoreReliability(bb, { series: { 'bestbuy:2|tin': [[t(5), 1]] } });
@@ -41,7 +45,7 @@ test('stuck: the same count for days that never sold down', () => {
 
 test('one: a single unit that never changes for a week', () => {
   // It sold down to 1 (so not "stuck"), then sat there for 8 days.
-  const history = { series: { 'dg:3|box': [[t(12), 5], [t(8), 1]] } };
+  const history = { series: { 'dg:3|box': [[t(12), 5], [t(8), 1]] } }; // sold down, so not "stuck"
   const doc = docWith([['dg:3', 'box']]);
   scoreReliability(doc, history);
   assert.equal(doc.stock[0].rel.why, 'Shows 1 on hand for 8 days');
@@ -84,7 +88,7 @@ test('two patterns at once score lower; sold-out entries get no flag', () => {
   scoreReliability(doc, history);
   assert.equal(doc.stock[0].rel.score, 0.1);
   assert.equal(doc.stock[1].rel, undefined);
-  assert.ok(RULES.stuckDays < RULES.oneDays);
+  assert.ok(RULES.stuckDays <= RULES.oneDays);
 });
 
 test('no restock alert for an unreliable result', () => {
