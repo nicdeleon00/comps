@@ -61,38 +61,46 @@ struct ConditionPricesSection: View {
                 Spacer(minLength: 8)
                 Text(source).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
             }
-            ForEach(Self.order, id: \.code) { row in
-                let value = price(row.code)
-                HStack(spacing: 10) {
-                    Text(short ? row.code : row.name)
-                        .font(.subheadline).foregroundStyle(.secondary)
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                        .frame(width: short ? nil : 74, alignment: .leading)
-                    GeometryReader { geo in
-                        if let value {
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .fill(row.code == "NM" ? Color.secondary.opacity(0.5) : Color.accentColor.opacity(0.85))
-                                .frame(width: max(4, geo.size.width * value / top))
-                                .frame(maxHeight: .infinity, alignment: .center)
+            // A grid, so the label column is as wide as its longest name ("Moderately Played")
+            // and every bar starts at the same place. Fixed widths cut the names off.
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
+                ForEach(Self.order, id: \.code) { row in
+                    let value = price(row.code)
+                    GridRow {
+                        Text(short ? row.code : row.name)
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .accessibilityLabel(row.name)
+                            .accessibilityValue(value.map { Fmt.money($0) } ?? "No price")
+                        GeometryReader { geo in
+                            if let value {
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .fill(row.code == "NM" ? Color.secondary.opacity(0.5) : Color.accentColor.opacity(0.85))
+                                    .frame(width: max(4, geo.size.width * value / top))
+                                    .frame(maxHeight: .infinity, alignment: .center)
+                            }
                         }
-                    }
-                    .frame(height: 12)
-                    Group {
-                        if let value {
-                            Text(Fmt.money(value)).font(.subheadline.weight(.semibold).monospacedDigit())
-                        } else {
-                            Text("No price").font(.subheadline).foregroundStyle(.tertiary)
+                        .frame(height: 12)
+                        .accessibilityHidden(true)
+                        Group {
+                            if let value {
+                                Text(Fmt.money(value)).font(.subheadline.weight(.semibold).monospacedDigit())
+                            } else {
+                                Text("No price").font(.subheadline).foregroundStyle(.tertiary)
+                            }
                         }
+                        .lineLimit(1)
+                        .fixedSize()
+                        .gridColumnAlignment(.trailing)
+                        .accessibilityHidden(true)
+                        Text(gap(row.code, value).map { Fmt.percent($0, digits: 0) } ?? "")
+                            .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                            .fixedSize()
+                            .gridColumnAlignment(.trailing)
+                            .accessibilityHidden(true)
                     }
-                    .lineLimit(1)
-                    .frame(minWidth: 84, alignment: .trailing)
-                    Text(gap(row.code, value).map { Fmt.percent($0, digits: 0) } ?? "")
-                        .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
-                        .frame(minWidth: 42, alignment: .trailing)
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(row.name)
-                .accessibilityValue(value.map { Fmt.money($0) } ?? "No price")
             }
         }
     }
