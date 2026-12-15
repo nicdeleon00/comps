@@ -1,0 +1,80 @@
+2026-12-15 18:18:12.237 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Connection 0: creating secure tcp or quic connection
+2026-12-15 18:18:12.239 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Task <BC95ED45-27BA-47E9-B69C-13DAA4B5BF81>.<2> waiting for setup of Connection 1
+2026-12-15 18:18:12.239 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Connection 1: enabling TLS
+2026-12-15 18:18:12.239 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Connection 1: starting, TC(0x0)
+2026-12-15 18:18:12.245 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Task <1A2C349F-D346-4C86-8C74-2F8A71CFC9BD>.<1> setting up Connection 1
+2026-12-15 18:18:12.286 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Connection 1: asked to evaluate TLS Trust
+2026-12-15 18:18:12.286 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <1A2C349F-D346-4C86-8C74-2F8A71CFC9BD>.<1> auth completion disp=1 cred=0x0
+2026-12-15 18:18:12.290 Df Comps[25688:116c9] [com.apple.CFNetwork:Default] System Trust Evaluation yielded status(0)
+2026-12-15 18:18:12.292 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Connection 1: TLS Trust result 0
+2026-12-15 18:18:12.293 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Connection 1: connected successfully
+2026-12-15 18:18:12.293 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Connection 1: TLS handshake complete
+2026-12-15 18:18:12.294 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Connection 1: ready C(N) E(N)
+2026-12-15 18:18:12.298 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <1A2C349F-D346-4C86-8C74-2F8A71CFC9BD>.<1> now using Connection 1
+2026-12-15 18:18:12.298 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <BC95ED45-27BA-47E9-B69C-13DAA4B5BF81>.<2> now using Connection 1
+2026-12-15 18:18:12.298 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Connection 1: received viability advisory(Y)
+2026-12-15 18:18:12.298 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <1A2C349F-D346-4C86-8C74-2F8A71CFC9BD>.<1> sent request, body N 0
+2026-12-15 18:18:12.298 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <BC95ED45-27BA-47E9-B69C-13DAA4B5BF81>.<2> sent request, body N 0
+2026-12-15 18:18:12.356 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <F8BCAC9A-1CD2-4A6F-9667-E619449E0AA9>.<4> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.360 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <F8BCAC9A-1CD2-4A6F-9667-E619449E0AA9>.<4> finished successfully
+2026-12-15 18:18:12.405 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <BC95ED45-27BA-47E9-B69C-13DAA4B5BF81>.<2> received response, status 200 content K
+2026-12-15 18:18:12.410 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <1A2C349F-D346-4C86-8C74-2F8A71CFC9BD>.<1> received response, status 200 content K
+2026-12-15 18:18:12.411 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <BC95ED45-27BA-47E9-B69C-13DAA4B5BF81>.<2> done using Connection 1
+2026-12-15 18:18:12.411 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <BC95ED45-27BA-47E9-B69C-13DAA4B5BF81>.<2> response ended
+2026-12-15 18:18:12.411 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <BC95ED45-27BA-47E9-B69C-13DAA4B5BF81>.<2> finished successfully
+2026-12-15 18:18:12.425 Df Comps[25688:116c4] [com.apple.CFNetwork:Default] Task <1A2C349F-D346-4C86-8C74-2F8A71CFC9BD>.<1> done using Connection 1
+2026-12-15 18:18:12.425 Df Comps[25688:116c4] [com.apple.CFNetwork:Default] Task <1A2C349F-D346-4C86-8C74-2F8A71CFC9BD>.<1> response ended
+2026-12-15 18:18:12.426 Df Comps[25688:116c4] [com.apple.CFNetwork:Default] Task <1A2C349F-D346-4C86-8C74-2F8A71CFC9BD>.<1> finished successfully
+2026-12-15 18:18:12.475 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <C32F9FE2-13E2-4EBB-BF41-FCF9CCF00009>.<5> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.475 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <74E183E4-8EB3-49E8-8CD9-ECE21E3B2126>.<6> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.479 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <C32F9FE2-13E2-4EBB-BF41-FCF9CCF00009>.<5> finished successfully
+2026-12-15 18:18:12.480 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <74E183E4-8EB3-49E8-8CD9-ECE21E3B2126>.<6> finished successfully
+2026-12-15 18:18:12.584 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <A5336B78-00C6-46A7-9C21-069DE3637786>.<7> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.584 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <4D2F487C-853F-4CF3-8DAC-AC8F98E45121>.<8> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.586 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <A5336B78-00C6-46A7-9C21-069DE3637786>.<7> finished successfully
+2026-12-15 18:18:12.587 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <4D2F487C-853F-4CF3-8DAC-AC8F98E45121>.<8> finished successfully
+2026-12-15 18:18:12.748 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <6A4A8F6C-4980-4859-B6B5-32449C8FEE40>.<10> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.748 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Task <CA18BE7E-C13B-4FE7-8526-11DF92FCC922>.<9> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.748 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Task <3C880373-111A-4587-A060-B687243C54E7>.<11> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.755 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Task <CA18BE7E-C13B-4FE7-8526-11DF92FCC922>.<9> finished successfully
+2026-12-15 18:18:12.755 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Task <3C880373-111A-4587-A060-B687243C54E7>.<11> finished successfully
+2026-12-15 18:18:12.756 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Task <6A4A8F6C-4980-4859-B6B5-32449C8FEE40>.<10> finished successfully
+2026-12-15 18:18:12.855 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <5F617A82-F0D6-422E-81B1-95DAF72BF831>.<12> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.855 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <919A5CE0-F9B5-4B8E-B15A-5B33C75B98CE>.<13> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.868 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <5F617A82-F0D6-422E-81B1-95DAF72BF831>.<12> finished successfully
+2026-12-15 18:18:12.869 Df Comps[25688:116c4] [com.apple.CFNetwork:Default] Task <919A5CE0-F9B5-4B8E-B15A-5B33C75B98CE>.<13> finished successfully
+2026-12-15 18:18:12.982 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Task <A2FABDA3-AC02-4977-8C35-21287E8E356E>.<15> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.982 Df Comps[25688:116ca] [com.apple.CFNetwork:Default] Task <6543EE31-24BF-44F3-80E7-56176BD44046>.<14> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:12.985 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Task <A2FABDA3-AC02-4977-8C35-21287E8E356E>.<15> finished successfully
+2026-12-15 18:18:12.985 Df Comps[25688:116d1] [com.apple.CFNetwork:Default] Task <6543EE31-24BF-44F3-80E7-56176BD44046>.<14> finished successfully
+2026-12-15 18:18:13.117 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <5065193A-34E3-41B4-BD89-035552AA3489>.<16> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:13.117 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <72C78140-4C6D-40C3-9F57-8488956D3D3F>.<17> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:13.125 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <5065193A-34E3-41B4-BD89-035552AA3489>.<16> finished successfully
+2026-12-15 18:18:13.126 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] Task <72C78140-4C6D-40C3-9F57-8488956D3D3F>.<17> finished successfully
+2026-12-15 18:18:13.317 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <0B631AAD-1E9F-474E-A69A-7E2DE7F9C7E4>.<18> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:13.318 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <8A013B2C-3C61-4F09-930C-3F0AF20A0A62>.<19> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:13.318 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <B33F6B8B-A87F-48E9-9FAA-13870A453878>.<20> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:13.327 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <0B631AAD-1E9F-474E-A69A-7E2DE7F9C7E4>.<18> finished successfully
+2026-12-15 18:18:13.327 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <8A013B2C-3C61-4F09-930C-3F0AF20A0A62>.<19> finished successfully
+2026-12-15 18:18:13.328 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <B33F6B8B-A87F-48E9-9FAA-13870A453878>.<20> finished successfully
+2026-12-15 18:18:14.493 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <B8225404-133F-4D25-A90E-516296AC3B97>.<21> resuming, timeouts(20.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:14.496 Df Comps[25688:116cb] [com.apple.CFNetwork:Default] Task <B8225404-133F-4D25-A90E-516296AC3B97>.<21> finished successfully
+2026-12-15 18:18:14.719 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Task <CB5EBE71-45CB-4376-B518-8425F66643EA>.<1> resuming, timeouts(30.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-15 18:18:14.720 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Connection 0: creating secure tcp or quic connection
+2026-12-15 18:18:14.721 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Connection 2: enabling TLS
+2026-12-15 18:18:14.721 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Connection 2: starting, TC(0x0)
+2026-12-15 18:18:14.723 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Task <CB5EBE71-45CB-4376-B518-8425F66643EA>.<1> setting up Connection 2
+2026-12-15 18:18:14.733 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Connection 2: asked to evaluate TLS Trust
+2026-12-15 18:18:14.733 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Task <CB5EBE71-45CB-4376-B518-8425F66643EA>.<1> auth completion disp=1 cred=0x0
+2026-12-15 18:18:14.738 Df Comps[25688:116cf] [com.apple.CFNetwork:Default] System Trust Evaluation yielded status(0)
+2026-12-15 18:18:14.741 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Connection 2: TLS Trust result 0
+2026-12-15 18:18:14.744 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Connection 2: connected successfully
+2026-12-15 18:18:14.744 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Connection 2: TLS handshake complete
+2026-12-15 18:18:14.744 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Connection 2: ready C(N) E(N)
+2026-12-15 18:18:14.745 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Task <CB5EBE71-45CB-4376-B518-8425F66643EA>.<1> now using Connection 2
+2026-12-15 18:18:14.745 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Connection 2: received viability advisory(Y)
+2026-12-15 18:18:14.745 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Task <CB5EBE71-45CB-4376-B518-8425F66643EA>.<1> sent request, body N 0
+2026-12-15 18:18:14.749 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Task <CB5EBE71-45CB-4376-B518-8425F66643EA>.<1> received response, status 200 content K
+2026-12-15 18:18:14.749 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Task <CB5EBE71-45CB-4376-B518-8425F66643EA>.<1> done using Connection 2
+2026-12-15 18:18:14.749 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Task <CB5EBE71-45CB-4376-B518-8425F66643EA>.<1> response ended
+2026-12-15 18:18:14.754 Df Comps[25688:116d2] [com.apple.CFNetwork:Default] Task <CB5EBE71-45CB-4376-B518-8425F66643EA>.<1> finished successfully
