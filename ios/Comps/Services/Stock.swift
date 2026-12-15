@@ -46,8 +46,20 @@ struct StockDoc: Decodable {
         var qty: Int?
         var since: Double
         var log: [[Double]]?
+        /// How much to trust an in-stock line (server/src/stock/reliability.js). Older files don't have it.
+        var rel: Reliability?
 
-        enum CodingKeys: String, CodingKey { case s, p, isIn = "in", low, qty, since, log }
+        enum CodingKeys: String, CodingKey { case s, p, isIn = "in", low, qty, since, log, rel }
+
+        /// "Probably not there" (docs/design/stock-doubt.md): hidden unless you ask to see it.
+        var doubted: Bool { isIn && rel?.ok == false }
+    }
+
+    struct Reliability: Decodable, Hashable {
+        var ok: Bool?
+        var score: Double?
+        /// The one reason line, e.g. "Same count (3) for 4 days, never sold down".
+        var why: String?
     }
 
     var updatedAt: Double
@@ -63,6 +75,8 @@ struct StockFilter {
     var miles: Double
     var inStockOnly: Bool
     var query: String
+    /// Show lines that are probably not there (they're hidden by default).
+    var showHidden = false
 }
 
 struct StockStoreGroup: Identifiable {
@@ -116,6 +130,7 @@ enum Stock {
         for entry in doc.stock {
             guard let product = products[entry.p] else { continue }
             if f.inStockOnly && !entry.isIn { continue }
+            if entry.doubted && !f.showHidden { continue }
             if !f.query.isEmpty && !matches(product.name, f.query) { continue }
             lines[entry.s, default: []].append(.init(entry: entry, product: product))
         }
@@ -136,7 +151,7 @@ enum Stock {
     static func byProduct(_ doc: StockDoc, _ f: StockFilter) -> [StockProductGroup] {
         let stores = Dictionary(doc.stores.filter { inRange($0, f) }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var places: [String: [StockProductGroup.Place]] = [:]
-        for entry in doc.stock where entry.isIn {
+        for entry in doc.stock where entry.isIn && (f.showHidden || !entry.doubted) {
             guard let store = stores[entry.s] else { continue }
             places[entry.p, default: []].append(.init(entry: entry, store: store))
         }
@@ -151,6 +166,15 @@ enum Stock {
         return out.sorted { a, b in
             a.places.count != b.places.count ? a.places.count > b.places.count : a.product.name.localizedCompare(b.product.name) == .orderedAscending
         }
+    }
+
+    /// How many lines in range (and matching the search) are hidden as probably not there.
+    static func hiddenCount(_ doc: StockDoc, _ f: StockFilter) -> Int {
+        let stores = Set(doc.stores.filter { inRange($0, f) }.map(\.id))
+        let names = Dictionary(doc.products.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        return doc.stock.filter { e in
+            e.doubted && stores.contains(e.s) && (f.query.isEmpty || names[e.p].map { matches($0, f.query) } == true)
+        }.count
     }
 
     /// "3 on hand" when the chain says how many; otherwise "In stock", "Low stock" or "Sold out".
