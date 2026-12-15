@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useData, put, del, invalidate } from '../lib/api';
 import { getHero, setHero, Link, goBack } from '../lib/router';
-import { money, pct, multiple, signedMoney, cardApi, GRADE_LABEL, longDate, ago, isJumbo } from '../lib/format';
+import { money, pct, multiple, signedMoney, cardApi, cardHref, GRADE_LABEL, longDate, ago, isJumbo } from '../lib/format';
 import { gradeEV } from '../lib/grading';
-import type { CardDetail, Grades, VariantDetail } from '../lib/types';
+import type { Card, CardDetail, Grades, VariantDetail } from '../lib/types';
 import { TiltCard } from '../components/Thumb';
 import { AreaChart, type Pt } from '../components/Chart';
 import { Delta, Segmented, Counter, GradeBadge, Sheet, Field, MoneyInput, toast, Empty, JumboBadge } from '../components/ui';
@@ -180,8 +180,22 @@ function WatchSheet({ d, variant, onClose }: { d: CardDetail; variant: string; o
   );
 }
 
+/** "Also a Jumbo card · $16.20 →" on a regular card; "Regular size: Charizard EX · XY Promos · $4.10 →" on a Jumbo. */
+function SizeLink({ other, jumbo }: { other: Card; jumbo: boolean }) {
+  const price = other.price != null ? money(other.price) : null;
+  return (
+    <Link href={cardHref(other.id)} class="row-meta size-link">
+      {jumbo
+        ? <><span class="ellipsis">Regular size: {other.name}{other.set ? ` · ${other.set}` : ''}</span>{price && <span class="num"> · {price}</span>}&nbsp;→</>
+        : <><span class="ellipsis">Also a Jumbo card</span>{price && <span class="num"> · {price}</span>}&nbsp;→</>}
+    </Link>
+  );
+}
+
 export function CardPage({ id, panel = false }: { id: string; panel?: boolean }) {
   const { data: d, error } = useData<CardDetail>(cardApi(id));
+  // The same card in the other size (regular <-> Jumbo). Errors just hide the line.
+  const { data: size } = useData<{ other: Card | null }>(`${cardApi(id)}/size`);
   const [variant, setVariant] = useState<string | null>(null);
   const [series, setSeries] = useState<'raw' | 'g9' | 'psa10'>('raw');
   const [range, setRange] = useState('90');
@@ -273,6 +287,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
                 </>}
               </div>
               {series === 'raw' && <div class="faint" style={{ fontSize: 12.5, marginTop: 6 }}>{confidenceLabel(v.confidence, v.sources.length)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}</div>}
+              {size?.other && <SizeLink other={size.other} jumbo={jumbo} />}
             </div>
           )}
 

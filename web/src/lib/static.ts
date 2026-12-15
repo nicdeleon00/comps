@@ -137,9 +137,27 @@ async function search(q: string, limit = 24) {
   return pairJumbos(out.map((x) => x.r), jumboRow).slice(0, limit).map((r) => cardFromRow(r, idx));
 }
 
+/** The same card in the other size (regular <-> Jumbo), newest if there are several; null when there's none. */
+async function otherSize(id: string) {
+  const { idx, byId } = await index();
+  const r = byId.get(id);
+  if (!r) return { other: null };
+  const jumbo = isJumbo(idx.sets[r[2]]?.[0]);
+  const k = sizeKey(r);
+  let best: IndexRow | null = null;
+  for (const x of idx.cards) {
+    if (x === r || isJumbo(idx.sets[x[2]]?.[0]) === jumbo || sizeKey(x) !== k) continue;
+    if (!best || x[0] > best[0]) best = x;
+  }
+  return { other: best ? cardFromRow(best, idx) : null };
+}
+
 /** A Jumbo card goes straight after the regular card with the same name and number, never before it. */
+/** Same card in another size: base name (no " - XY17", no "(...)") and number. */
+const sizeKey = (r: IndexRow) => `${norm(r[1].replace(/\s+-\s+.*$/, '').replace(/\([^)]*\)/g, ''))}|${stripZeros(r[3] ?? '')}`;
+
 export function pairJumbos<R extends IndexRow>(rows: R[], jumbo: (r: R) => boolean): R[] {
-  const key = (r: R) => `${norm(r[1].replace(/\s+-\s+.*$/, '').replace(/\([^)]*\)/g, ''))}|${stripZeros(r[3] ?? '')}`;
+  const key = sizeKey;
   const paired = new Set(rows.filter((r) => !jumbo(r)).map(key));
   const after = new Map<string, R[]>();
   for (const r of rows) if (jumbo(r) && paired.has(key(r))) after.set(key(r), [...(after.get(key(r)) ?? []), r]);
@@ -320,6 +338,7 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
     if (path === '/api/sets') return file('sets.json');
     if (path === '/api/index') return (await index()).idx;
     if ((r = m(/^\/api\/sets\/([^/]+)$/))) return file(`sets/${decodeURIComponent(r[1])}.json`);
+    if ((r = m(/^\/api\/cards\/([^/]+)\/size$/))) return otherSize(decodeURIComponent(r[1]));
     if ((r = m(/^\/api\/cards\/([^/]+)$/))) return cardDetail(decodeURIComponent(r[1]));
     if (path === '/api/settings') return { ...localSettings(), static: true };
     if (path === '/api/collection') return collection(Number(q.days) || 90);

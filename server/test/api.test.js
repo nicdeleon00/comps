@@ -129,3 +129,16 @@ test('card detail carries condition prices and when they were fetched', async ()
   assert.deepEqual(v.cond, { LP: 300, HP: 120 });
   assert.equal(v.condAt, 1_700_000_000_000);
 });
+
+test('regular and Jumbo sizes link to each other', async () => {
+  const { db, api } = setup();
+  const card = (id, name, set, number) => db.run(`INSERT INTO cards (id, game, name, set_name, number, release_date, ext) VALUES (?, 'pokemon', ?, ?, ?, '2016-01-01', '{}')`, id, name, set, number);
+  card('tcg:900', 'Charizard EX', 'XY Promos', 'XY121');
+  card('tcg:901', 'Charizard EX', 'Jumbo Cards', 'XY121');
+  card('tcg:902', 'Blastoise EX', 'Jumbo Cards', 'XY122');
+  db.run(`INSERT INTO valuations (card_id, variant, raw, confidence, sources, updated_at) VALUES ('tcg:901', 'holofoil', 839.62, 1, 1, 0)`);
+  assert.equal((await api('GET', '/api/cards/tcg:900/size', {})).other.id, 'tcg:901');
+  assert.equal((await api('GET', '/api/cards/tcg:900/size', {})).other.price, 839.62);
+  assert.equal((await api('GET', '/api/cards/tcg:901/size', {})).other.id, 'tcg:900');
+  assert.equal((await api('GET', '/api/cards/tcg:902/size', {})).other, null);
+});

@@ -694,3 +694,7 @@ button.tr-tile-btn:active { transform: scale(0.97); }
   .cond-chart .cond-long { display: none; }
   .cond-chart .cond-short { display: inline; }
 }
+/* Regular <-> Jumbo link under the price (docs/design/jumbo.md): one line, 44px tap area, the name truncates before the price. */
+.size-link { display: flex; align-items: center; gap: 0; min-height: 44px; max-width: 100%; color: var(--accent); white-space: nowrap; }
+.size-link .ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.size-link .num { flex: none; white-space: pre; }
