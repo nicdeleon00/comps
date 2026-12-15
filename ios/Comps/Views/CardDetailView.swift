@@ -62,8 +62,10 @@ struct CardDetailView: View {
                         Text([card.gameKind.label, card.year.map { String($0) }, card.rarity].compactMap { $0 }.joined(separator: " · "))
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.secondary)
-                        Text(card.name).font(.largeTitle.bold()).multilineTextAlignment(.center)
-                        Text(card.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                        let shown = Jumbo.display(card.name, setName: card.setName)
+                        Text(shown.name).font(.largeTitle.bold()).multilineTextAlignment(.center)
+                        Text([card.subtitle, shown.origin.map { "from \($0)" }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     .padding(.horizontal)
                 } else if loading {

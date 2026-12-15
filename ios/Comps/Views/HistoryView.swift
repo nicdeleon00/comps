@@ -103,7 +103,7 @@ struct HistoryView: View {
                                         CardImage(url: ImageURL.resolve(h.imageURL), name: h.name, game: h.gameKind, corner: 4).frame(width: 36)
                                         VStack(alignment: .leading, spacing: 2) {
                                             HStack(spacing: 5) {
-                                                Text(h.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                                Text(Jumbo.name(h.name, setName: h.setName)).font(.subheadline.weight(.semibold)).lineLimit(1)
                                                 if Jumbo.isJumbo(setName: h.setName) { JumboLabel() }
                                                 if h.quantity > 1 { Text("×\(h.quantity)").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
                                             }
