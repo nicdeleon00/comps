@@ -215,6 +215,11 @@ test('graded prices: free lookups are budgeted, remembered and prioritised', asy
   const q1 = JSON.parse(db.get(`SELECT data FROM quotes WHERE card_id = 'tcg:1' AND source = 'ppt'`).data);
   assert.equal(db.get(`SELECT variant FROM quotes WHERE card_id = 'tcg:1' AND source = 'ppt'`).variant, 'holofoil');
   assert.deepEqual([q1.psa10, q1.g9, q1.volume], [1500, 600, 12]);
+  // The layout of the first answer is kept (names only), so runs with no credits left can still show it.
+  const kept = JSON.parse(db.get(`SELECT value FROM settings WHERE key = '_pptShape'`).value);
+  assert.equal(kept.day, '2026-11-04');
+  assert.equal(kept.cond, false);
+  assert.ok(!JSON.stringify(kept).includes('1500'), 'no prices in the saved layout');
   // Same day: budget spent, nothing more is asked.
   assert.equal(await refreshGraded(db, settings, () => {}, { fetchImpl: fake, now: now + 3600e3, pause: 0 }), 0);
   assert.equal(calls.length, 2);

@@ -158,6 +158,9 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
   const cards = pickCards(db, { limit: Math.max(0, Math.floor((budget - used) / COST)), minUsd: Number(settings.pptMinUsd) || 2, maxUsd: Number(settings.pptMaxUsd) || 5000, now });
   if (!cards.length) {
     log.info(`graded: nothing to look up (${used}/${budget} credits used today)`);
+    // No credits to spend: repeat the last layout we saw, so every run's log shows it.
+    const last = safeJSON(db.get(`SELECT value FROM settings WHERE key = '_pptShape'`)?.value, null);
+    if (last?.prices) log.info(`graded: last sample (${last.day}) — prices: ${last.prices}; condition prices read: ${last.cond ? 'yes' : 'no'}`);
     return 0;
   }
   let learned = 0;
@@ -190,7 +193,10 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
     const card = Array.isArray(body?.data) ? body.data[0] : body?.data ?? null;
     if (!sampled && card) {
       // Shape check in the run log (no prices), so format changes are easy to spot.
-      log.info(`graded: sample fields — card: ${Object.keys(card).slice(0, 25).join(', ')}; ebay: ${Object.keys(card.ebay ?? {}).join(', ')}; prices: ${shape(card.prices, 3)}`);
+      const prices = shape(card.prices, 3);
+      log.info(`graded: sample fields — card: ${Object.keys(card).slice(0, 25).join(', ')}; ebay: ${Object.keys(card.ebay ?? {}).join(', ')}; prices: ${prices}`);
+      db.run(`INSERT INTO settings(key, value) VALUES('_pptShape', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        JSON.stringify({ day: today, prices, cond: Boolean(conditionsFrom(card, c.variant)) }));
       sampled = true;
     }
     const graded = gradedFrom(card);
