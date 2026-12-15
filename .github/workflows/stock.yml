@@ -48,6 +48,8 @@ jobs:
 
       - uses: actions/checkout@v5
         if: steps.setup.outputs.ready
+        with:
+          persist-credentials: false # the store check runs a browser and an npm package; only Publish gets the token
 
       - uses: actions/setup-node@v5
         if: steps.setup.outputs.ready
