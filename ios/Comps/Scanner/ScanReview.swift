@@ -190,6 +190,8 @@ struct ScanItemEditor: View {
     @State private var pickingSet = false
     @State private var quickSets: [SetOption] = []
     @State private var searchTask: Task<Void, Never>?
+    /// The matched card in the other size (regular ↔ Jumbo), when there is one.
+    @State private var otherSize: ScanCandidate?
     @FocusState private var typing: Bool
 
     private var shown: [ScanCandidate] { results ?? item.candidates }
@@ -263,6 +265,28 @@ struct ScanItemEditor: View {
         .onChange(of: query) { runSearch() }
         .onChange(of: setFilter) { runSearch() }
         .task { await loadQuickSets() }
+        .task(id: item.choice?.id) { await loadOtherSize() }
+    }
+
+    /// "Regular | Jumbo" (docs/design/jumbo.md, "Scanner"): starts on what the scanner matched;
+    /// switching swaps the card and price at once and counts as picking a different match.
+    /// Not shown when the card has no other size.
+    private func sizePicker(_ current: ScanCandidate, _ other: ScanCandidate) -> some View {
+        let jumbo = Jumbo.isJumbo(setName: current.card.setName)
+        return Picker("Size", selection: Binding(get: { jumbo }, set: { want in if want != jumbo { pick(other) } })) {
+            Text("Regular").tag(false)
+            Text("Jumbo").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityLabel("Card size")
+    }
+
+    private func loadOtherSize() async {
+        guard let c = item.choice else { otherSize = nil; return }
+        await Catalog.shared.ensureLoaded()
+        guard let o = await Catalog.shared.otherSize(of: c.card.id) else { otherSize = nil; return }
+        let variants = await Catalog.shared.variants(id: o.id)
+        otherSize = ScanCandidate(card: o, variants: variants, score: c.score, reason: "Other size")
     }
 
     // MARK: Pinned header
@@ -290,6 +314,7 @@ struct ScanItemEditor: View {
             if !typing, let c = item.choice {
                 QuickFix(item: item, candidate: c)
                     .transition(.opacity)
+                if let other = otherSize { sizePicker(c, other) }
             }
 
             HStack(spacing: 8) {
