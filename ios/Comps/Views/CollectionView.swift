@@ -18,6 +18,8 @@ struct CollectionView: View {
     /// Screenshot mode opens Master Sets straight away ("-tab masterSets").
     @State private var showMasterSets = Screenshots.value("-tab") == "masterSets"
     @State private var sharing = Screenshots.flag("-shareSheet")
+    @State private var exported: SharedFile?
+    @State private var exportFailed = false
     var onScan: () -> Void
 
     enum Filter: String, CaseIterable { case all = "All", raw = "Raw", graded = "Graded" }
@@ -78,8 +80,15 @@ struct CollectionView: View {
                         .accessibilityLabel("History")
                     Button { showMasterSets = true } label: { Image(systemName: "checklist") }
                         .accessibilityLabel("Master Sets")
-                    Button { sharing = true } label: { Image(systemName: "square.and.arrow.up") }
-                        .accessibilityLabel("Share your collection")
+                    Menu {
+                        Button { sharing = true } label: { Label("Share your collection", systemImage: "link") }
+                        if !holdings.isEmpty {
+                            Button {
+                                if let url = CSVExport.write(holdings) { exported = SharedFile(url: url) } else { exportFailed = true }
+                            } label: { Label("Export as CSV", systemImage: "square.and.arrow.up") }
+                        }
+                    } label: { Image(systemName: "ellipsis.circle") }
+                        .accessibilityLabel("More")
                 }
             }
             .topBarButtons(first: true)
@@ -109,6 +118,8 @@ struct CollectionView: View {
             .sheet(item: $editing) { h in HoldingEditor(holding: h) }
             .fullScreenCover(isPresented: $showMasterSets) { MasterSetsView(inSheet: true) }
             .sheet(isPresented: $sharing) { ShareSheetView() }
+            .sheet(item: $exported) { file in ActivitySheet(items: [file.url]).ignoresSafeArea() }
+            .alert("We couldn't save the file. Try again.", isPresented: $exportFailed) { Button("OK", role: .cancel) {} }
         }
     }
 
