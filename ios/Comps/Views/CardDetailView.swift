@@ -313,7 +313,7 @@ struct CardDetailView: View {
     private func gradingCard(_ g: GradingResult) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Should you grade it?").font(.title3.bold())
-            AdaptiveStack {
+            AdaptiveStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Expected profit").font(.footnote).foregroundStyle(.secondary)
                     Text(Fmt.signedMoney(g.profit)).font(.title.bold().monospacedDigit()).foregroundStyle(g.profit >= 0 ? Color.up : Color.down)

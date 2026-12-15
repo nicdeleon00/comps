@@ -85,7 +85,7 @@ struct DeltaLabel: View {
             .accessibilityLabel("\(up ? "Up" : "Down") \(Fmt.percent(abs(value), signed: false))")
         } else {
             Text("—").font(.footnote).foregroundStyle(.tertiary)
-                .accessibilityLabel("No change yet")
+                .accessibilityLabel("Not enough price history yet")
         }
     }
 }
@@ -122,6 +122,7 @@ struct CardRow<Trailing: View>: View {
         HStack(spacing: 12) {
             CardImage(url: card.imageURL, name: card.name, game: card.gameKind)
                 .frame(width: 42)
+                .accessibilityHidden(true) // the name is right beside it; don't read it twice
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(Jumbo.name(card.name, setName: card.setName)).font(.body.weight(.semibold)).lineLimit(1)
@@ -186,6 +187,8 @@ struct StatTile: View {
 /// Side by side, or one under the other at the accessibility text sizes, where a row
 /// of several things no longer fits across the screen.
 struct AdaptiveStack<Content: View>: View {
+    /// How the items line up side by side (stacked, they line up on the leading edge).
+    var alignment: VerticalAlignment = .center
     var spacing: CGFloat? = nil
     @ViewBuilder var content: Content
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -193,7 +196,7 @@ struct AdaptiveStack<Content: View>: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
-            : AnyLayout(HStackLayout(spacing: spacing))
+            : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
         layout { content }
     }
 }
