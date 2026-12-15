@@ -106,7 +106,7 @@ struct HoldingEditor: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(title).font(.headline)
                             Text(subtitle).font(.footnote).foregroundStyle(.secondary)
-                            Text(chinese && myValue == nil ? "No price (Chinese)" : "\(myValue != nil ? "Your value" : nearMintOnly ? "Near Mint price" : "Est.") \(Fmt.money(estimate.map { $0 * Double(quantity) }))")
+                            Text(chinese && myValue == nil ? "No price (Chinese)" : "\(myValue != nil ? "Your value" : nearMintOnly ? "Near Mint price" : "Est. value") \(Fmt.money(estimate.map { $0 * Double(quantity) }))")
                                 .font(.subheadline.weight(.semibold).monospacedDigit())
                                 .contentTransition(.numericText())
                         }

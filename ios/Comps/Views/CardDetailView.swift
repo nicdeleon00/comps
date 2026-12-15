@@ -78,6 +78,7 @@ struct CardDetailView: View {
 
                 if card != nil { priceBlock.padding(.horizontal).padding(.top, 22) }
                 if chartData.count > 1 { chart.padding(.horizontal).padding(.top, 8) }
+                if let c = conditionPrices { c.padding(.horizontal).padding(.top, 28) }
                 if let h = holding { holdingCard(h).padding(.horizontal).padding(.top, 24) }
                 if let v = current, let g = v.grades, !g.ladder.isEmpty { ladder(v, g).padding(.horizontal).padding(.top, 28) }
                 if let g = current?.grading { gradingCard(g).padding(.horizontal).padding(.top, 28) }
@@ -113,8 +114,21 @@ struct CardDetailView: View {
         .task(id: cardID) { await load() }
     }
 
+    /// "Price by condition" for the printing shown, only when a played condition has a real price.
+    private var conditionPrices: ConditionPricesSection? {
+        if let v = current {
+            guard let cond = v.cond?.values, ConditionPricesSection.hasPlayedPrices(cond) else { return nil }
+            return ConditionPricesSection(nearMint: v.price, cond: cond, fetchedAt: v.condAt)
+        }
+        // Cards under $1 have no full page; the on-phone catalog may still know their condition prices.
+        guard let d = direct else { return nil }
+        let v = d.variants.first { $0.variant == (variant ?? holding?.variant) } ?? d.variants.first
+        guard let v, let cond = v.cond, ConditionPricesSection.hasPlayedPrices(cond) else { return nil }
+        return ConditionPricesSection(nearMint: v.price, cond: cond)
+    }
+
     private var variantOptions: [VariantPrice] {
-        if let d = detail { return d.variants.map { VariantPrice(variant: $0.variant, label: $0.label, price: $0.price, grades: $0.grades) } }
+        if let d = detail { return d.variants.map { VariantPrice(variant: $0.variant, label: $0.label, price: $0.price, grades: $0.grades, cond: $0.cond?.values) } }
         return direct?.variants ?? []
     }
 
