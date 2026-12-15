@@ -207,6 +207,9 @@ async function syncUserData(s: State): Promise<boolean> {
 export function forgetLocalData() {
   LS.del('holdings');
   LS.del('watchlist');
+  // Synced settings too (they'll hold the price-alert topic): the next person to sign in on this
+  // browser must never get them merged into their account. They come back from the account on sign-in.
+  LS.del('settings');
   setState(null);
   invalidate('/api/');
 }
