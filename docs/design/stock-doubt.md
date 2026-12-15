@@ -24,7 +24,7 @@ A line stops being doubted as soon as its count moves (a sale or a restock), or 
 
 ### Hidden by default
 
-- Doubted lines are left out of both views (By store and By product), out of the counts in the header, and out of push alerts (alerts already skip suspect stores).
+- Doubted lines are left out of both views (By store and By product) and out of the counts in the header. Push alerts skip `stuck` and `store` doubt only. Reports alone never stop an alert (see below).
 - The store-level orange `Counts often wrong here` goes away. The per-line reasons replace it, so the page stops shouting.
 
 ### "Show N hidden"
@@ -60,11 +60,13 @@ On every **visible, in-stock** line, a quiet text button after the since-line: `
 ## How reports work (free, for Web and Security)
 
 - Supabase free tier: a new table `stock_reports (user_id, store_id, product_id, created_at)`, RLS on, **no select policy** for anyone. A unique key on (user, store, product, day) stops repeats.
-- Insert only through `report_not_there(store_id, product_id)`, a `security definer` function for `authenticated`:
-  - It checks that the ids are a plausible shape and length.
-  - It caps a user at 30 reports a day.
-  - It deletes rows older than 7 days as it goes, to stay small.
-- The stock job reads per-line counts for the last 48 hours through `stock_report_counts()`, which returns `store_id, product_id, n, last_at` and never user ids. It then sets `doubt.reports`. Who reported is never published.
+- **Insert only through `report_not_there(store_id, product_id)`.** It's a `security definer` function with `set search_path = public`, `execute` granted to `authenticated` only. It:
+  - **Counts only established accounts:** at least 3 days old, with a confirmed email (`auth.users.created_at`, `email_confirmed_at`, read inside the function). Otherwise it returns ok but stores nothing, so the reporter gets no hint.
+  - Checks `store_id` / `product_id` against the exact formats the stock job writes (e.g. `^(dg|bestbuy):[A-Za-z0-9-]{1,40}$`), not just their length.
+  - Caps each user at **10 reports a day** and **3 per store a day**. The limit message only appears when a real limit is hit.
+  - Deletes rows older than 7 days as it goes, to stay small.
+- **Reading counts:** `stock_report_counts()` is `stable`, with `set search_path = public` and `execute` granted to `anon`. It returns only lines with **2+ reports in the last 48 hours** (`store_id, product_id, n, last_at`), capped at 5,000 rows, and never user ids. The stock job uses it to set `doubt.reports`.
+- **Reports never silence alerts on their own.** A line doubted only for `reports` is hidden on the page, but its first-time restock alert still goes out. Alerts skip only `stuck` and `store` doubt, which come from our own data. That way two throwaway accounts can't hide restocks from alert users.
 - The job runs every 15 minutes already, so a report shows up for everyone within about 15 minutes. The reporter sees `Reported` at once.
 
 ## Empty, loading, error, offline
@@ -73,7 +75,7 @@ On every **visible, in-stock** line, a quiet text button after the since-line: `
 |---|---|
 | Everything nearby is doubted | The usual empty state, but the body is `Nothing we'd trust within 15 miles. 4 hidden: tap a store to see why.` Cards are collapsed with `Show N hidden`. |
 | Report fails (offline or error) | The row returns to normal, with `Couldn't send. Try again.` in `--down` for 3 seconds. |
-| Report limit hit | `That's enough reports for today. Thanks.` |
+| Report limit hit (10 a day, or 3 at one store) | `That's enough reports for today. Thanks.` |
 | Old `stock.json` without `doubt` | Everything shows as today, with no hidden lines. |
 
 ## Done when
@@ -81,6 +83,6 @@ On every **visible, in-stock** line, a quiet text button after the since-line: `
 - [ ] `stock.json` lines carry `doubt` per the table, with tests for `stuck`, `store`, `reports` and the precedence order.
 - [ ] Web and iOS hide doubted lines, show `Show N hidden` per card or section, and show the exact reason line on each.
 - [ ] Signed-in users can report `Not there?` with the confirm. A second person's report hides the line on the next check.
-- [ ] Doubted lines never trigger push alerts.
+- [ ] `stuck`/`store` lines never trigger push alerts, and lines doubted only by reports still do.
 - [ ] No user ids leave the database. The report table has no select policy.
 - [ ] Screenshots at 390 px and desktop, light and dark, on a side branch.
