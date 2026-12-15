@@ -90,7 +90,7 @@ Sent by the alert step after each price refresh, one message per person per run:
   `Umbreon VMAX 215/203 · $1,980 (target $2,000)`
   Jumbo cards add ` · Jumbo` after the number.
 - **Click:** opens the website's Watchlist page (`/watchlist`).
-- **Tags:** `chart_with_downwards_trend`. Priority 3 (default), so it isn't louder than stock alerts.
+- **No tags and no emoji** (RULES.md, Quality bar). ntfy turns tags like `chart_with_downwards_trend` into emoji, so send none. Priority 3 (default), so it isn't louder than stock alerts.
 
 No user name, email or account id goes into the message or the topic.
 
@@ -99,7 +99,7 @@ No user name, email or account id goes into the message or the topic.
 The UX constraints the job has to meet. Web builds it and Security reviews it:
 
 - It runs as a step after the price refresh in the existing workflow, on the free tier only.
-- It needs to read opted-in users' `watchlist` and `settings`. That takes a key only the owner can add as an Actions secret, so Web adds the OWNER-TODO. It reads only users with `settings.alerts = true` and a valid `alertTopic`.
+- It needs to read opted-in users' `watchlist` and `settings`, which takes a server-side Supabase credential in the workflow. Per RULES ("Hands off means hands off"), the team sets this up itself the same way it applies schema changes. OWNER-TODO only if no agent can do it. It reads only users with `settings.alerts = true` and a valid `alertTopic`.
 - **Never write alert state into `user_data`.** Sync there is "newest wins as a whole", so the job would overwrite a user's edits. Keep "already alerted" state in its own table: RLS on, no policies for `anon`/`authenticated`, keyed by user and card, and added through `supabase/schema.sql` per the rules.
 - Never put topics, user ids or alert state in the published `data` files or the run log. The log says only counts: `alerts: 4 sent, 9 cards`.
 
