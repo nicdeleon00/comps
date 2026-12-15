@@ -325,3 +325,15 @@ test('condition prices are read from PokemonPriceTracker, never worked out from 
   assert.equal(conditionsFrom({ prices: { market: 10, low: 8 } }, 'normal'), null);
   assert.equal(conditionsFrom({}, 'normal'), null);
 });
+
+test('Jumbo cards get no Raw to Graded spread', async () => {
+  const { openDatabase } = await import('../src/db.js');
+  const { computeSpreads } = await import('../src/engine/grading.js');
+  const db = openDatabase(':memory:');
+  for (const [id, set] of [['tcg:1', 'XY Promos'], ['tcg:2', 'Jumbo Cards']]) {
+    db.run(`INSERT INTO cards (id, game, name, set_name, number, release_date) VALUES (?, 'pokemon', 'Charizard EX', ?, 'XY121', '2016-01-01')`, id, set);
+    db.run(`INSERT INTO valuations (card_id, variant, raw, confidence, sources, g9, psa10, volume, updated_at) VALUES (?, 'holofoil', 200, 1, 1, 400, 1500, 50, 0)`, id);
+  }
+  computeSpreads(db, { grading: 25, shipping: 5, sellFee: 0.13 });
+  assert.deepEqual(db.all('SELECT card_id FROM spreads').map((r) => r.card_id), ['tcg:1']);
+});
