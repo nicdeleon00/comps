@@ -57,7 +57,7 @@ if (restocks.length && topic && process.env.STOCK_NO_ALERTS !== '1') {
     // ntfy's JSON form (the topic goes in the body, so names with accents arrive intact).
     const res = await fetch(process.env.NTFY_BASE ?? 'https://ntfy.sh', {
       method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic, title, message: body, tags: ['shopping_cart'], priority: 4, ...(process.env.STOCK_SITE ? { click: process.env.STOCK_SITE } : {}) }),
+      body: JSON.stringify({ topic, title, message: body, priority: 4, ...(process.env.STOCK_SITE ? { click: process.env.STOCK_SITE } : {}) }),
     });
     console.log(`alert sent: ${res.status}`);
   } catch (err) { console.log(`alert not sent: ${err.name}`); }
