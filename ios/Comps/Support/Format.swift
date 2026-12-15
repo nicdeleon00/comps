@@ -84,15 +84,6 @@ enum Grader: String, CaseIterable, Identifiable {
 enum CardCondition: String, CaseIterable, Identifiable {
     case nm = "NM", lp = "LP", mp = "MP", hp = "HP", dmg = "DMG"
     var id: String { rawValue }
-    var factor: Double {
-        switch self {
-        case .nm: 1
-        case .lp: 0.82
-        case .mp: 0.62
-        case .hp: 0.42
-        case .dmg: 0.25
-        }
-    }
 }
 
 let gradeOptions = ["10", "9.5", "9", "8.5", "8", "7", "6", "5"]

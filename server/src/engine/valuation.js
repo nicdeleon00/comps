@@ -124,8 +124,8 @@ export function compactHistory(db, now = Date.now()) {
   return n;
 }
 
-// Holding value: map a holding's grade/condition to the right price.
-const CONDITION_FACTOR = { NM: 1, LP: 0.82, MP: 0.62, HP: 0.42, DMG: 0.25 };
+// Holding value: map a holding's grade/condition to the right price. A played card uses a real
+// price for its condition when one is known (v.cond); otherwise the Near Mint price, never a guess.
 
 export function gradeKey(grader, grade) {
   if (!grader || !grade) return null;
@@ -150,6 +150,8 @@ export function holdingValue(h, v) {
     return { value: v.raw, basis: 'raw' };
   }
   if (k === 'low') return { value: v.g7 ? Math.min(v.g7, v.raw ?? v.g7) * 0.8 : v.raw, basis: 'raw' };
-  const f = CONDITION_FACTOR[(h.condition ?? 'NM').toUpperCase()] ?? 1;
-  return { value: v.raw != null ? Math.round(v.raw * f * 100) / 100 : null, basis: 'raw' };
+  const c = (h.condition ?? 'NM').toUpperCase();
+  const real = c !== 'NM' ? v.cond?.[c] : null;
+  if (real) return { value: real, basis: c };
+  return { value: v.raw ?? null, basis: 'raw' };
 }

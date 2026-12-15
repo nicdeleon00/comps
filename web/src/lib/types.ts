@@ -145,6 +145,8 @@ export interface VariantDetail {
   change7d: number | null;
   change30d: number | null;
   grades: Grades | null;
+  /** Real prices by condition (LP, MP, HP, DMG) when known. `price` is Near Mint. */
+  cond?: Record<string, number> | null;
   volume: number | null;
   sources: Source[];
   grading: Grading | null;

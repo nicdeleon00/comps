@@ -170,9 +170,12 @@ function cardDetail(db, settings, id) {
       const pq = db.get(`SELECT * FROM quotes WHERE card_id = ? AND source = 'pricecharting'`, link.pc_id);
       if (pq) qs.push({ source: 'pricecharting', label: 'PriceCharting', currency: 'USD', metrics: safeJSON(pq.data, {}), updatedAt: pq.updated_at, linked: link.pc_id, linkConfidence: link.confidence });
     }
+    const pptCond = safeJSON((quotes.get(v.variant) ?? []).find((q) => q.source === 'ppt')?.data, {}).cond;
     return {
       ...valuationOut(v),
       label: vlabel(v.variant),
+      // Real prices by condition (LP, MP, HP, DMG) when known; price is Near Mint.
+      cond: pptCond && typeof pptCond === 'object' ? pptCond : null,
       sources: qs,
       grading: v.psa10 ? gradeEV(v, costs, rates) : null,
     };

@@ -1,6 +1,7 @@
 // Collection (holdings) storage, valuation and sync with the iOS app.
 // Sync is last-write-wins per holding using updatedAt; deletes are tombstones.
 
+import { conditionPrices } from './catalogIndex.js';
 import { randomUUID } from 'node:crypto';
 import { holdingValue, gradeKey } from './engine/valuation.js';
 import { day, daysAgo, groupBy } from './lib/util.js';
@@ -74,8 +75,10 @@ function pickVal(vs, variant) {
 export function valuedHoldings(db) {
   const hs = db.all('SELECT * FROM holdings WHERE deleted = 0 ORDER BY updated_at DESC').map(rowToHolding);
   const vals = valuationsFor(db, hs);
+  const conds = conditionPrices(db);
   return hs.map((h) => {
-    const v = pickVal(vals.get(h.cardId), h.variant);
+    const row = pickVal(vals.get(h.cardId), h.variant);
+    const v = row ? { ...row, cond: conds.get(`${row.card_id}|${row.variant}`) } : null;
     const { value, basis } = holdingValue(h, v);
     return {
       ...h,

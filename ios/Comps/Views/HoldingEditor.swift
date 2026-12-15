@@ -77,15 +77,21 @@ struct HoldingEditor: View {
     /// What one copy is worth here: your value, nothing for a Chinese card, else the market price.
     private var estimate: Double? { Holding.value(market: marketEstimate, language: chinese ? "zh" : nil, custom: myValue) }
 
+    /// Played, but no price for that condition yet: the Near Mint price stands in, and says so.
+    private var nearMintOnly: Bool {
+        guard !graded, !chinese, condition != "NM" else { return false }
+        let want = existing != nil && replacement == nil && !printingChanged ? (existing?.variant ?? "") : variant
+        return (variants.first { $0.variant == want } ?? variants.first)?.nearMintOnly(for: condition) ?? true
+    }
+
     private var marketEstimate: Double? {
         if let existing, replacement == nil, !printingChanged {
-            if !graded { return existing.rawPrice.map { $0 * (CardCondition(rawValue: condition)?.factor ?? 1) } ?? existing.unitValue }
+            if !graded { return (variants.first { $0.variant == (existing.variant ?? "") } ?? variants.first)?.price(for: condition) ?? existing.rawPrice ?? existing.unitValue }
             return existing.unitValue
         }
         let v = variants.first { $0.variant == variant } ?? variants.first
         if graded, let g = (v?.grades ?? shownCard?.grades)?.value(grader: grader, grade: grade) { return g }
-        let raw = v?.price ?? shownCard?.price
-        return raw.map { $0 * (graded ? 1 : (CardCondition(rawValue: condition)?.factor ?? 1)) }
+        return (graded ? v?.price : v?.price(for: condition)) ?? shownCard?.price
     }
 
     var body: some View {
@@ -100,7 +106,7 @@ struct HoldingEditor: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(title).font(.headline)
                             Text(subtitle).font(.footnote).foregroundStyle(.secondary)
-                            Text(chinese && myValue == nil ? "No price (Chinese)" : "\(myValue != nil ? "Your value" : "Est.") \(Fmt.money(estimate.map { $0 * Double(quantity) }))")
+                            Text(chinese && myValue == nil ? "No price (Chinese)" : "\(myValue != nil ? "Your value" : nearMintOnly ? "Near Mint price" : "Est.") \(Fmt.money(estimate.map { $0 * Double(quantity) }))")
                                 .font(.subheadline.weight(.semibold).monospacedDigit())
                                 .contentTransition(.numericText())
                         }
@@ -119,7 +125,7 @@ struct HoldingEditor: View {
                 if variants.count > 1 {
                     Section("Printing") {
                         Picker("Printing", selection: $variant) {
-                            ForEach(variants, id: \.variant) { v in Text("\(v.label.isEmpty ? "Standard" : v.label) · \(Fmt.money(v.price.map { $0 * (graded ? 1 : (CardCondition(rawValue: condition)?.factor ?? 1)) }))").tag(v.variant) }
+                            ForEach(variants, id: \.variant) { v in Text("\(v.label.isEmpty ? "Standard" : v.label) · \(Fmt.money(graded ? v.price : v.price(for: condition)))").tag(v.variant) }
                         }
                         .pickerStyle(.inline)
                         .labelsHidden()
@@ -226,7 +232,7 @@ struct HoldingEditor: View {
             h.costBasis = paid
             h.acquiredAt = acquired
             h.notes = notes.isEmpty ? nil : notes
-            if !graded, let raw = h.rawPrice { h.unitValue = raw * (CardCondition(rawValue: condition)?.factor ?? 1); h.priceBasis = "raw" }
+            if !graded, let value = marketEstimate { h.unitValue = value; h.priceBasis = "raw" }
             h.language = chinese ? "zh" : nil
             h.customValue = myValue
             if chinese || myValue != nil { h.unitValue = estimate }

@@ -6,6 +6,8 @@ struct CatalogPrice: Hashable {
     let g9: Double?
     let psa10: Double?
     let change7d: Double?
+    /// Real prices by condition (LP, MP, HP, DMG), when known. `raw` is Near Mint.
+    var cond: [String: Double]? = nil
 }
 
 struct CatalogCard {
@@ -209,7 +211,8 @@ actor Catalog {
             let prices = (r[safe: 6] as? [[Any]] ?? []).compactMap { p -> CatalogPrice? in
                 guard let v = p[safe: 0] as? String else { return nil }
                 func num(_ i: Int) -> Double? { (p[safe: i] as? NSNumber)?.doubleValue }
-                return CatalogPrice(variant: v, raw: num(1), g9: num(2), psa10: num(3), change7d: num(4))
+                let cond = (p[safe: 5] as? [String: Any]).map { $0.compactMapValues { ($0 as? NSNumber)?.doubleValue } }
+                return CatalogPrice(variant: v, raw: num(1), g9: num(2), psa10: num(3), change7d: num(4), cond: cond?.isEmpty == false ? cond : nil)
             }
             .sorted(by: Self.regularFirst)
             let base = Self.baseName(name)
@@ -239,7 +242,7 @@ actor Catalog {
         guard let i = byId[id] else { return [] }
         return cards[i].prices.map { p in
             VariantPrice(variant: p.variant, label: VariantName.label(p.variant), price: p.raw,
-                         grades: (p.g9 != nil || p.psa10 != nil) ? Grades(g9: p.g9, psa10: p.psa10) : nil)
+                         grades: (p.g9 != nil || p.psa10 != nil) ? Grades(g9: p.g9, psa10: p.psa10) : nil, cond: p.cond)
         }
     }
 
@@ -257,8 +260,10 @@ actor Catalog {
                 if g >= 9, g < 10, let v = p.g9 { return PriceAnswer(value: v, raw: p.raw, change7d: p.change7d, variant: p.variant, basis: "g9") }
                 return PriceAnswer(value: p.raw, raw: p.raw, change7d: p.change7d, variant: p.variant, basis: "raw")
             }
-            let factor = CardCondition(rawValue: q.condition)?.factor ?? 1
-            return PriceAnswer(value: p.raw.map { ($0 * factor * 100).rounded() / 100 }, raw: p.raw, change7d: p.change7d, variant: p.variant, basis: "raw")
+            // A real price for the condition when known; otherwise Near Mint (never a made-up cut).
+            let c = q.condition.uppercased()
+            if c != "NM", let real = p.cond?[c] { return PriceAnswer(value: real, raw: p.raw, change7d: p.change7d, variant: p.variant, basis: c) }
+            return PriceAnswer(value: p.raw, raw: p.raw, change7d: p.change7d, variant: p.variant, basis: "raw")
         }
     }
 

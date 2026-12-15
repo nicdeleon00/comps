@@ -87,8 +87,23 @@ struct CardSummary: Codable, Hashable, Identifiable {
 struct VariantPrice: Codable, Hashable {
     var variant: String
     var label: String
+    /// Near Mint.
     var price: Double?
     var grades: Grades?
+    /// Real prices by condition (LP, MP, HP, DMG), when known.
+    var cond: [String: Double]? = nil
+
+    /// One raw copy in this condition: its real price when known, otherwise the Near Mint price
+    /// (never a cut worked out from Near Mint).
+    func price(for condition: String) -> Double? {
+        let c = condition.uppercased()
+        return (c == "NM" ? nil : cond?[c]) ?? price
+    }
+
+    /// True when a played condition has no price of its own here, so the Near Mint price stands in.
+    func nearMintOnly(for condition: String) -> Bool {
+        condition.uppercased() != "NM" && cond?[condition.uppercased()] == nil && price != nil
+    }
 }
 
 struct ScanCandidate: Codable, Hashable, Identifiable {

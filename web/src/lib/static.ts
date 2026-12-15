@@ -40,7 +40,9 @@ const costs = (): Costs => {
 };
 
 // ---------------------------------------------------------------- catalog index
-type IndexRow = [number, string, string, string | null, string | null, string | null, [string, number | null, number | null, number | null, number | null][]];
+/** Printing: [variant, raw (Near Mint), g9, psa10, change7d, real prices by condition when known]. */
+type IndexVariant = [string, number | null, number | null, number | null, number | null, Record<string, number>?];
+type IndexRow = [number, string, string, string | null, string | null, string | null, IndexVariant[]];
 type Index = { updatedAt: number; imageBase: string; sets: Record<string, [string, string | null, string, string | null]>; cards: IndexRow[] };
 
 let indexMap: Promise<{ idx: Index; byId: Map<string, IndexRow> }> | null = null;
@@ -133,7 +135,11 @@ type LocalHolding = Omit<Holding, 'value' | 'basis' | 'total' | 'change7d' | 'va
 const allHoldings = () => LS.get<LocalHolding[]>('holdings', []);
 const holdings = () => allHoldings().filter((h) => !h.deleted);
 const saveHoldings = (h: LocalHolding[], changed: string[]) => { LS.set('holdings', h); markDirty(changed); };
-const COND: Record<string, number> = { NM: 1, LP: 0.82, MP: 0.62, HP: 0.42, DMG: 0.25 };
+/** One raw copy: a real price for its condition when known, otherwise the Near Mint price (never a made-up cut). */
+const rawPrice = (v: IndexVariant, condition: string | null | undefined) => {
+  const c = (condition ?? 'NM').toUpperCase();
+  return (c !== 'NM' ? v[5]?.[c] : null) ?? v[1];
+};
 
 async function valued(): Promise<Holding[]> {
   const list = holdings();
@@ -148,7 +154,7 @@ async function valued(): Promise<Holding[]> {
       const g = Number(h.grade);
       if (h.grader && g >= 10 && v[3]) { value = v[3]; basis = 'psa10'; }
       else if (h.grader && g >= 9 && g < 10 && v[2]) { value = v[2]; basis = 'g9'; }
-      else value = v[1] != null ? Math.round(v[1] * (h.grader ? 1 : COND[h.condition] ?? 1) * 100) / 100 : null;
+      else { value = h.grader ? v[1] : rawPrice(v, h.condition); if (!h.grader && value !== v[1]) basis = (h.condition ?? 'NM').toUpperCase(); }
     }
     const card = r ? cardFromRow(r, idx, h.variant ?? undefined) : null;
     // Your own value wins; a Chinese card has no market price.
@@ -255,7 +261,7 @@ async function cardDetail(id: string) {
     const card = cardFromRow(r, idx);
     d = {
       card, ext: {}, set: { id: r[2], name: idx.sets[r[2]]?.[0], series: idx.sets[r[2]]?.[2] },
-      variants: r[6].map((v) => ({ variant: v[0], label: v[0], price: v[1], priceLow: null, confidence: null, change7d: v[4], change30d: null, grades: v[2] || v[3] ? { g9: v[2], psa10: v[3] } : null, volume: null, sources: [], grading: null })),
+      variants: r[6].map((v) => ({ variant: v[0], label: v[0], price: v[1], priceLow: null, confidence: null, change7d: v[4], change30d: null, grades: v[2] || v[3] ? { g9: v[2], psa10: v[3] } : null, cond: v[5] ?? null, volume: null, sources: [], grading: null })),
       history: {}, rates: { era: 'modern', custom: false, p10: 0.45, p9: 0.42, p8: 0.1 }, fx: 1, signals: [], listings: [],
       links: { tcgplayer: `https://www.tcgplayer.com/product/${r[0]}`, ebaySold: `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(`${r[1]} ${r[3] ?? ''}${japanese ? ' japanese' : ''}`)}&LH_Sold=1&LH_Complete=1` },
     };
@@ -314,7 +320,7 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
         const g = Number(it.grade);
         if (it.grader && g >= 10 && v[3]) return v[3];
         if (it.grader && g >= 9 && g < 10 && v[2]) return v[2];
-        return v[1] != null ? Math.round(v[1] * (it.grader ? 1 : COND[it.condition ?? 'NM'] ?? 1) * 100) / 100 : null;
+        return it.grader ? v[1] : rawPrice(v, it.condition);
       }),
     };
   }

@@ -9,15 +9,15 @@ import { openPalette } from './Palette';
 const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC'];
 const GRADES = ['10', '9.5', '9', '8.5', '8', '7', '6', '5'];
 const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DMG'] as const;
-const COND_FACTOR: Record<string, number> = { NM: 1, LP: 0.82, MP: 0.62, HP: 0.42, DMG: 0.25 };
 
-function estimate(raw: number | null | undefined, g: Grades | null | undefined, grader: string | null, grade: string | null, cond: string) {
+/** A raw copy uses a real price for its condition when known, otherwise the Near Mint price (never a made-up cut). */
+function estimate(raw: number | null | undefined, g: Grades | null | undefined, grader: string | null, grade: string | null, cond: string, byCond?: Record<string, number> | null) {
   if (grader && grade) {
     const n = Number(grade);
     const key = n >= 10 ? ({ BGS: 'bgs10', CGC: 'cgc10', SGC: 'sgc10' } as Record<string, keyof Grades>)[grader] ?? 'psa10' : n >= 9.5 ? 'g95' : n >= 9 ? 'g9' : n >= 8 ? 'g8' : 'g7';
     return g?.[key] ?? (n >= 10 ? g?.psa10 : null) ?? raw ?? null;
   }
-  return raw != null ? raw * (COND_FACTOR[cond] ?? 1) : null;
+  return (cond !== 'NM' ? byCond?.[cond] : null) ?? raw ?? null;
 }
 
 /**
@@ -47,7 +47,9 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
     const regular = data.variants.find((x) => !/^1stEdition/i.test(x.variant)) ?? data.variants[0];
     return (variant ? data.variants.find((x) => x.variant === variant) : null) ?? regular ?? null;
   }, [data, variant]);
-  const market = estimate(v?.price, v?.grades, graded === 'graded' ? grader : null, graded === 'graded' ? grade : null, cond);
+  const market = estimate(v?.price, v?.grades, graded === 'graded' ? grader : null, graded === 'graded' ? grade : null, cond, v?.cond);
+  // Played, but no price for that condition yet: the estimate is the Near Mint price, and says so.
+  const nmOnly = graded !== 'graded' && cond !== 'NM' && !v?.cond?.[cond] && v?.price != null;
   // Your own value wins; a Chinese card has no market price.
   const unit = mine !== '' ? Number(mine) : lang === 'zh' ? null : market;
 
@@ -95,7 +97,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
               <div style={{ fontWeight: 600, fontSize: 16 }} class="ellipsis">{data.card.name}</div>
               <div class="muted" style={{ fontSize: 13 }}>{data.card.set}{data.card.number ? ` · #${data.card.number}` : ''}</div>
               <div style={{ marginTop: 6, fontSize: 13 }}>
-                <span class="muted">{mine !== '' ? 'Your value ' : 'Est. value '}</span><b class="num">{lang === 'zh' && mine === '' ? 'No price' : money(unit)}</b>{qty > 1 && <span class="muted"> × {qty} = <b class="num" style={{ color: 'var(--label)' }}>{money(unit != null ? unit * qty : null)}</b></span>}
+                <span class="muted">{mine !== '' ? 'Your value ' : nmOnly ? 'Near Mint price ' : 'Est. value '}</span><b class="num">{lang === 'zh' && mine === '' ? 'No price' : money(unit)}</b>{qty > 1 && <span class="muted"> × {qty} = <b class="num" style={{ color: 'var(--label)' }}>{money(unit != null ? unit * qty : null)}</b></span>}
               </div>
               {holding && (
                 <button class="btn sm" style={{ marginTop: 8 }}

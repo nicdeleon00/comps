@@ -193,6 +193,10 @@ struct ScanItemEditor: View {
     @FocusState private var typing: Bool
 
     private var shown: [ScanCandidate] { results ?? item.candidates }
+    private var nearMintOnly: Bool {
+        guard item.grader == nil, !item.isChinese, let c = item.choice else { return false }
+        return (c.variants.first { $0.variant == item.variant } ?? c.variants.first)?.nearMintOnly(for: item.condition) ?? false
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -204,7 +208,7 @@ struct ScanItemEditor: View {
                             .foregroundStyle(.secondary)
                     }
                     ForEach(shown) { c in
-                        Button { pick(c) } label: { CandidateRow(candidate: c, selected: c.id == item.choice?.id, factor: item.grader == nil ? (CardCondition(rawValue: item.condition)?.factor ?? 1) : 1) }
+                        Button { pick(c) } label: { CandidateRow(candidate: c, selected: c.id == item.choice?.id) }
                             .tint(.primary)
                     }
                 } header: {
@@ -245,6 +249,8 @@ struct ScanItemEditor: View {
                         Spacer()
                         Text(Fmt.money(item.unitValue.map { $0 * Double(item.quantity) })).monospacedDigit().foregroundStyle(.secondary)
                     }
+                } footer: {
+                    if nearMintOnly { Text("No \(item.condition) price for this card yet, so this is the Near Mint price.") }
                 }
             }
             .listStyle(.insetGrouped)
@@ -416,8 +422,6 @@ struct ScanItemEditor: View {
 private struct CandidateRow: View {
     let candidate: ScanCandidate
     let selected: Bool
-    /// The picked condition's share of the Near Mint price.
-    var factor: Double = 1
 
     var body: some View {
         HStack(spacing: 12) {
@@ -430,7 +434,7 @@ private struct CandidateRow: View {
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 4) {
-                Text(Fmt.money(candidate.card.price.map { $0 * factor })).font(.subheadline.weight(.semibold).monospacedDigit())
+                Text(Fmt.money(candidate.card.price)).font(.subheadline.weight(.semibold).monospacedDigit())
                 if selected {
                     Image(systemName: "checkmark.circle.fill").font(.body).foregroundStyle(Color.accentColor)
                 }
@@ -497,8 +501,6 @@ private struct QuickFix: View {
     let candidate: ScanCandidate
 
     private var current: String? { item.variant ?? Catalog.defaultPrinting(candidate) }
-    /// Prices follow the condition picked (LP, MP…), not Near Mint.
-    private var conditionFactor: Double { item.grader == nil ? (CardCondition(rawValue: item.condition)?.factor ?? 1) : 1 }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -510,7 +512,7 @@ private struct QuickFix: View {
                             Button { withAnimation(.snappy) { item.variant = v.variant } } label: {
                                 VStack(spacing: 0) {
                                     Text(Printing.name(v)).font(.footnote.weight(.semibold)).lineLimit(1)
-                                    Text(item.isChinese ? "No price" : Fmt.money(v.price.map { $0 * conditionFactor })).font(.caption2.monospacedDigit()).opacity(0.8)
+                                    Text(item.isChinese ? "No price" : Fmt.money(item.grader == nil ? v.price(for: item.condition) : v.price)).font(.caption2.monospacedDigit()).opacity(0.8)
                                 }
                                 .foregroundStyle(on ? Color.white : Color.primary)
                                 .padding(.horizontal, 10)
@@ -519,7 +521,7 @@ private struct QuickFix: View {
                                             in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("\(Printing.name(v)), \(Fmt.money(v.price.map { $0 * conditionFactor }))")
+                            .accessibilityLabel("\(Printing.name(v)), \(Fmt.money(item.grader == nil ? v.price(for: item.condition) : v.price))")
                             .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }

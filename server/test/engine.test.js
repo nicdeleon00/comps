@@ -95,7 +95,11 @@ test('holding value uses grade, then condition', () => {
   assert.equal(holdingValue({ grader: 'PSA', grade: '10' }, v).value, 900);
   assert.equal(holdingValue({ grader: 'BGS', grade: '10' }, v).value, 1200);
   assert.equal(holdingValue({ grader: 'CGC', grade: '9' }, v).value, 300);
-  assert.equal(holdingValue({ condition: 'LP' }, v).value, 82);
+  // Played cards: a real price for the condition when known, otherwise the Near Mint price (never a made-up cut).
+  assert.equal(holdingValue({ condition: 'LP' }, v).value, 100);
+  assert.equal(holdingValue({ condition: 'LP' }, { ...v, cond: { LP: 71.5 } }).value, 71.5);
+  assert.equal(holdingValue({ condition: 'LP' }, { ...v, cond: { LP: 71.5 } }).basis, 'LP');
+  assert.equal(holdingValue({ condition: 'MP' }, { ...v, cond: { LP: 71.5 } }).value, 100);
   assert.equal(gradeKey('SGC', '9.5'), 'g95');
 });
 
@@ -278,4 +282,17 @@ test('history backfill: samples days sensibly, imports kept printings once, neve
   compactHistory(db, now);
   const kept = db.all(`SELECT day FROM history WHERE day < '2026-07-01' ORDER BY day`).map((r) => r.day);
   assert.deepEqual(kept, ['2025-03-03', '2026-06-01'], 'first Monday of the month > 1 year; Mondays within the year');
+});
+
+test('condition prices are read from PokemonPriceTracker, never worked out from Near Mint', async () => {
+  const { conditionsFrom } = await import('../src/providers/ppt.js');
+  // A table of conditions…
+  assert.deepEqual(conditionsFrom({ prices: { market: 10, conditions: { 'Near Mint': { price: 10 }, 'Lightly Played': { price: 8.25 }, Damaged: 2 } } }, 'holofoil'),
+    { NM: 10, LP: 8.25, DMG: 2 });
+  // …by printing, choosing the card's printing…
+  assert.deepEqual(conditionsFrom({ prices: { variants: { Holofoil: { 'Lightly Played': { marketPrice: 30 } }, 'Reverse Holofoil': { 'Lightly Played': { marketPrice: 5 } } } } }, 'reverseHolofoil'),
+    { LP: 5 });
+  // …and nothing at all when there aren't any (no guessing).
+  assert.equal(conditionsFrom({ prices: { market: 10, low: 8 } }, 'normal'), null);
+  assert.equal(conditionsFrom({}, 'normal'), null);
 });

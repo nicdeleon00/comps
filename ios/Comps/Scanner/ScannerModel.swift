@@ -69,8 +69,8 @@ final class ScanItem: Identifiable {
         guard let c = choice, !isChinese else { return nil }
         let v = c.variants.first { $0.variant == variant } ?? c.variants.first
         if grader != nil, let g = v?.grades?.value(grader: grader, grade: grade) ?? c.card.grades?.value(grader: grader, grade: grade) { return g }
-        let raw = v?.price ?? c.card.price
-        return raw.map { $0 * (grader == nil ? (CardCondition(rawValue: condition)?.factor ?? 1) : 1) }
+        if grader == nil, let v { return v.price(for: condition) ?? c.card.price }
+        return v?.price ?? c.card.price
     }
 
     /// Pick a candidate by hand. Remembered, so the same read resolves this way next time.

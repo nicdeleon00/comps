@@ -27,6 +27,43 @@ export const ttlDays = (raw, found) => (!found ? 60 : raw >= 100 ? 21 : 45);
 const gradeKey = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
 const FIELD = { psa10: 'psa10', psa9: 'g9', psa8: 'g8', psa7: 'g7', bgs95: 'g95', bgs10: 'bgs10', cgc10: 'cgc10', sgc10: 'sgc10', cgc95: 'g95' };
 
+// TCGplayer's condition names → ours.
+const CONDITION = { nearmint: 'NM', lightlyplayed: 'LP', moderatelyplayed: 'MP', heavilyplayed: 'HP', damaged: 'DMG' };
+const condKey = (k) => CONDITION[String(k).toLowerCase().replace(/[^a-z]/g, '')] ?? null;
+const printKey = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** A { Condition name: price } table: real prices for each condition, never worked out from Near Mint. */
+function condTable(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(o)) {
+    const c = condKey(k);
+    if (!c) continue;
+    const p = typeof v === 'object' && v ? num(v.market ?? v.marketPrice ?? v.price ?? v.avg ?? v.average ?? v.mid) : num(v);
+    if (p) out[c] = p;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** Real per-condition prices for one printing, if the API gives them (several layouts tolerated). */
+export function conditionsFrom(card, variant) {
+  const prices = card?.prices;
+  if (!prices || typeof prices !== 'object') return null;
+  const direct = condTable(prices.conditions) ?? condTable(prices);
+  const byPrinting = prices.variants ?? prices.printings ?? null;
+  if (byPrinting && typeof byPrinting === 'object') {
+    const want = printKey(variant ?? '');
+    const entries = Object.entries(byPrinting);
+    const hit = entries.find(([k]) => printKey(k) === want) ?? (entries.length === 1 ? entries[0] : null);
+    if (hit) return condTable(hit[1]?.conditions) ?? condTable(hit[1]) ?? direct;
+  }
+  return direct;
+}
+
+/** Names (never values) two levels into an object, for the run log. */
+const shape = (o, depth = 2) => (!o || typeof o !== 'object' ? typeof o
+  : Object.entries(o).slice(0, 12).map(([k, v]) => (depth > 1 && v && typeof v === 'object' ? `${k}{${shape(v, depth - 1)}}` : k)).join(', '));
+
 /** Pulls graded prices out of one card from the API, tolerating shape differences. */
 export function gradedFrom(card) {
   const ebay = card?.ebay ?? card?.graded ?? card?.gradedPrices ?? null;
@@ -127,11 +164,12 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
     const card = Array.isArray(body?.data) ? body.data[0] : body?.data ?? null;
     if (!sampled && card) {
       // Shape check in the run log (no prices), so format changes are easy to spot.
-      log.info(`graded: sample fields — card: ${Object.keys(card).slice(0, 25).join(', ')}; ebay: ${Object.keys(card.ebay ?? {}).join(', ')}`);
+      log.info(`graded: sample fields — card: ${Object.keys(card).slice(0, 25).join(', ')}; ebay: ${Object.keys(card.ebay ?? {}).join(', ')}; prices: ${shape(card.prices, 3)}`);
       sampled = true;
     }
     const graded = gradedFrom(card);
-    upsertQuotes(db, [{ cardId: c.card_id, variant: c.variant, source: 'ppt', currency: 'USD', data: { ...(graded ?? {}), found: Boolean(graded), fetchedAt: now }, updatedAt: now }]);
+    const cond = conditionsFrom(card, c.variant);
+    upsertQuotes(db, [{ cardId: c.card_id, variant: c.variant, source: 'ppt', currency: 'USD', data: { ...(graded ?? {}), ...(cond ? { cond } : {}), found: Boolean(graded), fetchedAt: now }, updatedAt: now }]);
     if (graded) learned++;
     progress(i + 1, cards.length);
     const remaining = res.headers.get('x-ratelimit-daily-remaining');
