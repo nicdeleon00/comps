@@ -2,7 +2,7 @@ import type { Deal, Spread, Card } from '../lib/types';
 import { Link, setHero } from '../lib/router';
 import { money, pct, multiple, cardLine, cardHref, cardApi, signedMoney } from '../lib/format';
 import { Thumb } from './Thumb';
-import { Delta, Score, GradeBadge } from './ui';
+import { Delta, Score, GradeBadge, JumboBadge } from './ui';
 import { Spark } from './Chart';
 
 export function dealReason(d: Deal): string {
@@ -26,7 +26,7 @@ export function DealRow({ d, i = 0 }: { d: Deal; i?: number }) {
     <Link href={cardHref(c.id)} prefetchUrl={cardApi(c.id)} class="row deal-row enter" style={{ '--i': i }} onClick={heroClick(c.id)}>
       <Thumb card={c} />
       <div class="row-main">
-        <div class="row-title"><span class="t">{c.name}</span>{graded && <GradeBadge grader={d.data.grader} grade={d.data.grade} />}</div>
+        <div class="row-title"><span class="t">{c.name}</span><JumboBadge set={c.set} />{graded && <GradeBadge grader={d.data.grader} grade={d.data.grade} />}</div>
         <div class="row-sub">{cardLine(c)}{d.variantLabel ? ` · ${d.variantLabel}` : ''}</div>
         <div class="row-reason"><span class="badge kind">{d.kindLabel}</span><span class="ellipsis">{dealReason(d)}</span></div>
       </div>
@@ -50,7 +50,7 @@ export function SpreadRow({ s, i = 0 }: { s: Spread; i?: number }) {
     <Link href={cardHref(c.id)} prefetchUrl={cardApi(c.id)} class="row spread-row enter" style={{ '--i': i }} onClick={heroClick(c.id)}>
       <Thumb card={c} />
       <div class="row-main">
-        <div class="row-title"><span class="t">{c.name}</span></div>
+        <div class="row-title"><span class="t">{c.name}</span><JumboBadge set={c.set} /></div>
         <div class="row-sub">{cardLine(c)}{s.variantLabel ? ` · ${s.variantLabel}` : ''}</div>
         <div class="ladder" aria-hidden="true">
           <span>{money(s.raw)}</span>
@@ -80,7 +80,7 @@ export function CardRow({ c, i = 0, right }: { c: Card; i?: number; right?: prea
     <Link href={cardHref(c.id)} prefetchUrl={cardApi(c.id)} class="row card-row enter" style={{ '--i': i }} onClick={heroClick(c.id)}>
       <Thumb card={c} />
       <div class="row-main">
-        <div class="row-title"><span class="t">{c.name}</span></div>
+        <div class="row-title"><span class="t">{c.name}</span><JumboBadge set={c.set} /></div>
         <div class="row-sub">{cardLine(c)}</div>
       </div>
       {c.spark && <Spark values={c.spark} />}

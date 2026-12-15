@@ -5,7 +5,7 @@ import { money, pct, signedMoney, GAME_LABEL, cardHref, cardApi } from '../lib/f
 import type { Holding, CollectionSummary, Game } from '../lib/types';
 import { Thumb } from '../components/Thumb';
 import { AreaChart, type Pt } from '../components/Chart';
-import { Segmented, Delta, Counter, GradeBadge, Empty, SkRows, toast } from '../components/ui';
+import { Segmented, Delta, Counter, GradeBadge, Empty, SkRows, toast, JumboBadge } from '../components/ui';
 import { HoldingSheet } from '../components/HoldingSheet';
 import { openPalette } from '../components/Palette';
 import { IconPlus, IconStack, IconPencil, IconHistory, IconDownload, IconSearch, IconGrid, IconList, IconShare, IconPeople } from '../components/icons';
@@ -202,7 +202,7 @@ export function CollectionPage() {
                   <Link href={cardHref(h.cardId)} prefetchUrl={cardApi(h.cardId)} class="holding-link" onClick={() => setHero(h.cardId)}>
                     <Thumb card={card} banner={h.language === 'zh' ? 'Chinese' : undefined} />
                     <div class="row-main">
-                      <div class="row-title"><span class="t">{h.name}</span>{h.language === 'zh' && <span class="lang-pill">Chinese</span>}{h.quantity > 1 && <span class="qty">×{h.quantity}</span>}</div>
+                      <div class="row-title"><span class="t">{h.name}</span><JumboBadge set={h.setName} />{h.language === 'zh' && <span class="lang-pill">Chinese</span>}{h.quantity > 1 && <span class="qty">×{h.quantity}</span>}</div>
                       <div class="row-sub">{h.setName}{h.number ? ` · #${h.number}` : ''}</div>
                     </div>
                   </Link>

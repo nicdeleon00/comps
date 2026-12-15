@@ -6,7 +6,7 @@ import { gradeEV } from '../lib/grading';
 import type { CardDetail, Grades, VariantDetail } from '../lib/types';
 import { TiltCard } from '../components/Thumb';
 import { AreaChart, type Pt } from '../components/Chart';
-import { Delta, Segmented, Counter, GradeBadge, Sheet, Field, MoneyInput, toast, Empty } from '../components/ui';
+import { Delta, Segmented, Counter, GradeBadge, Sheet, Field, MoneyInput, toast, Empty, JumboBadge } from '../components/ui';
 import { HoldingSheet } from '../components/HoldingSheet';
 import { dealReason } from '../components/Rows';
 import { IconExternal, IconPlus, IconStar, IconStarFill, IconPencil, IconBack } from '../components/icons';
@@ -219,7 +219,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
           {c ? (
             <div class="title-block fade">
               <div class="eyebrow">{c.series ?? d?.set?.series ?? 'Pokémon'}{c.year ? ` · ${c.year}` : ''}{c.rarity ? ` · ${c.rarity}` : ''}</div>
-              <h1>{c.name}</h1>
+              <h1>{c.name}{c.set && /\bjumbo\b/i.test(c.set) && <> <JumboBadge set={c.set} /></>}</h1>
               <div class="muted">
                 {d?.set ? <Link href={`/sets/${d.set.id}`} style={{ color: 'var(--accent)' }}>{c.set}</Link> : c.set}
                 {c.number ? ` · ${c.total ? `${c.number}/${c.total}` : `#${c.number}`}` : ''}

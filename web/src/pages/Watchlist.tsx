@@ -3,7 +3,7 @@ import { Link, setHero } from '../lib/router';
 import { money, pct, cardLine, cardHref, cardApi } from '../lib/format';
 import type { Card } from '../lib/types';
 import { Thumb } from '../components/Thumb';
-import { Delta, Empty, SkRows, toast } from '../components/ui';
+import { Delta, Empty, SkRows, toast, JumboBadge } from '../components/ui';
 import { openPalette } from '../components/Palette';
 import { IconPlus, IconStar, IconX } from '../components/icons';
 import { Header } from './shared';
@@ -41,7 +41,7 @@ export function WatchlistPage() {
             <Link href={cardHref(it.card.id)} prefetchUrl={cardApi(it.card.id)} class="holding-link" onClick={() => setHero(it.card.id)}>
               <Thumb card={it.card} />
               <div class="row-main">
-                <div class="row-title"><span class="t">{it.card.name}</span>{it.hit && <span class="badge accent">At target</span>}</div>
+                <div class="row-title"><span class="t">{it.card.name}</span><JumboBadge set={it.card.set} />{it.hit && <span class="badge accent">At target</span>}</div>
                 <div class="row-sub">{cardLine(it.card)}{it.variantLabel ? ` · ${it.variantLabel}` : ''}</div>
               </div>
             </Link>
