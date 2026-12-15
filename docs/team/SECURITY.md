@@ -34,7 +34,7 @@ Written by the Security agent. Newest first. Each finding has: what, where, how 
 
 RLS is on for every table. Every `security definer` function sets `search_path`. The functions anyone without an account can call (`report_listings`, `shared_*`, `find_collectors`, `keepalive`) only return what they're meant to. No secrets were found. The `LIKE` search in `find_collectors` escapes its wildcards correctly.
 
-**S1: no size limits on a person's cards or settings** (medium, open)
+**S1: no size limits on a person's cards or settings** (medium, fixed in PR `agent/security/size-caps`)
 - What: `holdings` text columns (notes, name, image…) and `user_data.watchlist`/`settings` have no length limit. One free account could save 20,000 cards with megabytes of notes each, and sign-ups are free. That could push the database past the free 500 MB.
 - Where: `holdings` table and `upsert_holdings`; `user_data` table.
 - Fix: in `upsert_holdings`, cut text fields to a sane length with `left()` (e.g. notes 2,000, other text 300). Add a trigger on `user_data` that rejects values over about 256 KB. Don't add table constraints, because existing rows might break sync. This touches `holdings`, so it needs a Manager task with a backup and a migration test (RULES 1).

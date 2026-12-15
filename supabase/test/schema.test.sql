@@ -379,4 +379,43 @@ do $$ declare t text := public.share_collection(); begin
 end $$;
 reset role;
 
+-- Size caps: long text is cut, silly amounts dropped, nothing refused; older rows keep syncing.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.upsert_holdings(jsonb_build_array(jsonb_build_object(
+  'id', '44444444-4444-4444-4444-444444444444', 'card_id', 'tcg:4', 'name', repeat('n', 5000), 'notes', repeat('x', 50000),
+  'image', repeat('i', 5000), 'cost', 1e15, 'custom_value', 1.234567, 'updated_at', 4000)));
+do $$ begin
+  if (select length(notes) from public.holdings where id = '44444444-4444-4444-4444-444444444444') <> 2000 then raise exception 'notes not capped'; end if;
+  if (select length(name) from public.holdings where id = '44444444-4444-4444-4444-444444444444') <> 300 then raise exception 'name not capped'; end if;
+  if (select length(image) from public.holdings where id = '44444444-4444-4444-4444-444444444444') <> 1000 then raise exception 'image not capped'; end if;
+  if (select cost from public.holdings where id = '44444444-4444-4444-4444-444444444444') is not null then raise exception 'silly cost kept'; end if;
+  if (select custom_value from public.holdings where id = '44444444-4444-4444-4444-444444444444') <> 1.2346 then raise exception 'value not rounded'; end if;
+end $$;
+reset role;
+-- A card saved before the caps (longer than them) still takes a newer edit.
+update public.holdings set notes = repeat('y', 3000) where id = '44444444-4444-4444-4444-444444444444';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.upsert_holdings('[{"id":"44444444-4444-4444-4444-444444444444","card_id":"tcg:4","name":"Mew","quantity":3,"cost":12.5,"notes":"ok","updated_at":4100}]'::jsonb);
+do $$ begin
+  if (select (quantity, cost, notes) from public.holdings where id = '44444444-4444-4444-4444-444444444444') is distinct from (3, 12.5::numeric, 'ok'::text) then raise exception 'edit after caps failed'; end if;
+end $$;
+-- Watchlist + settings over 256 KB are refused; an already-big row can still shrink or stay the same.
+do $$ begin
+  begin update public.user_data set watchlist = jsonb_build_array(repeat('w', 300000)); raise exception 'big user_data allowed';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+-- (a row from before the cap: written with triggers off)
+set session_replication_role = replica;
+update public.user_data set watchlist = jsonb_build_array(repeat('w', 300000));
+set session_replication_role = origin;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+update public.user_data set settings = '{"gradingFee":21}';
+insert into public.user_data (watchlist, settings) values (jsonb_build_array(repeat('w', 300000)), '{"gradingFee":22}')
+  on conflict (user_id) do update set watchlist = excluded.watchlist, settings = excluded.settings;
+update public.user_data set watchlist = '[]';
+do $$ begin if (select settings->>'gradingFee' from public.user_data) <> '22' then raise exception 'big row could not be saved unchanged'; end if; end $$;
+reset role;
+delete from public.holdings where id = '44444444-4444-4444-4444-444444444444';
+
 select 'all schema tests passed' as result;
