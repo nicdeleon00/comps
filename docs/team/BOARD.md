@@ -13,7 +13,7 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 | T6 | uiux | done | Spec for showing condition prices (NM/LP/MP/HP/DMG) on card pages, web and iOS: only real prices, clear "Near Mint" label when that's all we have | `docs/design/conditions.md` merged |
 | T7 | security | review | Review the GitHub workflows for secret handling: secrets never echoed, minimal `permissions:`, no untrusted input in `run:` lines | Findings in `docs/team/SECURITY.md`; small fixes in a PR |
 | T8 | security | review | Fix S1 from SECURITY.md: cap text lengths in `upsert_holdings` (e.g. notes 2,000, other text 300) and reject `user_data` values over ~256 KB, without table constraints. Touches `holdings`: no column changes, test that existing rows still sync | Schema change + tests merged, `store-test.yml`/schema tests green, OWNER-TODO entry |
-| T9 | web | todo | Build Jumbo cards on the website from `docs/design/jumbo.md` (start once T2 is merged) | Website matches the spec, build green, screenshots in the PR |
+| T9 | web | review | Build Jumbo cards on the website from `docs/design/jumbo.md` (start once T2 is merged) | Website matches the spec, build green, screenshots in the PR |
 | T10 | ios | todo | Build Jumbo cards in the iPhone app from `docs/design/jumbo.md` (start once T2 is merged) | App matches the spec, "iOS app" check green, screenshots in the PR |
 | T11 | web | done | Chinese card prices: find a free, real price source (or one PPT already gives us) and store it; no estimates | Some Chinese cards show a real price, or the PR shows with evidence there's no free source |
 | T12 | uiux | doing | Spec for CSV import/export: our own file format, plus importing Collectr and TCGplayer exports, on web and iOS | `docs/design/csv.md` merged |
