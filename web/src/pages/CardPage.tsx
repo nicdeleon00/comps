@@ -71,6 +71,24 @@ function ConditionPrices({ v }: { v: VariantDetail }) {
   );
 }
 
+/** When this printing's newest price was taken (ms), for "updated 2 hr ago". */
+const newest = (v: VariantDetail) => Math.max(0, ...v.sources.map((s) => s.updatedAt || 0)) || null;
+
+// Plain names for each source's numbers, in reading order (docs/design/audit-card-page.md).
+const METRIC_LABELS: Record<string, [string, string][]> = {
+  tcgplayer: [['market', 'Market'], ['low', 'Lowest ask'], ['directLow', 'Lowest Direct ask'], ['mid', 'Middle ask'], ['high', 'Highest ask']],
+  cardmarket: [['trend', 'Trend'], ['avgSell', 'Average sale'], ['avg1', '1-day average'], ['avg7', '7-day average'], ['avg30', '30-day average'], ['low', 'Lowest ask (any condition)']],
+  ppt: [['psa10', 'PSA 10'], ['g95', '9.5'], ['g9', '9'], ['g8', '8'], ['g7', '7'], ['bgs10', 'BGS 10'], ['cgc10', 'CGC 10'], ['sgc10', 'SGC 10'], ['volume', 'Sales a year']],
+};
+
+/** [label, key, value] for a source's numbers: known sources use plain names; others keep a tidied key. */
+function sourceMetrics(source: string, metrics: Record<string, unknown>): [string, string, unknown][] {
+  const known = METRIC_LABELS[source];
+  if (known) return known.filter(([k]) => typeof metrics[k] === 'number').map(([k, label]) => [label, k, metrics[k]]);
+  return Object.entries(metrics).filter(([k, x]) => x != null && k !== 'asOf' && typeof x !== 'object')
+    .map(([k, x]) => [k.replace(/([A-Z])/g, ' $1').toLowerCase(), k, x]);
+}
+
 function GradingCalc({ d, v }: { d: CardDetail; v: VariantDetail }) {
   const [buy, setBuy] = useState(String(v.price ?? ''));
   const [fee, setFee] = useState(String(d.costs.fee));
@@ -133,10 +151,10 @@ function GradingCalc({ d, v }: { d: CardDetail; v: VariantDetail }) {
               <div><span>If it's a 10</span><b class={ev.if10 >= 0 ? 'up' : 'down'}>{signedMoney(ev.if10)}</b></div>
             </div>
             <table class="outcomes">
-              <thead><tr><th>Grade</th><th>Chance</th><th>Sells for</th><th>You net</th></tr></thead>
+              <thead><tr><th>Grade</th><th>Chance</th><th>Sells for</th><th>Profit</th></tr></thead>
               <tbody>
                 {ev.outcomes.map((o) => (
-                  <tr><td>{o.grade}</td><td class="num">{Math.round(o.p * 100)}%</td><td class="num">{money(o.value)}</td><td class={`num ${o.net - ev.cost >= 0 ? 'up' : 'down'}`}>{money(o.net)}</td></tr>
+                  <tr><td>{o.grade}</td><td class="num">{Math.round(o.p * 100)}%</td><td class="num">{money(o.value)}</td><td class={`num ${o.net - ev.cost >= 0 ? 'up' : 'down'}`}>{signedMoney(o.net - ev.cost)}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -287,7 +305,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
                   {series === 'raw' && v.change30d != null && <><Delta value={v.change30d} /><span class="muted">30 days</span></>}
                 </>}
               </div>
-              {series === 'raw' && <div class="faint" style={{ fontSize: 12.5, marginTop: 6 }}>{confidenceLabel(v.confidence, v.sources.length)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}</div>}
+              {series === 'raw' && <div class="faint" style={{ fontSize: 12.5, marginTop: 6 }}>{confidenceLabel(v.confidence, v.sources.length)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}{newest(v) ? ` · updated ${ago(newest(v))}` : ''}</div>}
               {size?.other && <SizeLink other={size.other} jumbo={jumbo} />}
             </div>
           )}
@@ -371,14 +389,15 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
 
           {v && v.sources.length > 0 && (
             <section class="section">
-              <div class="section-head"><h2>Sources</h2>{d && <span class="faint" style={{ fontSize: 13 }}>EUR at {d.fx.toFixed(3)}</span>}</div>
+              <div class="section-head"><h2>Sources</h2>{d && <span class="faint" style={{ fontSize: 13 }}>€1 = ${d.fx.toFixed(3)}</span>}</div>
               <div class="sources">
                 {v.sources.map((s) => (
                   <div class="source">
-                    <div class="src-name">{s.label}{s.linked && <span class="faint"> · matched {Math.round((s.linkConfidence ?? 0) * 100)}%</span>}</div>
+                    <div class="src-name">{s.source === 'ppt' ? 'PokemonPriceTracker (graded sales)' : s.label}{s.linked && <span class="faint"> · matched {Math.round((s.linkConfidence ?? 0) * 100)}%</span>}</div>
+                    {s.updatedAt ? <div class="src-when faint">updated {ago(s.updatedAt)}</div> : null}
                     <div class="src-metrics">
-                      {Object.entries(s.metrics).filter(([k, x]) => x != null && k !== 'asOf').map(([k, x]) => (
-                        <span><i>{k.replace(/([A-Z])/g, ' $1').replace(/^g(\d)/, 'grade $1').toLowerCase()}</i>{k === 'volume' ? x : s.currency === 'EUR' ? `€${Number(x).toFixed(2)}` : money(x as number)}</span>
+                      {sourceMetrics(s.source, s.metrics).map(([label, k, x]) => (
+                        <span><i>{label}</i>{k === 'volume' ? x : s.currency === 'EUR' ? `€${Number(x).toFixed(2)}` : money(x as number)}</span>
                       ))}
                     </div>
                   </div>
