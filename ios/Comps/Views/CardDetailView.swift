@@ -54,6 +54,7 @@ struct CardDetailView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: 0) {
                 if let card {
@@ -88,7 +89,7 @@ struct CardDetailView: View {
 
                 if card != nil { priceBlock.padding(.horizontal).padding(.top, 22) }
                 if chartData.count > 1 { chart.padding(.horizontal).padding(.top, 8) }
-                if let c = conditionPrices { c.padding(.horizontal).padding(.top, 28) }
+                if let c = conditionPrices { c.padding(.horizontal).padding(.top, 28).id("cond") }
                 if let h = holding { holdingCard(h).padding(.horizontal).padding(.top, 24) }
                 if let v = current, let g = v.grades, !g.ladder.isEmpty {
                     ladder(v, g).padding(.horizontal).padding(.top, 28)
@@ -114,6 +115,11 @@ struct CardDetailView: View {
             }
             .padding(.bottom, 40)
         }
+        .task {
+            guard Screenshots.flag("-sampleCond") else { return }
+            try? await Task.sleep(for: .seconds(5)); proxy.scrollTo("cond", anchor: .center)
+        }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -136,6 +142,11 @@ struct CardDetailView: View {
 
     /// "Price by condition" for the printing shown, only when a played condition has a real price.
     private var conditionPrices: ConditionPricesSection? {
+        // TEMPORARY SCREENSHOT BRANCH ONLY: made-up prices for one picture. Never merged or shipped.
+        if Screenshots.flag("-sampleCond"), let nm = current?.price ?? direct?.variants.first?.price {
+            return ConditionPricesSection(nearMint: nm, cond: ["LP": 651.40, "MP": 498.00, "DMG": 210.00],
+                                          fetchedAt: Date().addingTimeInterval(-3 * 86_400).timeIntervalSince1970 * 1000)
+        }
         if let v = current {
             guard let cond = v.cond?.values, ConditionPricesSection.hasPlayedPrices(cond) else { return nil }
             return ConditionPricesSection(nearMint: v.price, cond: cond, fetchedAt: v.condAt)

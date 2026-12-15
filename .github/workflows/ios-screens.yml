@@ -88,6 +88,9 @@ jobs:
           shoot search-jp -tab search -query "mew ex jp"
           shoot search-mixed -tab search -query "charizard ex 201"
           shoot detail -tab collection -detail
+          # TEMPORARY SCREENSHOT BRANCH ONLY: sample condition prices, a played copy and a Jumbo card.
+          shoot detail-cond -tab collection -detail -sampleCond
+          shoot detail-jumbo -tab collection -detailJumbo
           # The largest accessibility text size (Settings > Accessibility > Larger Text).
           xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large
           shoot detail-ax -tab collection -detail
