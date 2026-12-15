@@ -17,7 +17,7 @@ struct CardDetailView: View {
     @State private var selected: Date?
     @State private var editing = false
     @State private var adding = false
-    @State private var watching = false
+    @State private var watching = Screenshots.flag("-watchSheet")
     /// The big price grows with the text size setting instead of staying at 44 pt.
     @ScaledMetric(relativeTo: .largeTitle) private var priceSize: CGFloat = 44
     @Environment(\.dynamicTypeSize) private var typeSize
