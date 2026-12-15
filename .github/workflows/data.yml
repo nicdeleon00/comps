@@ -35,12 +35,8 @@ jobs:
     timeout-minutes: 50
     env:
       DATA_DIR: ${{ github.workspace }}/data
-      PPT_API_KEY: ${{ secrets.PPT_API_KEY }}
       # Graded-price credits a day: 96 for the free plan; 20000 for the $9.99 API plan.
       PPT_DAILY_CREDITS: ${{ vars.PPT_DAILY_CREDITS }}
-      PRICECHARTING_TOKEN: ${{ secrets.PRICECHARTING_TOKEN }}
-      EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
-      EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +55,13 @@ jobs:
           fi
 
       - name: Refresh prices
+        # The price keys are given to this step only, so other steps (npm installs, the website
+        # build) never see them.
         env:
+          PPT_API_KEY: ${{ secrets.PPT_API_KEY }}
+          PRICECHARTING_TOKEN: ${{ secrets.PRICECHARTING_TOKEN }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
           HISTORY_BACKFILL: ${{ inputs.backfill || 20 }}
         run: |
           command -v 7z >/dev/null || sudo apt-get install -y -qq p7zip-full >/dev/null

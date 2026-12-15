@@ -9,6 +9,9 @@ on:
     branches: [main]
     paths: ["ios/Comps/Services/StoreRescue.swift", "ios/Comps/Models/Holding.swift", "ios/test/**", ".github/workflows/store-test.yml"]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: macos-15
