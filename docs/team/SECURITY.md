@@ -60,7 +60,7 @@ No secret is ever echoed. `config.json` holds only the public Supabase URL and a
 - What: `ios.yml` sets `contents: write` for the whole workflow, so PR builds run the branch's code with a token that can write. Fork PRs get a read-only token anyway, and anyone who can push a branch here can already write, so the real risk is small.
 - Fix: give the build job `contents: read`, and move "Publish release" into a second job that `needs: build`, runs only on `main`, has `contents: write` and downloads the IPA artifact.
 
-**W2: every step in "Prices & website" can reach the write token** (medium, open: see the note above about the extension updater)
+**W2: every step in "Prices & website" can reach the write token** (medium, fixed in PR `agent/security/pages-token`: checkout no longer saves the token, and only the 4 steps that call `gh` or push get `GH_TOKEN`; same for "Nearby stock")
 - What: `actions/checkout` saves the token in `.git/config`, and `GH_TOKEN` is set for the whole job. A bad npm package installed by `npm --prefix web ci` could push to the repo. (The price keys are now limited to their own step; see below.)
 - Fix: `persist-credentials: false` on checkout, `GH_TOKEN` only on the steps that call `gh` or push, and `npm ci --ignore-scripts` if the web build doesn't need install scripts.
 
