@@ -17,6 +17,7 @@ struct CardDetailView: View {
     @State private var selected: Date?
     @State private var editing = false
     @State private var adding = false
+    @State private var watching = false
     /// The big price grows with the text size setting instead of staying at 44 pt.
     @ScaledMetric(relativeTo: .largeTitle) private var priceSize: CGFloat = 44
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -102,12 +103,26 @@ struct CardDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                if card != nil {
+                    let on = Watchlist.shared.isWatched(cardID)
+                    Button { watching = true } label: { Image(systemName: on ? "star.fill" : "star") }
+                        .disabled(loading)
+                        .accessibilityLabel(on ? "Watching" : "Watch")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 if holding != nil {
                     Button("Edit") { editing = true }
                 } else if card != nil {
                     Button { adding = true } label: { Image(systemName: "plus.circle.fill").font(.title3) }
                         .accessibilityLabel("Add to collection")
                 }
+            }
+        }
+        .sheet(isPresented: $watching) {
+            if let card {
+                WatchSheet(card: card, variant: current?.variant ?? variant,
+                           market: current?.price ?? direct?.variants.first(where: { $0.variant == variant })?.price ?? card.price)
             }
         }
         .sheet(isPresented: $editing) { if let holding { HoldingEditor(holding: holding) } }

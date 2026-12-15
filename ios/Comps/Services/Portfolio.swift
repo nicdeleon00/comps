@@ -19,6 +19,7 @@ enum Portfolio {
         if let running = refreshing { return await running.value }
         let task = Task { @MainActor in
             await CollectionSync.shared.sync(context, reprice: false)
+            await Watchlist.shared.sync()
             await reprice(context: context)
         }
         refreshing = task
