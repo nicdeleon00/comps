@@ -59,5 +59,8 @@ export function cardLine(c: { set?: string | null; number?: string | null; total
   return parts.join(' · ');
 }
 
+/** Oversized cards: any set named "Jumbo" (docs/design/jumbo.md). */
+export const isJumbo = (setName?: string | null) => /\bjumbo\b/i.test(setName ?? '');
+
 export const cardHref = (id: string) => `/card/${encodeURIComponent(id)}`;
 export const cardApi = (id: string) => `/api/cards/${encodeURIComponent(id)}`;

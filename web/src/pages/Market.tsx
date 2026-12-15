@@ -4,7 +4,7 @@ import { Link, setHero } from '../lib/router';
 import { money, pct, ago, num, cardHref, cardApi, cardLine } from '../lib/format';
 import type { Deal, Spread, Card, Status } from '../lib/types';
 import { Thumb } from '../components/Thumb';
-import { Segmented, Empty, SkRows } from '../components/ui';
+import { Segmented, Empty, SkRows, JumboBadge } from '../components/ui';
 import { SpreadRow, CardRow, dealReason } from '../components/Rows';
 import { IconChevron, IconMarket, IconBinder, IconStar } from '../components/icons';
 import { Header } from './shared';
@@ -79,7 +79,7 @@ export function MarketPage() {
               <li class="mini-deal">
                 <Link href={cardHref(d.card.id)} prefetchUrl={cardApi(d.card.id)} class="row" onClick={() => setHero(d.card.id)}>
                   <Thumb card={d.card} />
-                  <div class="row-main"><div class="row-title"><span class="t">{d.card.name}</span></div><div class="row-sub">{dealReason(d)}</div></div>
+                  <div class="row-main"><div class="row-title"><span class="t">{d.card.name}</span><JumboBadge set={d.card.set} /></div><div class="row-sub">{dealReason(d)}</div></div>
                   <div class="row-right"><div class="row-value">{money(d.price)}</div><div class="row-meta">−{pct(d.discount, { signed: false, digits: 0 })} vs {money(d.value)}</div></div>
                 </Link>
               </li>
