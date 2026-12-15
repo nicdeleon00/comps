@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useData, post, patch, del, invalidate } from '../lib/api';
-import { money, cardApi } from '../lib/format';
+import { money, cardApi, isJumbo } from '../lib/format';
 import type { CardDetail, Holding, Grades } from '../lib/types';
 import { Sheet, Segmented, Field, MoneyInput, toast } from './ui';
 import { Thumb } from './Thumb';
@@ -31,6 +31,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
   const [variant, setVariant] = useState<string | null>(holding?.variant ?? null);
   const [graded, setGraded] = useState<'raw' | 'graded'>(holding?.grader ? 'graded' : 'raw');
   const [grader, setGrader] = useState(holding?.grader ?? 'PSA');
+  const jumboRawOnly = isJumbo(data?.card.set) && !holding?.grader;
   const [grade, setGrade] = useState(holding?.grade ?? '10');
   const [cond, setCond] = useState(holding?.condition ?? 'NM');
   const [qty, setQty] = useState(holding?.quantity ?? 1);
@@ -127,9 +128,14 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
               Chinese cards have no market price here. It's shown with a CHINESE banner, valued at what you put in Your value (or not at all), and it doesn't count toward master sets.
             </div>
           )}
-          <Field label="Condition">
-            <Segmented value={graded} options={[{ value: 'raw', label: 'Raw' }, { value: 'graded', label: 'Graded' }]} onChange={setGraded} />
-          </Field>
+          {/* Jumbo cards are tracked raw (no honest graded prices); a grade already saved is kept and shown. */}
+          {jumboRawOnly ? (
+            <div class="muted" style={{ fontSize: 13 }}>Jumbo cards are tracked raw.</div>
+          ) : (
+            <Field label="Condition">
+              <Segmented value={graded} options={[{ value: 'raw', label: 'Raw' }, { value: 'graded', label: 'Graded' }]} onChange={setGraded} />
+            </Field>
+          )}
           {graded === 'raw' ? (
             <Segmented value={cond} options={CONDITIONS.map((c) => ({ value: c, label: c }))} onChange={setCond} />
           ) : (
