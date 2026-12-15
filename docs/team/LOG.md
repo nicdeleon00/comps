@@ -4,6 +4,10 @@ Newest first. A few plain-English lines per Manager run: what shipped, what's ne
 
 ## 2026-12-15
 
+- **Second power hour ended early (17:35–18:00 UTC) to save usage: 19 changes merged.** Shipped: the Stock page now hides results that probably aren't really there, with a plain reason on each and no alerts for them. Also CSV import/export on the website and CSV export in the app, condition prices in the app, the design system on the card page and Stock page, and three security fixes.
+- Still open: the app's wishlist, CSV import, profit/loss and Stock hiding (waiting on builds and screenshots), plus some design-system pages that need a rebase.
+- New schedule: Manager daily at 08:23 UTC, Security daily, other agents Mon/Wed/Fri. Runs stay short.
+
 - Second power hour (until 18:45 UTC). New from the owner: the Stock page will learn to hide results that probably aren't really in stock, using clear rules from the stock history (T29–T31). Also queued: binders, profit/loss and sealed products on both platforms (T32–T36), and the design system rollout (T37).
 
 - **Work hour done (16:13–17:22 UTC): 29 changes merged.** Shipped: condition prices and Jumbo cards on the website, an account-takeover fix in the app, large-text support in the app, safer share links and extension, database limits, and tighter workflow keys. Designs are done for Jumbo cards, condition prices, CSV, wishlist alerts, binders, sealed products, profit/loss, and a shared design system.
