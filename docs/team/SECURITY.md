@@ -31,7 +31,7 @@ What's good: every public table is copied into the private `comps_backup` schema
 - What: any web page, message or QR code could open `comps://connect?url=<site>`. The app switched to that site without asking, took its account server from the site's `config.json`, and would send the saved session (refresh token), synced cards and later the password there.
 - Fix: the link now asks first, and a saved session is forgotten on the phone when the site names a different account server.
 
-**S2 (above) is confirmed on the website**
+**S2 (above) is confirmed on the website** (website fixed in PR `agent/security/others-images`; iOS still open)
 - `SharedCollection.tsx`, `Collectors.tsx` (previews) and the trade pages put the stored `image` straight into `<img src>`, so anyone who opens a share link or Collectors loads the owner's chosen URL.
 - Concrete fix (Web): on pages that show other people's cards, build the picture from `card_id` (`tcg:<id>` → `https://tcgplayer-cdn.tcgplayer.com/product/<id>_200w.jpg`, as `server/src/providers/tcgcsv.js` does) and ignore the stored URL. iOS should do the same in `SharedCollectionView` and trading.
 

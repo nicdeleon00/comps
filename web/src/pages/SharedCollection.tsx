@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Link, setHero } from '../lib/router';
-import { money, cardHref, cardApi, ago } from '../lib/format';
+import { money, cardHref, cardApi, ago, othersImage } from '../lib/format';
 import { sharedProfile, sharedCards, sharedTrade, withValues, appUrl, shareUrl, type SharedProfile, type SharedCard, type SharedTradeCard } from '../lib/share';
 import { accountsEnabled } from '../lib/supabase';
 import { useAccount } from '../components/Account';
@@ -23,7 +23,7 @@ function matches(c: { name: string; set_name: string | null; number: string | nu
 const numberOrder = (a: { set_name: string | null; number: string | null; name: string }, b: typeof a) =>
   (a.set_name ?? '').localeCompare(b.set_name ?? '') || (parseInt((a.number ?? '').replace(/\D+/g, ''), 10) || 0) - (parseInt((b.number ?? '').replace(/\D+/g, ''), 10) || 0) || a.name.localeCompare(b.name);
 const thumb = (c: { card_id: string; name: string; image: string | null; set_name: string | null; number: string | null }) =>
-  ({ id: c.card_id, name: c.name, game: 'pokemon' as const, image: c.image, set: c.set_name, number: c.number });
+  ({ id: c.card_id, name: c.name, game: 'pokemon' as const, image: othersImage(c.card_id, c.image), set: c.set_name, number: c.number });
 const ownerName = (p: SharedProfile) => p.title || p.name || (p.handle ? `@${p.handle}` : 'A collector');
 /** iPhone or iPad (an iPad's Safari says it's a Mac, but has a touch screen). */
 const isPhone = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
