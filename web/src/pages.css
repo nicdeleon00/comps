@@ -684,3 +684,13 @@ button.tr-tile-btn:active { transform: scale(0.97); }
   .hs-numbers { grid-template-columns: 96px minmax(0, 1fr); }
   .hs-numbers > :last-child { grid-column: 1 / -1; }
 }
+
+/* Price by condition (docs/design/conditions.md): long names, short codes under 360 px. */
+.cond-chart .lrow { grid-template-columns: 124px minmax(0, 1fr) 92px 46px; }
+.cond-chart .lname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cond-chart .cond-short { display: none; }
+@media (max-width: 360px) {
+  .cond-chart .lrow { grid-template-columns: 40px minmax(0, 1fr) 80px 40px; }
+  .cond-chart .cond-long { display: none; }
+  .cond-chart .cond-short { display: inline; }
+}
