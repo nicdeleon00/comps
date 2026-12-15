@@ -2,22 +2,20 @@
 
 The Manager owns this list and keeps it in priority order. The goal: everything a collector wants from Collectr, plus what it lacks, for free.
 
-## Now
+## Now (Collectr parity, pro-level)
 
-1. **Real condition prices.** The next "Prices & website" run logs a `graded: sample fields … prices: …` line. Check whether PokemonPriceTracker returns LP/MP/HP/DMG prices and fix `conditionsFrom` in `server/src/providers/ppt.js` if the shape differs. Show them in the app and website (no made-up cuts).
-2. **Jumbo cards:** recognise them in the scanner, find and add them, and price them where a real price exists.
-3. **Chinese cards:** price them (they already scan and display).
-4. **Health check:** fix anything failing in the "Prices & website", "Nearby stock" or "iOS app" workflows.
+The owner wants parity with Collectr and the other trackers first, built to a pro standard that doesn't look AI-made (see "Quality bar" in RULES.md). Each feature: UI/UX spec first, then Web and iOS from that spec.
 
-## Next (Collectr parity)
+1. **CSV import/export:** spec done; Web T17, iOS T18.
+2. **Wishlist with price alerts** (free ntfy push): spec T19.
+3. **Several binders/portfolios** per user, each with its own value and chart: spec T21.
+4. **Sealed products:** booster boxes, ETBs, tins with real prices: spec T22.
+5. **Profit/loss:** what you paid against what it's worth, per card, per binder and overall: spec T23.
+6. **Home Screen widget:** portfolio value and today's change (iOS).
+7. **Design system pass:** one type scale, spacing scale and colour set shared by web and iOS, applied screen by screen.
+8. Keep finishing: condition prices and Jumbo cards in the app, price alerts on owned cards (±10%), set completion polish.
 
-- Sealed product tracking: booster boxes, ETBs, tins with prices.
-- Several portfolios/binders per user, each with its own value and chart.
-- Wishlist with price alerts (through the free ntfy push the stock alerts already use).
-- Price alerts on owned cards ("tell me if this moves ±10%").
-- CSV import/export, including imports from Collectr and TCGplayer exports.
-- Profit/loss: what you paid against what it's worth, per card and overall.
-- Set completion view polish (master sets already exist).
+Ongoing: Chinese card prices when a free real source appears (none today); keep every workflow green.
 
 ## Better than Collectr
 

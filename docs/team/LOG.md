@@ -4,6 +4,9 @@ Newest first. A few plain-English lines per Manager run: what shipped, what's ne
 
 ## 2026-12-15
 
+- New direction from the owner: hands-off, Collectr parity first, pro-level and not AI-looking. The roadmap now leads with CSV, wishlist alerts, binders, sealed products, profit/loss and a widget. UI/UX has four new design tasks (T21–T24), including a shared design system.
+- The team now applies database updates itself (with a backup first). Your to-do list is empty.
+
 - Work hour, second half: the website now shows prices by condition and has Jumbo cards. The app's card and Collection screens work at the largest text sizes, and an account-takeover risk in app links is fixed. The designs for Jumbo cards and CSV import/export are done, and the automatic jobs keep their keys tighter.
 - Next: condition prices and Jumbo cards in the app, CSV import/export on both, and a wishlist with price alerts.
 
