@@ -14,7 +14,7 @@
 .tile-name { font-weight: 600; font-size: 15.5px; letter-spacing: -0.015em; margin-top: 2px; }
 .tile-sub { font-size: 12.5px; color: var(--label-2); }
 .tile-price { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
-.off-pill { font-size: 12px; font-weight: 600; color: var(--up); background: var(--up-fill); padding: 2px 7px; border-radius: 6px; letter-spacing: 0; }
+.off-pill { font: var(--t-caption); font-weight: 600; color: var(--up); background: var(--up-fill); padding: var(--s-0) var(--s-2); border-radius: var(--r-sm); letter-spacing: 0; }
 @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .tiles { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter) 10px; scroll-padding: 0 var(--gutter); scrollbar-width: none; }
@@ -32,8 +32,8 @@
 
 /* Deal rows */
 .deal-row { grid-template-columns: auto minmax(0, 1fr) 104px 76px auto; }
-.row-reason { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12.5px; color: var(--label-2); min-width: 0; }
-.off { font-weight: 700; color: var(--up); font-variant-numeric: tabular-nums; font-size: 15px; }
+.row-reason { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); font: var(--t-sub); color: var(--label-2); min-width: 0; }
+.off { font: var(--t-body); font-weight: 700; color: var(--up); font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) {
   .deal-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "t m p" "t m s"; row-gap: 2px; }
   .deal-row .thumb { grid-area: t; }
@@ -47,7 +47,7 @@
 .spread-row { grid-template-columns: auto minmax(0, 1fr) 84px 116px 110px; }
 .spread-head { display: grid; grid-template-columns: minmax(0, 1fr) 84px 116px 110px; gap: 14px; padding: 0 0 8px 58px; font-size: 12px; color: var(--label-3); font-weight: 500; border-bottom: 0.5px solid var(--sep); margin-bottom: 4px; }
 .spread-head span:not(:first-child) { text-align: right; }
-.ladder { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--label-2); white-space: nowrap; overflow: hidden; }
+.ladder { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-1); font: var(--t-sub); font-variant-numeric: tabular-nums; color: var(--label-2); white-space: nowrap; overflow: hidden; }
 .ladder b { color: var(--label); font-weight: 600; }
 .ladder svg { color: var(--label-3); flex: none; }
 .two-col .spread-row { grid-template-columns: auto minmax(0, 1fr) 70px 104px; }
@@ -736,3 +736,7 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .price-block.flush { margin-top: 0; }
 .gain-line [data-strong] { font-weight: 600; }
 .coll-tools { margin-top: var(--s-6); }
+
+/* Deals (design system pass). */
+.deal-min { width: 128px; }
+.list-more { text-align: center; margin-top: var(--s-5); }
