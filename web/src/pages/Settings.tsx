@@ -7,6 +7,7 @@ import { Field, MoneyInput, Segmented, toast } from '../components/ui';
 import { IconRefresh } from '../components/icons';
 import { Header } from './shared';
 import { AccountPanel } from '../components/Account';
+import { PriceAlertsGroup } from '../components/PriceAlerts';
 
 type S = Record<string, any>;
 
@@ -123,6 +124,7 @@ function HostedSettings() {
       </Group>
 
       <AccountGroup />
+      {STATIC && <PriceAlertsGroup />}
 
       <Group title="iPhone app" note="Scan cards and keep your collection in your pocket. Sign in with the same account and everything stays in step.">
         <div class="g-row">
