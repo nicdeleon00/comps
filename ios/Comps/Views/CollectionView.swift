@@ -20,10 +20,12 @@ struct CollectionView: View {
     @State private var sharing = Screenshots.flag("-shareSheet")
     @State private var exported: SharedFile?
     @State private var exportFailed = false
+    @State private var fillingPaid = false
+    @State private var paidToast: String?
     var onScan: () -> Void
 
     enum Filter: String, CaseIterable { case all = "All", raw = "Raw", graded = "Graded" }
-    enum Sort: String, CaseIterable { case value = "Value", gain = "Gain", recent = "Recent", name = "Name", number = "Set & number" }
+    enum Sort: String, CaseIterable { case value = "Value", gain = "Profit", recent = "Recent", name = "Name", number = "Set & number" }
     enum Layout: String { case list, grid }
 
     private var layout: Layout { Layout(rawValue: layoutRaw) ?? .list }
@@ -120,6 +122,23 @@ struct CollectionView: View {
             .sheet(isPresented: $sharing) { ShareSheetView() }
             .sheet(item: $exported) { file in ActivitySheet(items: [file.url]).ignoresSafeArea() }
             .alert("We couldn't save the file. Try again.", isPresented: $exportFailed) { Button("OK", role: .cancel) {} }
+            .sheet(isPresented: $fillingPaid) {
+                PaidFillSheet { n in
+                    guard n > 0 else { return }
+                    withAnimation(.snappy) { paidToast = "Saved what you paid for \(n) card\(n == 1 ? "" : "s")." }
+                    Task { try? await Task.sleep(for: .seconds(3)); withAnimation(.easeOut) { paidToast = nil } }
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if let paidToast {
+                    Text(paidToast)
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.bottom, 12)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
         }
     }
 
@@ -225,7 +244,7 @@ struct CollectionView: View {
             }
             .animation(.snappy, value: value)
         } else {
-            CollectionHeader(holdings: holdings, snapshots: snapshots)
+            CollectionHeader(holdings: holdings, snapshots: snapshots) { fillingPaid = true }
         }
     }
 
@@ -242,6 +261,8 @@ struct CollectionView: View {
 private struct CollectionHeader: View {
     let holdings: [Holding]
     let snapshots: [ValueSnapshot]
+    /// Opens "What you paid".
+    var onAddPaid: () -> Void = {}
     @State private var range: Span = .threeMonths
     @State private var selected: Date?
     /// The big value grows with the text size setting instead of staying at 42 pt.
@@ -275,6 +296,8 @@ private struct CollectionHeader: View {
     struct Totals {
         var value = 0.0, cost = 0.0, costedValue = 0.0, week = 0.0
         var cards = 0, graded = 0
+        /// Copies with both a price paid and a value: the ones profit covers (docs/design/profit.md).
+        var covered = 0
         /// Played copies valued at Near Mint because their condition has no price yet.
         var nearMintPlayed = 0
 
@@ -285,7 +308,8 @@ private struct CollectionHeader: View {
                 cards += h.quantity
                 if h.isGraded { graded += h.quantity }
                 if NearMintFallback.applies(h) { nearMintPlayed += h.quantity }
-                if let c = h.totalCost { cost += c; costedValue += v ?? 0 }
+                // Profit only counts copies with a price paid and a value. A missing price paid is never filled in.
+                if let c = h.totalCost, let v { cost += c; costedValue += v; covered += h.quantity }
                 if let v, let c = h.change7d { week += v - v / (1 + c) }
             }
         }
@@ -317,20 +341,8 @@ private struct CollectionHeader: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                if t.cost > 0 {
-                    let gain = t.costedValue - t.cost
-                    HStack(spacing: 8) {
-                        if !typeSize.isAccessibilitySize { Text("·").foregroundStyle(.tertiary).accessibilityHidden(true) }
-                        // One line: at the largest text sizes the minus sign used to wrap on its own.
-                        Text("\(Fmt.signedMoney(gain)) (\(Fmt.percent(gain / t.cost)))")
-                            .font(.footnote.weight(.semibold).monospacedDigit())
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                            .foregroundStyle(gain >= 0 ? Color.up : Color.down)
-                        Text("all time").font(.footnote).foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
             }
+            profit(t)
             if t.nearMintPlayed > 0 {
                 Text(t.nearMintPlayed == 1
                      ? "1 played card is valued at Near Mint. There's no price for its condition yet."
@@ -350,6 +362,42 @@ private struct CollectionHeader: View {
                 StatTile(title: "Graded", value: t.graded.formatted())
             }
             .padding(.top, 10)
+        }
+    }
+
+    /// "+$2,376 profit (+35%) on $6,735 paid", then "Based on 18 of 28 cards. Add what you paid →".
+    @ViewBuilder private func profit(_ t: Totals) -> some View {
+        if t.cards > 0 {
+            if t.cost > 0 {
+                let p = t.costedValue - t.cost
+                ViewThatFits(in: .horizontal) {
+                    profitLine(p, t.cost)
+                    VStack(alignment: .leading, spacing: 2) { profitLine(p, t.cost) }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if t.covered < t.cards {
+                Button(action: onAddPaid) {
+                    Text(t.cost > 0 ? "Based on \(t.covered.formatted()) of \(t.cards.formatted()) cards. **Add what you paid →**"
+                                    : "**Add what you paid to see your profit →**")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 30, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .tint(.accentColor)
+            }
+        }
+    }
+
+    @ViewBuilder private func profitLine(_ p: Double, _ paid: Double) -> some View {
+        HStack(spacing: 5) {
+            Text("\(Fmt.signedMoney(p)) \(p >= 0 ? "profit" : "loss") (\(Fmt.percent(p / paid)))")
+                .font(.footnote.weight(.semibold).monospacedDigit())
+                .foregroundStyle(p >= 0 ? Color.up : Color.down)
+                .lineLimit(1)
+            Text("on \(Fmt.money(paid)) paid").font(.footnote).foregroundStyle(.secondary).lineLimit(1)
         }
     }
 
