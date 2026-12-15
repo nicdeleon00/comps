@@ -8,6 +8,11 @@ struct CardImage: View {
     var corner: CGFloat = 4
 
     @State private var image: UIImage?
+    /// The width it's drawn at, rounded to a size bucket; nil until it has been laid out.
+    @State private var bucket: Int?
+    @Environment(\.displayScale) private var displayScale
+
+    private struct Load: Equatable { var url: URL?; var bucket: Int? }
 
     var body: some View {
         ZStack {
@@ -23,11 +28,22 @@ struct CardImage: View {
         .aspectRatio(63.0 / 88.0, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
-        .task(id: url) {
+        // Decoded at the size it's shown (not full size), so 1,000+ cards scroll without
+        // filling memory. A bigger bucket only replaces the image once it's ready.
+        .onGeometryChange(for: Int?.self) { [displayScale] geo in
+            geo.size.width > 0 ? ImageLoader.bucket(geo.size.width * displayScale) : nil
+        } action: { bucket = $0 }
+        .task(id: Load(url: url, bucket: bucket)) {
             guard let url else { image = nil; return }
-            if let hit = ImageLoader.shared.cached(url) { image = hit; return }
-            let loaded = await ImageLoader.shared.image(for: url)
-            withAnimation(.easeOut(duration: 0.25)) { image = loaded }
+            guard let bucket else { return }
+            if let hit = ImageLoader.shared.cached(url, bucket: bucket) { image = hit; return }
+            let loaded = await ImageLoader.shared.image(for: url, bucket: bucket)
+            guard !Task.isCancelled else { return }
+            if image == nil {
+                withAnimation(.easeOut(duration: 0.25)) { image = loaded }
+            } else if let loaded {
+                image = loaded
+            }
         }
     }
 
