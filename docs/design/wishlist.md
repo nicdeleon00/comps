@@ -96,11 +96,25 @@ No user name, email or account id goes into the message or the topic.
 
 ## How the check works (for Web and Security)
 
-The UX constraints the job has to meet. Web builds it and Security reviews it:
+The UX constraints and the security limits the job has to meet. Web builds it and Security reviews it:
 
-- It runs as a step after the price refresh in the existing workflow, on the free tier only.
-- It needs to read opted-in users' `watchlist` and `settings`, which takes a server-side Supabase credential in the workflow. Per RULES ("Hands off means hands off"), the team sets this up itself the same way it applies schema changes. OWNER-TODO only if no agent can do it. It reads only users with `settings.alerts = true` and a valid `alertTopic`.
-- **Never write alert state into `user_data`.** Sync there is "newest wins as a whole", so the job would overwrite a user's edits. Keep "already alerted" state in its own table: RLS on, no policies for `anon`/`authenticated`, keyed by user and card, and added through `supabase/schema.sql` per the rules.
+- It runs as its own step after the price refresh in the existing workflow, on the free tier only.
+- **One narrow function, not broad access.** The job reads through **one** `security definer` function, for example `due_price_alerts()`:
+  - `set search_path = public`, with `execute` granted only to `service_role` and revoked from `public`, `anon` and `authenticated`.
+  - It returns only the topic plus the cards that crossed (name, number, price, target). Never user ids, emails or whole `user_data` rows.
+  - A second function records "already alerted" state.
+  - The job calls nothing else.
+- **Alert state lives in its own table**, with RLS on and no policies for `anon`/`authenticated`, keyed by user and card, added through `supabase/schema.sql`. It's never written into `user_data`, because sync there is newest-wins and the job would overwrite users' edits.
+- **The key:**
+  - How the key gets into Actions is decided in the Web PR that builds the job, with Security review.
+  - It's set as `env` on the alert step only (never job-wide). That step runs no `npm install`/`ci` and no build, just `node` on repo code with no new dependencies. The key is never echoed.
+  - No agent copies keys around through `api.supabase.com`.
+  - If an owner step is truly unavoidable, it goes in OWNER-TODO and names the secret (e.g. `SUPABASE_SERVICE_KEY`).
+- **Caps:**
+  - At most 1 message per user per run and at most 500 messages per run.
+  - Stop on the first ntfy `429`.
+  - Check every topic server-side against `^[A-Za-z0-9_-]{8,64}$` before sending, since `settings` is user-written JSON.
+- Only users with `settings.alerts = true` and a valid `alertTopic` are included.
 - Never put topics, user ids or alert state in the published `data` files or the run log. The log says only counts: `alerts: 4 sent, 9 cards`.
 
 ## Loading, empty and error
@@ -128,4 +142,5 @@ The UX constraints the job has to meet. Web builds it and Security reviews it:
 - [ ] iOS has the star on the card page, the same sheet, and `Watching` as the first Deals chip, with the empty state.
 - [ ] After a price refresh, a signed-in user with alerts on gets one ntfy message listing the cards that crossed their target. No second message comes until a card goes back above its target and crosses again.
 - [ ] No topic, user id or alert state in the published data or logs. `user_data` is never written by the job.
+- [ ] The job reads only through `due_price_alerts()` (granted to `service_role` only), the key is on the alert step alone, and the caps (1 per user, 500 per run, stop on 429, topic regex) are in place and tested.
 - [ ] Screenshots at 390 px and desktop (web) and on iPhone, light and dark, including the largest text size for the iOS sheet. Screenshots go on a side branch, not `main`.
