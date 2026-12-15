@@ -91,6 +91,11 @@ struct CollectionView: View {
                 }
             }
             .task {
+                if Screenshots.flag("-detail") {
+                    try? await Task.sleep(for: .seconds(6))
+                    if let h = holdings.first(where: \.isGraded) ?? holdings.first { path.append(h) }
+                    return
+                }
                 // Screenshot mode opens History the way taps would.
                 guard Screenshots.flag("-history") else { return }
                 try? await Task.sleep(for: .seconds(6))

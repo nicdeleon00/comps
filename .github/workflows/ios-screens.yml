@@ -87,6 +87,17 @@ jobs:
           shoot settings -tab collection -settings
           shoot search-jp -tab search -query "mew ex jp"
           shoot search-mixed -tab search -query "charizard ex 201"
+          shoot detail -tab collection -detail
+          # TEMPORARY BRANCH ONLY: made-up condition prices for one picture. Never merged.
+          shoot detail-cond -tab collection -detail -sampleCond
+          xcrun simctl ui "$DEVICE" appearance dark
+          shoot detail-cond-dark -tab collection -detail -sampleCond
+          xcrun simctl ui "$DEVICE" appearance light
+          # The largest accessibility text size (Settings > Accessibility > Larger Text).
+          xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large
+          shoot detail-ax -tab collection -detail
+          shoot collection-ax -tab collection
+          xcrun simctl ui "$DEVICE" content_size large
           xcrun simctl ui "$DEVICE" appearance dark
           shoot collection-dark -tab collection
           shoot stock-dark -tab stock
