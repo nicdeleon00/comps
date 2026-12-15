@@ -29,18 +29,41 @@ const FIELD = { psa10: 'psa10', psa9: 'g9', psa8: 'g8', psa7: 'g7', bgs95: 'g95'
 
 // TCGplayer's condition names → ours.
 const CONDITION = { nearmint: 'NM', lightlyplayed: 'LP', moderatelyplayed: 'MP', heavilyplayed: 'HP', damaged: 'DMG' };
-const condKey = (k) => CONDITION[String(k).toLowerCase().replace(/[^a-z]/g, '')] ?? null;
-const printKey = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
+const CONDITION_ABBR = { nm: 'NM', lp: 'LP', mp: 'MP', hp: 'HP', dmg: 'DMG' };
+const letters = (k) => String(k ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const printKey = letters;
+/** "Lightly Played" → LP. With `printing`, also "Lightly Played Holofoil" / "Holofoil - Lightly Played" for that printing. */
+function condKey(k, printing) {
+  const w = letters(k);
+  const exact = CONDITION[w] ?? (/^[A-Za-z]{2,3}$/.test(String(k)) ? CONDITION_ABBR[w] : undefined);
+  if (exact) return exact;
+  if (!printing) return null;
+  for (const [name, c] of Object.entries(CONDITION)) {
+    if (w === name + printing || w === printing + name) return c;
+  }
+  return null;
+}
+const priceOf = (v) => (typeof v === 'object' && v ? num(v.market ?? v.marketPrice ?? v.price ?? v.avg ?? v.average ?? v.mid) : num(v));
 
-/** A { Condition name: price } table: real prices for each condition, never worked out from Near Mint. */
-function condTable(o) {
-  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+/** A { Condition name: price } table (or a list of { condition, price } rows): real prices for each condition, never worked out from Near Mint. */
+function condTable(o, printing) {
+  if (!o || typeof o !== 'object') return null;
   const out = {};
-  for (const [k, v] of Object.entries(o)) {
-    const c = condKey(k);
-    if (!c) continue;
-    const p = typeof v === 'object' && v ? num(v.market ?? v.marketPrice ?? v.price ?? v.avg ?? v.average ?? v.mid) : num(v);
-    if (p) out[c] = p;
+  if (Array.isArray(o)) {
+    for (const row of o) {
+      if (!row || typeof row !== 'object') continue;
+      const rowPrinting = row.printing ?? row.variant ?? row.subTypeName;
+      if (printing && rowPrinting != null && printKey(rowPrinting) !== printing) continue;
+      const c = condKey(row.condition ?? row.name ?? row.conditionName);
+      const p = priceOf(row);
+      if (c && p) out[c] ??= p;
+    }
+  } else {
+    for (const [k, v] of Object.entries(o)) {
+      const c = condKey(k, printing);
+      const p = c && priceOf(v);
+      if (p) out[c] ??= p;
+    }
   }
   return Object.keys(out).length ? out : null;
 }
@@ -49,13 +72,15 @@ function condTable(o) {
 export function conditionsFrom(card, variant) {
   const prices = card?.prices;
   if (!prices || typeof prices !== 'object') return null;
-  const direct = condTable(prices.conditions) ?? condTable(prices);
+  const want = printKey(variant ?? '');
+  const direct = condTable(prices.conditions, want) ?? condTable(prices, want) ?? condTable(card.conditions, want);
   const byPrinting = prices.variants ?? prices.printings ?? null;
-  if (byPrinting && typeof byPrinting === 'object') {
-    const want = printKey(variant ?? '');
+  if (byPrinting && typeof byPrinting === 'object' && !Array.isArray(byPrinting)) {
     const entries = Object.entries(byPrinting);
     const hit = entries.find(([k]) => printKey(k) === want) ?? (entries.length === 1 ? entries[0] : null);
     if (hit) return condTable(hit[1]?.conditions) ?? condTable(hit[1]) ?? direct;
+  } else if (Array.isArray(byPrinting)) {
+    return condTable(byPrinting, want) ?? direct;
   }
   return direct;
 }
@@ -136,6 +161,7 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
     return 0;
   }
   let learned = 0;
+  let withCond = 0;
   let sampled = false;
   let asked = 0;
   const started = clock();
@@ -171,6 +197,7 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
     const cond = conditionsFrom(card, c.variant);
     upsertQuotes(db, [{ cardId: c.card_id, variant: c.variant, source: 'ppt', currency: 'USD', data: { ...(graded ?? {}), ...(cond ? { cond } : {}), found: Boolean(graded), fetchedAt: now }, updatedAt: now }]);
     if (graded) learned++;
+    if (cond && Object.keys(cond).some((k) => k !== 'NM')) withCond++;
     progress(i + 1, cards.length);
     const remaining = res.headers.get('x-ratelimit-daily-remaining');
     if (remaining != null && Number(remaining) < COST) { used = budget; break; }
@@ -178,6 +205,6 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
   }
   saveUsage(db, today, used);
   const total = db.get(`SELECT COUNT(*) n FROM quotes WHERE source = 'ppt' AND data NOT LIKE '%"found":false%'`).n;
-  log.info(`graded: looked up ${asked} cards, ${learned} with graded sales · ${total} cards known in all · ${used}/${budget} credits today`);
+  log.info(`graded: looked up ${asked} cards, ${learned} with graded sales, ${withCond} with played-condition prices (LP/MP/HP/DMG) · ${total} cards known in all · ${used}/${budget} credits today`);
   return learned;
 }

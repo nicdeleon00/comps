@@ -292,6 +292,16 @@ test('condition prices are read from PokemonPriceTracker, never worked out from 
   // …by printing, choosing the card's printing…
   assert.deepEqual(conditionsFrom({ prices: { variants: { Holofoil: { 'Lightly Played': { marketPrice: 30 } }, 'Reverse Holofoil': { 'Lightly Played': { marketPrice: 5 } } } } }, 'reverseHolofoil'),
     { LP: 5 });
+  // …a list of rows, for the card's printing only…
+  assert.deepEqual(conditionsFrom({ prices: { conditions: [
+    { condition: 'Lightly Played', printing: 'Holofoil', price: 40 },
+    { condition: 'Lightly Played', printing: 'Normal', price: 4 },
+    { condition: 'Heavily Played', printing: 'Normal', market: 2 },
+  ] } }, 'normal'), { LP: 4, HP: 2 });
+  // …TCGplayer-style "Condition Printing" names and short names…
+  assert.deepEqual(conditionsFrom({ prices: { 'Near Mint Holofoil': 20, 'Moderately Played Holofoil': 11, 'Moderately Played Reverse Holofoil': 3 } }, 'holofoil'),
+    { NM: 20, MP: 11 });
+  assert.deepEqual(conditionsFrom({ prices: { conditions: { NM: 9, LP: 7, low: 1 } } }, 'normal'), { NM: 9, LP: 7 });
   // …and nothing at all when there aren't any (no guessing).
   assert.equal(conditionsFrom({ prices: { market: 10, low: 8 } }, 'normal'), null);
   assert.equal(conditionsFrom({}, 'normal'), null);
