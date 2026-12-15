@@ -128,7 +128,7 @@ struct ScannerView: View {
                 HStack(spacing: 6) {
                     Image(systemName: model.lockedSet == nil ? "square.stack.3d.up" : "lock.fill")
                         .font(.system(size: 12, weight: .semibold))
-                    Text(model.lockedSet?.name ?? "All sets")
+                    Text(model.lockedSet.map { Jumbo.isJumbo(setName: $0.name) ? "Jumbo" : $0.name } ?? "All sets")
                         .lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).opacity(0.7)
                 }
@@ -140,7 +140,7 @@ struct ScannerView: View {
             }
             .pressable()
             .frame(maxWidth: 230)
-            .accessibilityLabel(model.lockedSet.map { "Locked to \($0.name)" } ?? "Lock to a set")
+            .accessibilityLabel(model.lockedSet.map { Jumbo.isJumbo(setName: $0.name) ? "Locked to Jumbo cards" : "Locked to \($0.name)" } ?? "Lock to a set")
             Spacer()
             CircleButton(system: model.torch ? "flashlight.on.fill" : "flashlight.off.fill", active: model.torch) { model.setTorch(!model.torch) }
         }

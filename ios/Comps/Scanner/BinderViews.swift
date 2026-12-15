@@ -249,6 +249,25 @@ struct SetPickerView: View {
                         }
                     }
                     .tint(.primary)
+                    // Jumbo cards are the same shape, just bigger: locking to them makes a Jumbo
+                    // win close calls, like any locked set (docs/design/jumbo.md, "Scanner").
+                    if let jumbo = sets.first(where: { Jumbo.isJumbo(setName: $0.name) }) {
+                        Button {
+                            selection = jumbo
+                            dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Jumbo cards")
+                                    Text("For oversized cards").font(.footnote).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                JumboLabel()
+                                if selection?.id == jumbo.id { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                            }
+                        }
+                        .tint(.primary)
+                    }
                 } footer: {
                     Text("When a scan is a close call, cards from the locked set win.")
                 }
