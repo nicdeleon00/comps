@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { get, prefetch } from '../lib/api';
 import { navigate } from '../lib/router';
 import { money, cardLine, cardHref, cardApi } from '../lib/format';
+import { JumboBadge } from './ui';
 import type { Card } from '../lib/types';
 import { Thumb } from './Thumb';
 import { IconSearch } from './icons';
@@ -77,13 +78,13 @@ export function Palette({ opts, onClose }: { opts: PaletteOpts; onClose: () => v
         </div>
         <div class="palette-results" ref={list} id="palette-list" role="listbox">
           {items.length === 0 && (
-            <div class="palette-hint">{q.trim().length < 2 ? 'Try “Charizard 4/102”, “Sheoldred”, or “Luka Prizm”.' : busy ? '' : 'No cards match. The catalog fills in after the first refresh.'}</div>
+            <div class="palette-hint">{q.trim().length < 2 ? 'Try “Charizard 4/102”, “Sheoldred”, or “Luka Prizm”.' : busy ? '' : /\bjumbo\b/i.test(q) ? <>No cards found.<br />No Jumbo version of that card yet.</> : 'No cards match. The catalog fills in after the first refresh.'}</div>
           )}
           {items.map((c, i) => (
             <button type="button" class="row" data-i={i} role="option" aria-selected={i === sel} onMouseMove={() => setSel(i)} onClick={() => choose(c)}>
               <Thumb card={c} />
               <div class="row-main" style={{ textAlign: 'left' }}>
-                <div class="row-title"><span class="t">{c.name}</span></div>
+                <div class="row-title"><span class="t">{c.name}</span><JumboBadge set={c.set} /></div>
                 <div class="row-sub">{cardLine(c)}{c.series ? ` · ${c.series}` : ''}</div>
               </div>
               <div class="row-right"><div class="row-value">{money(c.price)}</div></div>

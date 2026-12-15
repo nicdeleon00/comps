@@ -6,7 +6,7 @@ import { gradeEV, ratesFor } from './engine/grading.js';
 import { KINDS } from './engine/signals.js';
 import { valuedHoldings, summary, upsertHolding, hydrate } from './collection.js';
 import { ebayConfigured, ebaySearchUrl, ebaySoldUrl } from './providers/ebay.js';
-import { SERIES_ORDER } from './providers/tcgcsv.js';
+import { SERIES_ORDER, isJumboSet } from './providers/tcgcsv.js';
 import { buildIndex } from './catalogIndex.js';
 import { safeJSON, groupBy, daysAgo } from './lib/util.js';
 import { networkInterfaces } from 'node:os';
@@ -354,6 +354,20 @@ export function createApi({ db, settings, jobs }) {
   on('GET', '/api/sets/:id', ({ params }) => setDetail(db, params.id) ?? { error: 'not found', status: 404 });
 
   on('GET', '/api/cards/:id', ({ params }) => cardDetail(db, settings, params.id) ?? { error: 'not found', status: 404 });
+
+  // The same card in the other size (regular <-> Jumbo): same base name and number, newest if several.
+  on('GET', '/api/cards/:id/size', ({ params }) => {
+    const card = db.get('SELECT * FROM cards WHERE id = ?', params.id);
+    if (!card) return { other: null };
+    const key = (c) => `${String(safeJSON(c.ext, {}).baseName ?? c.name).replace(/\s+-\s+.*$/, '').toLowerCase().trim()}|${String(c.number ?? '').replace(/^([A-Za-z]*)0+(?=\d)/, '$1').toUpperCase()}`;
+    const jumbo = isJumboSet(card.set_name);
+    const other = db.all('SELECT * FROM cards WHERE game = ? AND id != ? AND number = ?', card.game, card.id, card.number)
+      .filter((c) => isJumboSet(c.set_name) !== jumbo && key(c) === key(card))
+      .sort((a, b) => String(b.release_date ?? '').localeCompare(String(a.release_date ?? '')))[0];
+    if (!other) return { other: null };
+    const v = db.get('SELECT raw FROM valuations WHERE card_id = ? ORDER BY raw DESC', other.id);
+    return { other: { ...cardOut(other), price: v?.raw ?? null } };
+  });
 
   on('PUT', '/api/cards/:id/gem-rates', ({ params, body }) => {
     const p10 = Number(body.p10);

@@ -68,12 +68,40 @@ export function cleanSetName(name) {
 const ext = (p, key) => p.extendedData?.find((e) => e.name === key)?.value ?? null;
 
 /** Maps one TCGplayer product to a catalog card, or null for sealed product. */
+/** Oversized cards: any set named "Jumbo" (TCGplayer's "Jumbo Cards", and any future one). */
+export const isJumboSet = (name) => /\bjumbo\b/i.test(String(name ?? ''));
+
+/**
+ * A Jumbo card's name, TCGplayer-style, split into the card's name and where it came from:
+ * "Charizard EX - XY17 (XY Black Star Promos)" -> { name: "Charizard EX", origin: "XY Black Star Promos" }.
+ */
+export function jumboName(raw) {
+  const num = '[A-Za-z]*\\d+[a-z]?(?:\\/[A-Za-z]*\\d+)?';
+  let name = String(raw)
+    .replace(/\s+-\s+Jumbo Card\s*$/i, '')
+    .replace(new RegExp(`\\s+-\\s+${num}(?:\\s*[&+]\\s*${num})*(?=\\s*(?:[([]|$))`, 'g'), '');
+  // A trailing "[Winner]" belongs with the origin: "(e-League) [Winner]" -> "e-League Winner".
+  const tag = name.match(/\s*\[([^\]]*)\]\s*$/);
+  if (tag) name = name.slice(0, tag.index);
+  let origin = null;
+  const m = name.match(/^(.*?)\s*\(([^()]*)\)\s*$/);
+  if (m && m[1].trim()) {
+    name = m[1];
+    if (!/^unnumbered$/i.test(m[2].trim())) origin = m[2].trim() || null;
+  }
+  if (tag?.[1].trim()) origin = [origin, tag[1].trim()].filter(Boolean).join(' ');
+  return { name: name.replace(/\s+/g, ' ').trim(), origin };
+}
+
 export function mapProduct(p, group) {
+  const jumbo = isJumboSet(group.cleanName ?? group.name);
   const numberRaw = ext(p, 'Number');
-  if (!numberRaw) return null;
-  const [number, total] = String(numberRaw).split('/').map((s) => s.trim());
+  // Numberless products are sealed product, except in Jumbo sets (e.g. "Mewtwo V-UNION").
+  if (!numberRaw && !jumbo) return null;
+  const [number, total] = String(numberRaw ?? '').split('/').map((s) => s.trim());
   // TCGplayer appends " - 001/165" to some names; keep "(Alternate Full Art)"-style qualifiers.
-  const name = String(p.name).replace(/\s+-\s+[A-Za-z]*\d+[a-z]?(?:\/[A-Za-z]*\d+)?\s*$/, '').trim();
+  const j = jumbo ? jumboName(p.name) : null;
+  const name = j ? j.name : String(p.name).replace(/\s+-\s+[A-Za-z]*\d+[a-z]?(?:\/[A-Za-z]*\d+)?\s*$/, '').trim();
   const baseName = name.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
   const img = p.imageUrl || `https://tcgplayer-cdn.tcgplayer.com/product/${p.productId}_200w.jpg`;
   return {
@@ -88,7 +116,7 @@ export function mapProduct(p, group) {
     releaseDate: group.released,
     image: img,
     imageLarge: img.replace(/_200w\.jpg$/, '_400w.jpg'),
-    ext: { groupId: group.groupId, series: group.series, baseName, tcgplayer: p.url, productId: p.productId, cardType: ext(p, 'Card Type') ?? undefined },
+    ext: { groupId: group.groupId, series: group.series, baseName, tcgplayer: p.url, productId: p.productId, cardType: ext(p, 'Card Type') ?? undefined, origin: j?.origin ?? undefined },
   };
 }
 

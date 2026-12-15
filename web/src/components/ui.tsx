@@ -1,7 +1,7 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { render } from 'preact';
-import { pct, money } from '../lib/format';
+import { pct, money, isJumbo } from '../lib/format';
 import { IconX } from './icons';
 
 export function Delta({ value, pill = false, digits = 1 }: { value: number | null | undefined; pill?: boolean; digits?: number }) {
@@ -68,6 +68,12 @@ export function Segmented<T extends string>({ value, options, onChange, scroll =
       ))}
     </div>
   );
+}
+
+/** The JUMBO label next to an oversized card's name (docs/design/jumbo.md). Renders nothing for other cards. */
+export function JumboBadge({ set }: { set?: string | null }) {
+  if (!isJumbo(set)) return null;
+  return <span class="badge jumbo"><span aria-hidden="true">JUMBO</span><span class="sr-only">Jumbo card</span></span>;
 }
 
 const GRADER_COLOR: Record<string, string> = { PSA: 'var(--psa)', BGS: 'var(--bgs)', CGC: 'var(--cgc)', SGC: 'var(--sgc)' };

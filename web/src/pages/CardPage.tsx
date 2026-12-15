@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useData, put, del, invalidate } from '../lib/api';
 import { getHero, setHero, Link, goBack } from '../lib/router';
-import { money, pct, multiple, signedMoney, cardApi, GRADE_LABEL, longDate, ago } from '../lib/format';
+import { money, pct, multiple, signedMoney, cardApi, cardHref, GRADE_LABEL, longDate, ago, isJumbo } from '../lib/format';
 import { gradeEV } from '../lib/grading';
-import type { CardDetail, Grades, VariantDetail } from '../lib/types';
+import type { Card, CardDetail, Grades, VariantDetail } from '../lib/types';
 import { TiltCard } from '../components/Thumb';
 import { AreaChart, type Pt } from '../components/Chart';
-import { Delta, Segmented, Counter, GradeBadge, Sheet, Field, MoneyInput, toast, Empty } from '../components/ui';
+import { Delta, Segmented, Counter, GradeBadge, Sheet, Field, MoneyInput, toast, Empty, JumboBadge } from '../components/ui';
 import { HoldingSheet } from '../components/HoldingSheet';
 import { dealReason } from '../components/Rows';
 import { IconExternal, IconPlus, IconStar, IconStarFill, IconPencil, IconBack } from '../components/icons';
@@ -180,8 +180,22 @@ function WatchSheet({ d, variant, onClose }: { d: CardDetail; variant: string; o
   );
 }
 
+/** "Also a Jumbo card · $16.20 →" on a regular card; "Regular size: Charizard EX · XY Promos · $4.10 →" on a Jumbo. */
+function SizeLink({ other, jumbo }: { other: Card; jumbo: boolean }) {
+  const price = other.price != null ? money(other.price) : null;
+  return (
+    <Link href={cardHref(other.id)} class="row-meta size-link">
+      {jumbo
+        ? <><span class="ellipsis">Regular size: {other.name}{other.set ? ` · ${other.set}` : ''}</span>{price && <span class="num"> · {price}</span>}&nbsp;→</>
+        : <><span class="ellipsis">Also a Jumbo card</span>{price && <span class="num"> · {price}</span>}&nbsp;→</>}
+    </Link>
+  );
+}
+
 export function CardPage({ id, panel = false }: { id: string; panel?: boolean }) {
   const { data: d, error } = useData<CardDetail>(cardApi(id));
+  // The same card in the other size (regular <-> Jumbo). Errors just hide the line.
+  const { data: size } = useData<{ other: Card | null }>(`${cardApi(id)}/size`);
   const [variant, setVariant] = useState<string | null>(null);
   const [series, setSeries] = useState<'raw' | 'g9' | 'psa10'>('raw');
   const [range, setRange] = useState('90');
@@ -204,6 +218,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
   if (error) return <div class="page"><Empty title="Card not found">It may have dropped out of the catalog.</Empty></div>;
 
   const c = d?.card ?? null;
+  const jumbo = isJumbo(c?.set);
   const current = v ? (series === 'raw' ? v.price : series === 'g9' ? v.grades?.g9 : v.grades?.psa10) ?? null : null;
   const first = points[0]?.v;
   const shown = scrub?.v ?? current;
@@ -244,10 +259,11 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
           {c ? (
             <div class="title-block fade">
               <div class="eyebrow">{c.series ?? d?.set?.series ?? 'Pokémon'}{c.year ? ` · ${c.year}` : ''}{c.rarity ? ` · ${c.rarity}` : ''}</div>
-              <h1>{c.name}</h1>
+              <h1>{c.name}{jumbo && <> <JumboBadge set={c.set} /></>}</h1>
               <div class="muted">
                 {d?.set ? <Link href={`/sets/${d.set.id}`} style={{ color: 'var(--accent)' }}>{c.set}</Link> : c.set}
                 {c.number ? ` · ${c.total ? `${c.number}/${c.total}` : `#${c.number}`}` : ''}
+                {jumbo && d?.ext?.origin ? ` · from ${d.ext.origin}` : ''}
               </div>
             </div>
           ) : (
@@ -272,6 +288,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
                 </>}
               </div>
               {series === 'raw' && <div class="faint" style={{ fontSize: 12.5, marginTop: 6 }}>{confidenceLabel(v.confidence, v.sources.length)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}</div>}
+              {size?.other && <SizeLink other={size.other} jumbo={jumbo} />}
             </div>
           )}
 
@@ -304,16 +321,19 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
             </section>
           )}
 
-          {v && v.grades && (
+          {v && v.grades ? (
             <section class="section">
               <div class="section-head"><h2>Price by grade</h2>{v.volume != null && <span class="faint" style={{ fontSize: 13 }}>{v.volume} sales / yr</span>}</div>
               <Ladder v={v} />
             </section>
-          )}
+          ) : jumbo && v ? (
+            <p class="muted" style={{ fontSize: 14 }}>No graded prices for Jumbo cards.</p>
+          ) : null}
 
-          {d && v && v.grades?.psa10 && <GradingCalc d={d} v={v} key={v.variant} />}
+          {/* Jumbo cards: no grading advice or listings (graded prices and listing filters are built for regular-size cards). */}
+          {d && v && v.grades?.psa10 && !jumbo && <GradingCalc d={d} v={v} key={v.variant} />}
 
-          {d && d.listings.length > 0 && (
+          {d && d.listings.length > 0 && !jumbo && (
             <section class="section">
               <div class="section-head"><h2>Live listings</h2><span class="faint" style={{ fontSize: 13 }}>eBay · checked {ago(d.listings[0].fetchedAt)}</span></div>
               {d.listings.map((l) => {
@@ -332,7 +352,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
             </section>
           )}
 
-          {d && <MarketplaceListings cardId={d.card.id} />}
+          {d && !jumbo && <MarketplaceListings cardId={d.card.id} />}
 
           {d && d.holdings.length > 0 && (
             <section class="section">

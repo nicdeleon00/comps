@@ -389,6 +389,7 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 5px; font-size: 11.5px; font-weight: 600; letter-spacing: 0; white-space: nowrap; background: var(--fill-2); color: var(--label-2); flex: none; }
 .badge.grade { color: var(--gc, var(--label)); background: color-mix(in srgb, var(--gc, var(--label)) 12%, transparent); }
 .badge.kind { background: var(--fill-2); color: var(--label-2); font-weight: 500; }
+.badge.jumbo { letter-spacing: 0.04em; font-weight: 700; color: var(--label); background: var(--fill); }
 .badge.accent { background: var(--accent-fill); color: var(--accent); }
 
 .delta { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px; }
@@ -507,3 +508,9 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 
 .nav-label { margin: 14px 12px 4px; font-size: 11.5px; font-weight: 600; color: var(--label-3); letter-spacing: 0.02em; }
 .quick-links .btn svg { color: var(--accent); }
+
+/* Jumbo corner tag on grid art (docs/design/jumbo.md). */
+.jumbo-tag { position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.62); color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; pointer-events: none; }
+
+/* Text for screen readers only. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

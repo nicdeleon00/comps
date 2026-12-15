@@ -2,6 +2,7 @@
 // throws out junk (proxies, lots, wrong printing, damaged), and stores clean
 // listings so the signal engine can flag the underpriced ones.
 
+import { isJumboSet } from '../providers/tcgcsv.js';
 import { searchListings, ebayConfigured, ebayBudgetLeft, CATEGORY, CONDITION } from '../providers/ebay.js';
 import { norm, tokens, log } from '../lib/util.js';
 
@@ -107,6 +108,8 @@ export async function scanListings(db, settings, { maxCards = 120 } = {}) {
   for (const cand of candidates) {
     if (scanned >= maxCards || ebayBudgetLeft(settings) < 2) break;
     const card = db.get('SELECT * FROM cards WHERE id = ?', cand.card_id);
+    // Jumbo cards: listing titles can't tell which size they are (and "jumbo" titles are dropped as junk).
+    if (isJumboSet(card?.set_name)) continue;
     const v = db.get('SELECT * FROM valuations WHERE card_id = ? AND variant = ?', cand.card_id, cand.variant);
     if (!card || !v) continue;
     const category = CATEGORY.tcg;

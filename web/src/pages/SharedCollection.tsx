@@ -5,7 +5,7 @@ import { sharedProfile, sharedCards, sharedTrade, withValues, appUrl, shareUrl, 
 import { accountsEnabled } from '../lib/supabase';
 import { useAccount } from '../components/Account';
 import { Thumb } from '../components/Thumb';
-import { Segmented, Empty, SkRows, GradeBadge, toast } from '../components/ui';
+import { Segmented, Empty, SkRows, GradeBadge, toast, JumboBadge } from '../components/ui';
 import { IconSearch, IconGrid, IconList, IconShare, IconTrade, IconStack } from '../components/icons';
 
 type Card = SharedCard & { value: number | null };
@@ -217,7 +217,7 @@ export function SharedPage({ token }: { token: string }) {
             <Link href={cardHref(c.card_id)} prefetchUrl={cardApi(c.card_id)} class={`row shared-row ${i < PAGE ? 'enter' : ''}`} style={{ '--i': i }} onClick={() => setHero(c.card_id)} key={(c as Card).id ?? `${c.card_id}${i}`}>
               <Thumb card={thumb(c)} banner={c.language === 'zh' ? 'Chinese' : undefined} />
               <div class="row-main">
-                <div class="row-title"><span class="t">{c.name}</span>{c.language === 'zh' && <span class="lang-pill">Chinese</span>}{c.quantity > 1 && <span class="qty">×{c.quantity}</span>}</div>
+                <div class="row-title"><span class="t">{c.name}</span><JumboBadge set={c.set_name} />{c.language === 'zh' && <span class="lang-pill">Chinese</span>}{c.quantity > 1 && <span class="qty">×{c.quantity}</span>}</div>
                 <div class="row-sub">{c.set_name}{c.number ? ` · #${c.number}` : ''}</div>
               </div>
               <GradeBadge grader={c.grader} grade={c.grade} condition={c.condition} />

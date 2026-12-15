@@ -5,7 +5,7 @@ import { money, cardHref, cardApi } from '../lib/format';
 import type { Holding, CollectionSummary } from '../lib/types';
 import { sessions, byDay, dayTitle, type AddSession } from '../lib/history';
 import { Thumb } from '../components/Thumb';
-import { GradeBadge, Empty, SkRows, toast } from '../components/ui';
+import { GradeBadge, Empty, SkRows, toast, JumboBadge } from '../components/ui';
 import { HoldingSheet } from '../components/HoldingSheet';
 import { IconChevron, IconHistory, IconPencil, IconSearch } from '../components/icons';
 import { Header } from './shared';
@@ -125,7 +125,7 @@ export function HistoryPage() {
                           <Link href={cardHref(h.cardId)} prefetchUrl={cardApi(h.cardId)} class="holding-link" onClick={() => setHero(h.cardId)}>
                             <Thumb card={thumbCard(h)} banner={h.language === 'zh' ? 'Chinese' : undefined} />
                             <div class="row-main">
-                              <div class="row-title"><span class="t">{h.name}</span>{h.language === 'zh' && <span class="lang-pill">Chinese</span>}{h.quantity > 1 && <span class="qty">×{h.quantity}</span>}</div>
+                              <div class="row-title"><span class="t">{h.name}</span><JumboBadge set={h.setName} />{h.language === 'zh' && <span class="lang-pill">Chinese</span>}{h.quantity > 1 && <span class="qty">×{h.quantity}</span>}</div>
                               <div class="row-sub">{h.setName}{h.number ? ` · #${h.number}` : ''}</div>
                             </div>
                           </Link>
