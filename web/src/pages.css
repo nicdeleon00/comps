@@ -142,7 +142,8 @@
 .sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .source { padding: 14px; border-radius: 12px; background: var(--fill-2); }
 .src-name { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
-.src-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.src-when { font-size: 12.5px; margin: -6px 0 8px; }
+.src-metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .src-metrics span { display: flex; justify-content: space-between; gap: 8px; }
 .src-metrics i { font-style: normal; color: var(--label-2); }
 
