@@ -120,7 +120,8 @@ async function search(q: string, limit = 24) {
     for (const w of words) {
       if (name.split(' ').some((t) => t.startsWith(w))) s += 2;
       else if (set.includes(w)) s += 1;
-      else if (/^\d+$/.test(w) && stripZeros(r[3] ?? '') === stripZeros(w)) s += 1.5;
+      // A card number, plain or with letters ("25", "xy121", "swsh020").
+      else if (/^[a-z]*\d+[a-z]?$/.test(w) && stripZeros(r[3] ?? '') === stripZeros(w)) s += 1.5;
       else { ok = false; break; }
     }
     if (!ok) continue;

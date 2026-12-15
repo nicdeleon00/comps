@@ -41,7 +41,7 @@ export function Thumb({ card, size = 'sm', large = false, hero = false, eager = 
       )}
       {banner && <span class="thumb-banner">{banner}</span>}
       {/* Grid tiles have no name beside them, so Jumbo cards get a corner tag (docs/design/jumbo.md). */}
-      {size === 'lg' && isJumbo(card.set) && <span class="jumbo-tag" aria-label="Jumbo card">JUMBO</span>}
+      {size === 'lg' && !large && isJumbo(card.set) && <span class="jumbo-tag"><span aria-hidden="true">JUMBO</span><span class="sr-only">Jumbo card</span></span>}
     </div>
   );
 }

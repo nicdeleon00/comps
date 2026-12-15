@@ -263,6 +263,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               <div class="muted">
                 {d?.set ? <Link href={`/sets/${d.set.id}`} style={{ color: 'var(--accent)' }}>{c.set}</Link> : c.set}
                 {c.number ? ` · ${c.total ? `${c.number}/${c.total}` : `#${c.number}`}` : ''}
+                {jumbo && d?.ext?.origin ? ` · from ${d.ext.origin}` : ''}
               </div>
             </div>
           ) : (

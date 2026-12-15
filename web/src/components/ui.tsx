@@ -73,7 +73,7 @@ export function Segmented<T extends string>({ value, options, onChange, scroll =
 /** The JUMBO label next to an oversized card's name (docs/design/jumbo.md). Renders nothing for other cards. */
 export function JumboBadge({ set }: { set?: string | null }) {
   if (!isJumbo(set)) return null;
-  return <span class="badge jumbo" aria-label="Jumbo card">JUMBO</span>;
+  return <span class="badge jumbo"><span aria-hidden="true">JUMBO</span><span class="sr-only">Jumbo card</span></span>;
 }
 
 const GRADER_COLOR: Record<string, string> = { PSA: 'var(--psa)', BGS: 'var(--bgs)', CGC: 'var(--cgc)', SGC: 'var(--sgc)' };
