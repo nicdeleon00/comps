@@ -30,7 +30,7 @@ function KeyRow({ label, desc, k, s, status, href, onSave }: { label: string; de
         <div class="g-desc">{desc}{href && <> <a href={href} target="_blank" rel="noopener noreferrer">Get a key</a></>}</div>
       </div>
       <div class="g-ctl">
-        {env ? <span class="faint" style={{ fontSize: 13 }}>Set by environment</span> : (
+        {env ? <span class="section-note">Set by environment</span> : (
           <form onSubmit={async (e) => { e.preventDefault(); await onSave({ [k]: v }); setV(''); }} style={{ display: 'flex', gap: 8 }}>
             <input class="input sm" type="password" autocomplete="off" placeholder={s[k] || 'Paste key'} value={v} onInput={(e) => setV((e.target as HTMLInputElement).value)} style={{ width: 190 }} aria-label={label} />
             <button class="btn sm" disabled={!v}>Save</button>

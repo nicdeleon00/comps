@@ -56,7 +56,7 @@ function ConditionPrices({ v }: { v: VariantDetail }) {
   const max = Math.max(...rows.map((r) => r.value ?? 0));
   return (
     <section class="section">
-      <div class="section-head"><h2>Price by condition</h2><span class="faint" style={{ fontSize: 13 }}>TCGplayer{v.condAt ? ` · ${ago(v.condAt)}` : ''}</span></div>
+      <div class="section-head"><h2>Price by condition</h2><span class="section-note">TCGplayer{v.condAt ? ` · ${ago(v.condAt)}` : ''}</span></div>
       <div class="ladder-chart cond-chart">
         {rows.map((r, i) => (
           <div class="lrow enter" style={{ '--i': i }} aria-label={`${r.name}, ${r.value != null ? money(r.value) : 'no price'}`}>
@@ -136,7 +136,7 @@ function GradingCalc({ d, v }: { d: CardDetail; v: VariantDetail }) {
           <div class="calc-actions">
             {dirty && <button class="btn sm primary" onClick={save}>Save for this card</button>}
             {custom && !dirty && <button class="btn sm" onClick={reset}>Reset to era defaults</button>}
-            <span class="faint" style={{ fontSize: 12 }}>Selling fees {(d.costs.sellFeePct * 100).toFixed(2)}% + {money(d.costs.sellFixed)} · <Link href="/settings#grading" style={{ color: 'var(--accent)' }}>change</Link></span>
+            <span class="calc-note">Selling fees {(d.costs.sellFeePct * 100).toFixed(2)}% + {money(d.costs.sellFixed)} · <Link href="/settings#grading" class="link">change</Link></span>
           </div>
         </div>
         {ev && (
@@ -172,7 +172,7 @@ function MarketplaceListings({ cardId }: { cardId: string }) {
   if (!live.length) return null;
   return (
     <section class="section">
-      <div class="section-head"><h2>For sale on Facebook Marketplace</h2><span class="faint" style={{ fontSize: 13 }}>{live.length} listing{live.length === 1 ? '' : 's'}</span></div>
+      <div class="section-head"><h2>For sale on Facebook Marketplace</h2><span class="section-note">{live.length} listing{live.length === 1 ? '' : 's'}</span></div>
       <div class="mp-list compact">{live.map((l) => <ListingRow l={l} compact />)}</div>
     </section>
   );
@@ -185,13 +185,13 @@ function WatchSheet({ d, variant, onClose }: { d: CardDetail; variant: string; o
     <Sheet title={cur ? 'Watching' : 'Watch this card'} onClose={onClose}
       footer={(close) => (
         <>
-          {cur && <button class="btn" style={{ color: 'var(--down)', marginRight: 'auto' }} onClick={async () => { await del(`/api/watchlist/${encodeURIComponent(d.card.id)}?variant=${variant}`); invalidate('/api/'); toast('Stopped watching'); close(); }}>Stop watching</button>}
+          {cur && <button class="btn danger push-left" onClick={async () => { await del(`/api/watchlist/${encodeURIComponent(d.card.id)}?variant=${variant}`); invalidate('/api/'); toast('Stopped watching'); close(); }}>Stop watching</button>}
           <button class="btn" onClick={close}>Cancel</button>
           <button class="btn primary" onClick={async () => { await put('/api/watchlist', { cardId: d.card.id, variant, target: target || null }); invalidate('/api/'); toast('Added to watchlist'); close(); }}>Save</button>
         </>
       )}>
       <div class="sheet-body">
-        <p class="muted" style={{ marginTop: 0, fontSize: 14 }}>Watched cards are scanned for live listings first. Set a target and the watchlist flags it when the market gets there.</p>
+        <p class="note sheet-intro">Watched cards are scanned for live listings first. Set a target and the watchlist flags it when the market gets there.</p>
         <Field label="Target price (optional)"><MoneyInput value={target} onValue={setTarget} placeholder={d.variants[0]?.price ? String(Math.round(d.variants[0].price * 0.85)) : ''} /></Field>
       </div>
     </Sheet>
@@ -279,7 +279,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               <div class="eyebrow">{c.series ?? d?.set?.series ?? 'Pokémon'}{c.year ? ` · ${c.year}` : ''}{c.rarity ? ` · ${c.rarity}` : ''}</div>
               <h1>{c.name}{jumbo && <> <JumboBadge set={c.set} /></>}</h1>
               <div class="muted">
-                {d?.set ? <Link href={`/sets/${d.set.id}`} style={{ color: 'var(--accent)' }}>{c.set}</Link> : c.set}
+                {d?.set ? <Link href={`/sets/${d.set.id}`} class="link">{c.set}</Link> : c.set}
                 {c.number ? ` · ${c.total ? `${c.number}/${c.total}` : `#${c.number}`}` : ''}
                 {jumbo && d?.ext?.origin ? ` · from ${d.ext.origin}` : ''}
               </div>
@@ -289,7 +289,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
           )}
 
           {d && d.variants.length > 1 && (
-            <div style={{ marginTop: 18 }}>
+            <div class="printing-pick">
               <Segmented value={v!.variant} scroll label="Printing" onChange={(x) => { setVariant(x); setSeries('raw'); }}
                 options={d.variants.map((x) => ({ value: x.variant, label: x.label || 'Standard' }))} />
             </div>
@@ -305,14 +305,14 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
                   {series === 'raw' && v.change30d != null && <><Delta value={v.change30d} /><span class="muted">30 days</span></>}
                 </>}
               </div>
-              {series === 'raw' && <div class="faint" style={{ fontSize: 12.5, marginTop: 6 }}>{confidenceLabel(v.confidence, v.sources.length)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}{newest(v) ? ` · updated ${ago(newest(v))}` : ''}</div>}
+              {series === 'raw' && <div class="price-meta">{confidenceLabel(v.confidence, v.sources.length)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}{newest(v) ? ` · updated ${ago(newest(v))}` : ''}</div>}
               {size?.other && <SizeLink other={size.other} jumbo={jumbo} />}
             </div>
           )}
 
           {v && (
             <div class="chart-block">
-              <div class="toolbar" style={{ marginBottom: 6 }}>
+              <div class="toolbar chart-tools">
                 {seriesOpts.length > 1 && <Segmented value={series} options={seriesOpts} onChange={(x) => setSeries(x as any)} label="Series" />}
                 <span class="spacer" />
                 <Segmented value={range} options={RANGES} onChange={setRange} label="Range" />
@@ -331,8 +331,8 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               {d.signals.map((s) => (
                 <div class="signal-row">
                   <span class="badge accent">{s.kindLabel}</span>
-                  <div class="row-main"><div style={{ fontSize: 14 }}>{dealReason(s)}</div>
-                    <div class="row-meta" style={{ textAlign: 'left' }}>{money(s.price)} vs {money(s.value)} · score {s.score}{s.data?.grading ? ` · grade it: ${signedMoney(s.data.grading.profit)} EV` : ''}</div></div>
+                  <div class="row-main"><div class="row-text">{dealReason(s)}</div>
+                    <div class="row-meta left">{money(s.price)} vs {money(s.value)} · score {s.score}{s.data?.grading ? ` · grade it: ${signedMoney(s.data.grading.profit)} EV` : ''}</div></div>
                   {s.data?.url && <a class="btn sm" href={s.data.url} target="_blank" rel="noopener noreferrer">View<IconExternal size={13} /></a>}
                 </div>
               ))}
@@ -341,11 +341,11 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
 
           {v && v.grades ? (
             <section class="section">
-              <div class="section-head"><h2>Price by grade</h2>{v.volume != null && <span class="faint" style={{ fontSize: 13 }}>{v.volume} sales / yr</span>}</div>
+              <div class="section-head"><h2>Price by grade</h2>{v.volume != null && <span class="section-note">{v.volume} sales / yr</span>}</div>
               <Ladder v={v} />
             </section>
           ) : jumbo && v ? (
-            <p class="muted" style={{ fontSize: 14 }}>No graded prices for Jumbo cards.</p>
+            <p class="note">No graded prices for Jumbo cards.</p>
           ) : null}
 
           {/* Jumbo cards: no grading advice or listings (graded prices and listing filters are built for regular-size cards). */}
@@ -353,13 +353,13 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
 
           {d && d.listings.length > 0 && !jumbo && (
             <section class="section">
-              <div class="section-head"><h2>Live listings</h2><span class="faint" style={{ fontSize: 13 }}>eBay · checked {ago(d.listings[0].fetchedAt)}</span></div>
+              <div class="section-head"><h2>Live listings</h2><span class="section-note">eBay · checked {ago(d.listings[0].fetchedAt)}</span></div>
               {d.listings.map((l) => {
                 const fair = l.grader ? null : v?.price;
                 return (
                   <a class="row listing-row" href={l.url} target="_blank" rel="noopener noreferrer">
                     <div class="row-main">
-                      <div class="row-title"><span class="t" style={{ fontWeight: 500 }}>{l.title}</span></div>
+                      <div class="row-title"><span class="t plain">{l.title}</span></div>
                       <div class="row-sub">{l.seller}{l.feedback != null ? ` · ${l.feedback}%` : ''}{l.shipping ? ` · ${money(l.shipping)} ship` : ' · free ship'}</div>
                     </div>
                     <GradeBadge grader={l.grader} grade={l.grade} />
@@ -378,7 +378,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               {d.holdings.map((h) => (
                 <button type="button" class="row holding-mini" onClick={() => setSheet({ edit: h.id })}>
                   <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} />
-                  <div class="row-main" style={{ textAlign: 'left' }}><div style={{ fontSize: 14 }}>{h.language === 'zh' && <span class="lang-pill" style={{ marginLeft: 0, marginRight: 6 }}>Chinese</span>}{h.quantity} × {money(h.value)}</div>
+                  <div class="row-main left"><div class="row-text">{h.language === 'zh' && <span class="lang-pill lead">Chinese</span>}{h.quantity} × {money(h.value)}</div>
                     <div class="row-sub">{h.costBasis != null ? `Paid ${money(h.costBasis)} each` : 'No cost basis'}{h.acquiredAt ? ` · ${longDate(h.acquiredAt)}` : ''}</div></div>
                   <div class="row-right"><div class="row-value">{money(h.total)}</div>{h.costBasis != null && h.value != null && <div class={`row-meta ${h.value >= h.costBasis ? 'up' : 'down'}`}>{signedMoney((h.value - h.costBasis) * h.quantity)}</div>}</div>
                   <IconPencil size={16} class="faint" />
@@ -389,7 +389,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
 
           {v && v.sources.length > 0 && (
             <section class="section">
-              <div class="section-head"><h2>Sources</h2>{d && <span class="faint" style={{ fontSize: 13 }}>€1 = ${d.fx.toFixed(3)}</span>}</div>
+              <div class="section-head"><h2>Sources</h2>{d && <span class="section-note">€1 = ${d.fx.toFixed(3)}</span>}</div>
               <div class="sources">
                 {v.sources.map((s) => (
                   <div class="source">
