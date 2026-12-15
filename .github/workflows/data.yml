@@ -143,6 +143,17 @@ jobs:
           curl -fsS "${SUPABASE_URL%/}/rest/v1/market_listings?select=id&limit=1" -H "apikey: ${SUPABASE_ANON_KEY}" -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" -o /dev/null \
             && echo "Marketplace sharing is set up" || echo "::warning::Marketplace sharing is off: run supabase/schema.sql in the Supabase SQL Editor"
 
+      - name: Price alerts
+        # Watchlist alerts through ntfy (docs/design/wishlist.md). The service key is on this step only;
+        # the step installs nothing and runs repo code with Node alone. The log says counts only.
+        # Skips quietly until the SUPABASE_SERVICE_KEY secret exists.
+        if: env.SUPABASE_URL != ''
+        continue-on-error: true
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: node --disable-warning=ExperimentalWarning server/src/cli.js alerts
+
       - name: Keep the schedule alive
         # GitHub pauses scheduled workflows after 60 days without commits.
         env:

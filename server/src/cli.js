@@ -3,6 +3,8 @@
 //   node server/src/cli.js refresh [--force]   prices + listings + recompute
 //   node server/src/cli.js export <dir>        write the static site data
 //   node server/src/cli.js demo <dir>          sample data → static export (for previews)
+//   node server/src/cli.js alerts              watchlist price alerts after a refresh (needs SUPABASE_URL
+//                                              and SUPABASE_SERVICE_KEY; skips quietly without them)
 
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +16,7 @@ import { exportStatic } from './export.js';
 import { seedDemo } from './demo.js';
 import { refreshJapan } from './japan.js';
 import { log } from './lib/util.js';
+import { runPriceAlerts } from './alerts.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const [cmd, arg] = process.argv.slice(2);
@@ -51,8 +54,12 @@ async function main() {
     seedDemo(db, settings);
     jobs.recompute();
     await exportStatic({ db, api, outDir: resolve(arg) });
+  } else if (cmd === 'alerts') {
+    // Counts only in the log: never topics, user ids or which cards.
+    const r = await runPriceAlerts(db, { supabaseUrl: process.env.SUPABASE_URL, serviceKey: process.env.SUPABASE_SERVICE_KEY, site: process.env.SITE_URL ?? '' });
+    log.info(r.skipped ? 'alerts: not set up (no SUPABASE_SERVICE_KEY)' : `alerts: ${r.sent} sent, ${r.cards} cards`);
   } else {
-    console.log('usage: cli.js refresh [--force] | export <dir> | demo <dir>');
+    console.log('usage: cli.js refresh [--force] | export <dir> | demo <dir> | alerts');
     process.exitCode = 2;
   }
 }
