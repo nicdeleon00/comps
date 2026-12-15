@@ -31,9 +31,16 @@ struct CardDetailView: View {
         return d.history[v.variant] ?? []
     }
 
+    /// Opened from a raw card in your collection: its condition (NM, LP…) and what that does to the price.
+    private var condition: CardCondition? {
+        guard let h = holding, !h.isGraded else { return nil }
+        return CardCondition(rawValue: h.condition)
+    }
+    private var factor: Double { condition?.factor ?? 1 }
+
     private var chartData: [(date: Date, value: Double)] {
         points.compactMap { p in
-            let v: Double? = series == .raw ? p.raw : series == .g9 ? p.g9 : p.psa10
+            let v: Double? = series == .raw ? p.raw.map { $0 * factor } : series == .g9 ? p.g9 : p.psa10
             return v.map { (date: p.date, value: $0) }
         }
     }
@@ -41,7 +48,7 @@ struct CardDetailView: View {
     private var headline: Double? {
         if let selected, let p = chartData.min(by: { abs($0.date.timeIntervalSince(selected)) < abs($1.date.timeIntervalSince(selected)) }) { return p.value }
         switch series {
-        case .raw: return current?.price ?? direct?.variants.first(where: { $0.variant == variant })?.price ?? card?.price
+        case .raw: return (current?.price ?? direct?.variants.first(where: { $0.variant == variant })?.price ?? card?.price).map { $0 * factor }
         case .g9: return current?.grades?.g9
         case .psa10: return current?.grades?.psa10
         }
@@ -137,7 +144,7 @@ struct CardDetailView: View {
 
     private var priceBlock: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(selected.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? (series == .raw ? "Market value, raw" : "\(series.rawValue) value"))
+            Text(selected.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? (series == .raw ? "Market value, raw · \(condition?.rawValue ?? "NM")" : "\(series.rawValue) value"))
                 .font(.subheadline).foregroundStyle(.secondary)
             Text(Fmt.money(headline))
                 .font(.system(size: 44, weight: .bold))

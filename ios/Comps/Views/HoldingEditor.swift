@@ -119,7 +119,7 @@ struct HoldingEditor: View {
                 if variants.count > 1 {
                     Section("Printing") {
                         Picker("Printing", selection: $variant) {
-                            ForEach(variants, id: \.variant) { v in Text("\(v.label.isEmpty ? "Standard" : v.label) · \(Fmt.money(v.price))").tag(v.variant) }
+                            ForEach(variants, id: \.variant) { v in Text("\(v.label.isEmpty ? "Standard" : v.label) · \(Fmt.money(v.price.map { $0 * (graded ? 1 : (CardCondition(rawValue: condition)?.factor ?? 1)) }))").tag(v.variant) }
                         }
                         .pickerStyle(.inline)
                         .labelsHidden()
