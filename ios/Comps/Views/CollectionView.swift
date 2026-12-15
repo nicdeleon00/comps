@@ -287,6 +287,7 @@ private struct CollectionHeader: View {
                     HStack(spacing: 8) {
                         Text(Fmt.signedMoney(t.week))
                             .font(.footnote.weight(.semibold).monospacedDigit())
+                            .lineLimit(1).minimumScaleFactor(0.6)
                             .foregroundStyle(t.week >= 0 ? Color.up : Color.down)
                         Text("this week").font(.footnote).foregroundStyle(.secondary)
                     }
@@ -296,8 +297,10 @@ private struct CollectionHeader: View {
                     let gain = t.costedValue - t.cost
                     HStack(spacing: 8) {
                         if !typeSize.isAccessibilitySize { Text("·").foregroundStyle(.tertiary).accessibilityHidden(true) }
+                        // One line: at the largest text sizes the minus sign used to wrap on its own.
                         Text("\(Fmt.signedMoney(gain)) (\(Fmt.percent(gain / t.cost)))")
                             .font(.footnote.weight(.semibold).monospacedDigit())
+                            .lineLimit(1).minimumScaleFactor(0.6)
                             .foregroundStyle(gain >= 0 ? Color.up : Color.down)
                         Text("all time").font(.footnote).foregroundStyle(.secondary)
                     }
