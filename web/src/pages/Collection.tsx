@@ -8,9 +8,10 @@ import { AreaChart, type Pt } from '../components/Chart';
 import { Segmented, Delta, Counter, GradeBadge, Empty, SkRows, toast, JumboBadge } from '../components/ui';
 import { HoldingSheet } from '../components/HoldingSheet';
 import { openPalette } from '../components/Palette';
-import { IconPlus, IconStack, IconPencil, IconHistory, IconDownload, IconSearch, IconGrid, IconList, IconShare, IconPeople } from '../components/icons';
+import { IconPlus, IconStack, IconPencil, IconHistory, IconDownload, IconUpload, IconSearch, IconGrid, IconList, IconShare, IconPeople } from '../components/icons';
 import { ShareSheet } from '../components/ShareSheet';
 import { downloadBackup } from '../lib/backup';
+import { ImportSheet } from '../components/ImportSheet';
 import { Header } from './shared';
 import { useAccount } from '../components/Account';
 import { accountsEnabled } from '../lib/supabase';
@@ -50,6 +51,7 @@ export function CollectionPage() {
   const [scrub, setScrub] = useState<Pt | null>(null);
   const [sheet, setSheet] = useState<null | { cardId: string; holding?: Holding }>(null);
   const [sharing, setSharing] = useState(false);
+  const [importing, setImporting] = useState(false);
   const s = data?.summary;
   // Played copies valued at the Near Mint price because there's no real price for their condition yet.
   const nmFallbackCount = useMemo(() => (data?.items ?? []).reduce((n, h) => n + (onNmFallback(h) ? h.quantity : 0), 0), [data]);
@@ -85,8 +87,9 @@ export function CollectionPage() {
   return (
     <div class="page">
       <Header title="Collection" actions={<>
+        {STATIC && <button class="btn" onClick={() => setImporting(true)}><IconUpload size={17} />Import</button>}
         <button class="btn" disabled={!data?.items.length} title="Download your whole collection as a JSON and a CSV file"
-          onClick={() => data && toast(`Saved ${downloadBackup(data.items)} cards to your Downloads`)}><IconDownload size={17} />Download backup</button>
+          onClick={async () => { if (data) toast(`Saved ${await downloadBackup(data.items)} cards to your Downloads`); }}><IconDownload size={17} />Download backup</button>
         <Link class="btn" href="/history"><IconHistory size={17} />History</Link>
         {STATIC && accountsEnabled && <Link class="btn" href="/collectors"><IconPeople size={17} />Collectors</Link>}
         {STATIC && accountsEnabled && <button class="btn" onClick={() => setSharing(true)}><IconShare size={17} />Share</button>}
@@ -108,7 +111,7 @@ export function CollectionPage() {
       {loading && !data && <SkRows n={6} />}
 
       {data && !data.items.length && (
-        <Empty icon={<IconStack size={26} />} title="Your collection is empty" action={<button class="btn primary" onClick={add}><IconPlus size={17} />Add your first card</button>}>
+        <Empty icon={<IconStack size={26} />} title="Your collection is empty" action={<><button class="btn primary" onClick={add}><IconPlus size={17} />Add your first card</button>{STATIC && <button class="btn" onClick={() => setImporting(true)}><IconUpload size={17} />Import from a file</button>}</>}>
           {STATIC ? (user ? 'Scan cards with the iPhone app (signed in with the same account) or add them by name — they appear everywhere.' : 'Add cards by name, or sign in to see the cards you scan with the iPhone app.') : 'Scan cards with the iPhone app (they sync here), or add them by name.'}
         </Empty>
       )}
@@ -238,6 +241,7 @@ export function CollectionPage() {
 
       {sheet && <HoldingSheet cardId={sheet.cardId} holding={sheet.holding} onClose={() => setSheet(null)} />}
       {sharing && <ShareSheet onClose={() => setSharing(false)} />}
+      {importing && <ImportSheet have={data?.items ?? []} onClose={() => setImporting(false)} />}
     </div>
   );
 }
