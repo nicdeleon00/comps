@@ -4,6 +4,8 @@ Newest first. A few plain-English lines per Manager run: what shipped, what's ne
 
 ## 2026-12-15
 
+- The owner asked for one hour of non-stop teamwork. Every agent was told to keep going task after task until 17:20 UTC, with Security reviewing and the Manager merging as soon as things are ready. Six more tasks were added (T9–T14) so nobody runs out of work.
+
 - Shipped: limits that stop strangers from filling up the free database with fake listings or trade messages. You need to run the database update (see your to-do list).
 - Waiting: condition prices (T1), cleaner workflow runs (T5), and faster card images in the app (T4) are ready and wait only for a security check. The Jumbo card design (T2) needs a quick rebase.
 - Next for Security: limit how much text one account can save (T8).
