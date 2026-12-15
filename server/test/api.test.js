@@ -119,3 +119,13 @@ test('reprint products are flagged so the scanner prefers the original printing'
   assert.ok(alt.has('3'), 'known reprint product, by name');
   assert.ok(!alt.has('1'), 'the original set');
 });
+
+test('card detail carries condition prices and when they were fetched', async () => {
+  const { db, api } = setup();
+  const d0 = await api('GET', '/api/cards/tcg:42382', {});
+  const variant = d0.variants[0].variant;
+  upsertQuotes(db, [{ cardId: 'tcg:42382', variant, source: 'ppt', currency: 'USD', data: { found: true, cond: { LP: 300, HP: 120 }, fetchedAt: 1_700_000_000_000 }, updatedAt: 1_700_000_000_000 }]);
+  const v = (await api('GET', '/api/cards/tcg:42382', {})).variants.find((x) => x.variant === variant);
+  assert.deepEqual(v.cond, { LP: 300, HP: 120 });
+  assert.equal(v.condAt, 1_700_000_000_000);
+});

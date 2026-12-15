@@ -154,7 +154,12 @@ async function valued(): Promise<Holding[]> {
       const g = Number(h.grade);
       if (h.grader && g >= 10 && v[3]) { value = v[3]; basis = 'psa10'; }
       else if (h.grader && g >= 9 && g < 10 && v[2]) { value = v[2]; basis = 'g9'; }
-      else { value = h.grader ? v[1] : rawPrice(v, h.condition); if (!h.grader && value !== v[1]) basis = (h.condition ?? 'NM').toUpperCase(); }
+      else {
+        value = h.grader ? v[1] : rawPrice(v, h.condition);
+        // basis is the condition only when a real price for it was used (otherwise it's the Near Mint price).
+        const c = (h.condition ?? 'NM').toUpperCase();
+        if (!h.grader && c !== 'NM' && v[5]?.[c] != null) basis = c;
+      }
     }
     const card = r ? cardFromRow(r, idx, h.variant ?? undefined) : null;
     // Your own value wins; a Chinese card has no market price.

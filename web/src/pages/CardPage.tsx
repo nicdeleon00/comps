@@ -46,6 +46,31 @@ function Ladder({ v }: { v: VariantDetail }) {
   );
 }
 
+const CONDITION_ROWS = [['NM', 'Near Mint'], ['LP', 'Lightly Played'], ['MP', 'Moderately Played'], ['HP', 'Heavily Played'], ['DMG', 'Damaged']] as const;
+
+/** Real prices by condition (docs/design/conditions.md): only when a played-condition price exists; never worked out from Near Mint. */
+function ConditionPrices({ v }: { v: VariantDetail }) {
+  const cond = v.cond ?? {};
+  if (!['LP', 'MP', 'HP', 'DMG'].some((k) => Number(cond[k]) > 0)) return null;
+  const rows = CONDITION_ROWS.map(([k, name]) => ({ k, name, value: k === 'NM' ? v.price ?? null : Number(cond[k]) > 0 ? Number(cond[k]) : null }));
+  const max = Math.max(...rows.map((r) => r.value ?? 0));
+  return (
+    <section class="section">
+      <div class="section-head"><h2>Price by condition</h2><span class="faint" style={{ fontSize: 13 }}>TCGplayer{v.condAt ? ` · ${ago(v.condAt)}` : ''}</span></div>
+      <div class="ladder-chart cond-chart">
+        {rows.map((r, i) => (
+          <div class="lrow enter" style={{ '--i': i }} aria-label={`${r.name}, ${r.value != null ? money(r.value) : 'no price'}`}>
+            <span class="lname" title={r.name}><span class="cond-long">{r.name}</span><span class="cond-short">{r.k}</span></span>
+            <span class="lbar">{r.value != null && <i style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%` }} class={r.k === 'NM' ? 'raw' : ''} />}</span>
+            <span class={`lval num${r.value == null ? ' faint' : ''}`}>{r.value != null ? money(r.value) : 'No price'}</span>
+            <span class="lmul num faint">{r.k !== 'NM' && r.value != null && v.price ? pct(r.value / v.price - 1, { digits: 0 }) : ''}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function GradingCalc({ d, v }: { d: CardDetail; v: VariantDetail }) {
   const [buy, setBuy] = useState(String(v.price ?? ''));
   const [fee, setFee] = useState(String(d.costs.fee));
@@ -238,7 +263,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
 
           {v && (
             <div class="price-block">
-              <div class="price-label">{scrub ? longDate(scrub.d) : series === 'raw' ? 'Market value, raw' : series === 'g9' ? 'PSA 9 value' : 'PSA 10 value'}</div>
+              <div class="price-label">{scrub ? longDate(scrub.d) : series === 'raw' ? 'Market value, raw · Near Mint' : series === 'g9' ? 'PSA 9 value' : 'PSA 10 value'}</div>
               <div class="price-big"><Counter value={shown} /></div>
               <div class="price-deltas">
                 {scrub ? <Delta value={rangeChange} pill /> : <>
@@ -262,6 +287,8 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
                 : <div class="chart-empty muted">History builds up from the first refresh. Check back in a few days.</div>}
             </div>
           )}
+
+          {v && <ConditionPrices v={v} key={v.variant} />}
 
           {d && d.signals.length > 0 && (
             <section class="section">

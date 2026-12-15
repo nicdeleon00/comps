@@ -32,6 +32,10 @@ function matches(h: Holding, words: string[]) {
 const numberOrder = (a: Holding, b: Holding) => (a.setName ?? '').localeCompare(b.setName ?? '') || (parseInt((a.number ?? '').replace(/\D+/g, ''), 10) || 0) - (parseInt((b.number ?? '').replace(/\D+/g, ''), 10) || 0) || a.name.localeCompare(b.name);
 const readLayout = (): Layout => { try { return localStorage.getItem('comps.collectionLayout') === 'grid' ? 'grid' : 'list'; } catch { return 'list'; } };
 
+/** A played raw copy valued at the Near Mint price (no real price for its condition yet; docs/design/conditions.md). */
+const onNmFallback = (h: Holding) => !h.grader && h.customValue == null && h.language !== 'zh' && h.value != null
+  && (h.condition ?? 'NM').toUpperCase() !== 'NM' && h.basis === 'raw';
+
 export function CollectionPage() {
   const user = useAccount();
   const [days, setDays] = useState('90');
@@ -47,6 +51,8 @@ export function CollectionPage() {
   const [sheet, setSheet] = useState<null | { cardId: string; holding?: Holding }>(null);
   const [sharing, setSharing] = useState(false);
   const s = data?.summary;
+  // Played copies valued at the Near Mint price because there's no real price for their condition yet.
+  const nmFallbackCount = useMemo(() => (data?.items ?? []).reduce((n, h) => n + (onNmFallback(h) ? h.quantity : 0), 0), [data]);
 
   const items = useMemo(() => {
     let xs = data?.items ?? [];
@@ -119,6 +125,11 @@ export function CollectionPage() {
                   <Delta value={s.change7dPct} /><span class="muted">this week</span>
                 </>}
               </div>
+              {!scrub && nmFallbackCount > 0 && (
+                <div class="muted" style={{ fontSize: 13, marginTop: 8 }}>
+                  {nmFallbackCount === 1 ? '1 played card is' : `${nmFallbackCount.toLocaleString()} played cards are`} valued at Near Mint. There's no price for their condition yet.
+                </div>
+              )}
               {!scrub && (
                 <div class="stat-tiles">
                   <div class="stat-tile"><b class="num">{s.count.toLocaleString()}</b><span>Cards</span></div>
@@ -213,6 +224,7 @@ export function CollectionPage() {
                   <div class="row-right">
                     <div class="row-value">{money(h.total)}</div>
                     <Delta value={h.change7d} />
+                    {onNmFallback(h) && <div class="row-meta faint">NM price</div>}
                   </div>
                   <button class="btn icon sm" onClick={() => setSheet({ cardId: h.cardId, holding: h })} aria-label={`Edit ${h.name}`}><IconPencil size={15} /></button>
                 </div>
