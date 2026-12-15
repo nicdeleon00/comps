@@ -104,6 +104,7 @@ struct HistoryView: View {
                                         VStack(alignment: .leading, spacing: 2) {
                                             HStack(spacing: 5) {
                                                 Text(h.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                                if Jumbo.isJumbo(setName: h.setName) { JumboLabel() }
                                                 if h.quantity > 1 { Text("×\(h.quantity)").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
                                             }
                                             Text(h.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -186,6 +187,7 @@ private struct ThumbStack: View {
                 CardImage(url: URL(string: h.imageURL ?? ""), name: h.name, game: h.gameKind, corner: 3)
                     .frame(width: 34)
                     .chineseBanner(h.isChinese)
+                    .jumboTag(Jumbo.isJumbo(setName: h.setName))
                     .cardShadow(corner: 3)
                     .offset(x: CGFloat(i) * 12)
             }

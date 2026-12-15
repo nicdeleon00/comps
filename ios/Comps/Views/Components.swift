@@ -123,7 +123,10 @@ struct CardRow<Trailing: View>: View {
             CardImage(url: card.imageURL, name: card.name, game: card.gameKind)
                 .frame(width: 42)
             VStack(alignment: .leading, spacing: 2) {
-                Text(card.name).font(.body.weight(.semibold)).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(card.name).font(.body.weight(.semibold)).lineLimit(1)
+                    if Jumbo.isJumbo(setName: card.setName) { JumboLabel() }
+                }
                 Text(card.subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
