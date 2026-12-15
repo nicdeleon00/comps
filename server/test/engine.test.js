@@ -5,7 +5,7 @@ import { classifyListing, parseGrade } from '../src/engine/listings.js';
 import { valuate, holdingValue, gradeKey } from '../src/engine/valuation.js';
 import { scoreSignal } from '../src/engine/signals.js';
 import { parseProductName, mapRow } from '../src/providers/pricecharting.js';
-import { mapProduct, mapPrice, prepareGroups, cleanSetName, seriesFor, variantKey } from '../src/providers/tcgcsv.js';
+import { mapProduct, mapPrice, prepareGroups, cleanSetName, seriesFor, variantKey, isJumboSet } from '../src/providers/tcgcsv.js';
 import { matchSets, quotesFromCard } from '../src/providers/tcgdex.js';
 import { parseCSV, similarity, money } from '../src/lib/util.js';
 import { byPrinting } from '../src/export.js';
@@ -134,6 +134,35 @@ test('TCGCSV groups: set names and eras', () => {
   const gs = prepareGroups(Array.from({ length: 7 }, (_, i) => ({ groupId: i, name: `POP Series ${i}`, publishedOn: '2026-11-01T00:00:00' })));
   assert.equal(gs[0].released, null);
   assert.equal(gs[0].series, 'POP');
+});
+
+test('Jumbo cards: clean names, where they came from, and numberless ones kept', () => {
+  const jumbo = prepareGroups([{ groupId: 1528, name: 'Jumbo Cards', publishedOn: '2011-01-01T00:00:00' }])[0];
+  const one = (name, number) => mapProduct({ productId: 9, name, extendedData: number ? [{ name: 'Number', value: number }] : [] }, jumbo);
+  // The six names from docs/design/jumbo.md.
+  const cases = [
+    ['Charizard EX - XY17 (XY Black Star Promos)', 'XY17', 'Charizard EX', 'XY Black Star Promos'],
+    ['Dragonite EX - 74/111', '74/111', 'Dragonite EX', undefined],
+    ['Alakazam - 1/12 (Box Topper)', '1/12', 'Alakazam', 'Box Topper'],
+    ['Shadow Lugia (Nintendo World Promo)', null, 'Shadow Lugia', 'Nintendo World Promo'],
+    ['Miraidon ex (Unnumbered)', null, 'Miraidon ex', undefined],
+    ['Greninja V-UNION', null, 'Greninja V-UNION', undefined],
+  ];
+  for (const [raw, number, name, origin] of cases) {
+    const c = one(raw, number);
+    assert.ok(c, `${raw} is kept`);
+    assert.deepEqual([c.name, c.ext.origin], [name, origin], raw);
+  }
+  assert.equal(one('Greninja V-UNION', null).number, '', 'numberless Jumbo: empty number');
+  // Odd ones from the real set.
+  assert.equal(one('Palkia & Dialga Legends - 101/102 + 102/102 (Single Oversized Promo)', '101/102').name, 'Palkia & Dialga Legends');
+  assert.equal(one('Mabosstiff ex - Jumbo Card', '086').name, 'Mabosstiff ex');
+  assert.deepEqual([one('Grovyle - 004 (e-League) [Winner]', '004').name, one('Grovyle - 004 (e-League) [Winner]', '004').ext.origin], ['Grovyle', 'e-League Winner']);
+  // Outside Jumbo sets nothing changes: numberless products are still dropped, qualifiers kept.
+  const reg = prepareGroups([{ groupId: 1, name: 'XY Black Star Promos', publishedOn: '2014-01-01T00:00:00' }])[0];
+  assert.equal(mapProduct({ productId: 2, name: 'Shadow Lugia (Nintendo World Promo)', extendedData: [] }, reg), null);
+  assert.equal(mapProduct({ productId: 3, name: 'Pikachu (Cosmos Holo)', extendedData: [{ name: 'Number', value: 'XY1' }] }, reg).name, 'Pikachu (Cosmos Holo)');
+  assert.ok(isJumboSet('Jumbo Cards') && !isJumboSet('Jumbled Promos'));
 });
 
 test('TCGCSV products and prices', () => {
