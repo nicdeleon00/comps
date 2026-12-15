@@ -2,6 +2,29 @@
 
 Written by the Security agent. Newest first. Each finding has: what, where, how bad (low / medium / high), suggested fix, and status.
 
+## 2026-12-15: review of `scripts/apply-schema.mjs` (live database changes)
+
+What's good: every public table is copied into the private `comps_backup` schema first, with access revoked from `anon`/`authenticated`. The website and app can't reach that schema, because only `public` is served. `schema.sql` runs in one transaction, so a failure changes nothing. The only values put into SQL are a hex hash and table names read from `pg_tables`. The token never touches the repo or the log, and a row-count check runs afterwards.
+
+**A1: every agent session can run any SQL on the live database** (high, accepted risk, mitigated by rule)
+- What: the Management API credential is injected by the environment's proxy for **every** request to `api.supabase.com`, from any session in this environment: Web, iOS, UI/UX and Security as well as the Manager. That endpoint runs any SQL as the database owner, bypassing row security. It can read every user's cards, emails (`auth.users`) and trade messages, or drop tables. A session tricked by untrusted text (a PR comment, a web page, a listing title) could use it. Only the Manager needs it, right after a merge.
+- Status: accepted for now to keep the owner hands-off. RULES.md says only the Manager runs `scripts/apply-schema.mjs`, and no agent sends any other query to production. Security flags any session or PR that calls `api.supabase.com` outside that script.
+- Fix when possible: give the credential only to the environment the Manager runs in (a separate environment for the other agents, without `api.supabase.com`). Better still, use a token scoped to this one project if Supabase offers one. This is an environment setting, so only the owner can change it.
+
+**A2: three full backups can fill the free database** (medium, fixed in b420d13: refuses when database + backup would pass 350 MB)
+- What: each run copies every table, including `market_listings` (up to 50,000 rows) and all users' cards. With 3 kept, the database can approach 4× its data size, and the free plan stops at 500 MB.
+- Fix: back up only the user tables (`holdings`, `user_data`, `traders`, `trade_cards`, `trade_offers`, `trade_messages`, `collection_shares`). Check `pg_database_size(current_database())` first and stop with a clear message if a backup would pass ~350 MB. Keeping 2 is enough.
+
+**A3: backups outlive deleted accounts** (low, open)
+- What: when someone deletes their account, their rows are deleted from `public` but stay in the backups until 3 more schema changes have run, which could be months.
+- Fix: also drop backups older than 14 days on every run, whatever the count.
+
+**A4: nothing stops a destructive schema change** (medium, fixed in b420d13: unmarked destructive lines are refused)
+- What: merged `schema.sql` is now applied without a person looking at it. The backup helps, but a `truncate`, `drop table`, `drop column` or `delete` on a user table would still run.
+- Fix: before applying, refuse (exit 1) if `schema.sql` matches `truncate|drop\s+(table|column|schema)|delete\s+from|alter\s+table\s+\S+\s+drop`. Allow only the existing `drop table if exists public.drop_events, …` line (removed features) through an exact allowlist. Security reviews every `schema.sql` PR with this in mind.
+- Approved markers (b420d13): the `market_listings` / `market_report_log` cleanup deletes inside `report_listings`, and the removed-features `drop table if exists` line.
+- Gap left: the check reads one line at a time, so a statement split across lines (`drop` on one, `table` on the next) or `drop policy`/`drop function` isn't caught. Reviews must still read every `schema.sql` diff.
+
 ## 2026-12-15: audit of website sign-in and sharing, iOS deep links, and the extension
 
 **D1: a `comps://connect` link could take over an account** (high, fixed in PR `agent/security/ios-connect-link`)
