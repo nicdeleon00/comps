@@ -41,8 +41,9 @@ enum Screenshots {
         func product(_ sku: String, _ name: String, _ price: Double) -> StockDoc.Product {
             .init(id: "bestbuy:\(sku)", chain: "bestbuy", name: name, price: price, image: nil, url: nil)
         }
-        func entry(_ s: String, _ p: String, isIn: Bool = true, low: Bool = false, since: Double, log: [[Double]]) -> StockDoc.Entry {
-            .init(s: "bestbuy:\(s)", p: "bestbuy:\(p)", isIn: isIn, low: low, qty: nil, since: now - since * hour, log: log.map { [now - $0[0] * hour, $0[1]] })
+        func entry(_ s: String, _ p: String, isIn: Bool = true, low: Bool = false, since: Double, log: [[Double]], doubt: String? = nil) -> StockDoc.Entry {
+            .init(s: "bestbuy:\(s)", p: "bestbuy:\(p)", isIn: isIn, low: low, qty: nil, since: now - since * hour, log: log.map { [now - $0[0] * hour, $0[1]] },
+                  rel: doubt.map { .init(ok: false, score: 0.2, why: $0) })
         }
         return StockDoc(
             updatedAt: now - 11 * 60_000, radius: 50,
@@ -51,7 +52,10 @@ enum Screenshots {
             products: [product("1", "Mega Evolution - Delta Reign Booster Bundle", 26.94), product("2", "30th Celebration Mini Tin", 9.99),
                        product("3", "Mega Evolution - Pitch Black Elite Trainer Box", 54.99), product("4", "30th Celebration Booster Bundle", 29.99)],
             stock: [entry("176", "1", low: true, since: 25, log: [[72, 1], [47, 0], [25, 1]]), entry("176", "2", isIn: false, since: 2, log: [[28, 1], [2, 0]]),
-                    entry("665", "1", since: 11, log: [[11, 1]]), entry("665", "3", since: 1, log: [[1, 1]]), entry("1067", "4", since: 6, log: [[6, 1]])])
+                    entry("665", "1", since: 11, log: [[11, 1]]), entry("665", "3", since: 1, log: [[1, 1]]), entry("1067", "4", since: 6, log: [[6, 1]]),
+                    // Two lines that are probably not there (hidden until "Show them").
+                    entry("202", "3", low: true, since: 216, log: [[216, 1]], doubt: "\"Low stock\" for 9 days"),
+                    entry("1067", "2", since: 3, log: [[60, 1], [40, 0], [20, 1], [10, 0], [3, 1]], doubt: "In and out of stock 5 times in 3 days")])
     }
 
     /// A shared collection for the pictures: Misty's cards, a few graded and doubled, and her trade list.

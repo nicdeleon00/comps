@@ -11,6 +11,8 @@ struct StockView: View {
     @AppStorage("stock.miles") private var miles = 0
     @AppStorage("stock.inStockOnly") private var inStockOnly = true
     @State private var query = ""
+    /// Probably-not-there lines are hidden on every visit; this isn't remembered (docs/design/stock-doubt.md).
+    @State private var showHidden = Screenshots.flag("-showHidden")
     @State private var storePath: [StockDoc.Store] = []
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -62,7 +64,9 @@ struct StockView: View {
         let reach = max(5, Int(doc.radius.rounded()))
         let range = miles > 0 ? min(miles, reach) : reach
         let chosen = chain.flatMap { doc.chains[$0] == nil ? nil : $0 }
-        let filter = StockFilter(chain: chosen, miles: Double(range), inStockOnly: inStockOnly, query: query.trimmingCharacters(in: .whitespaces))
+        let filter = StockFilter(chain: chosen, miles: Double(range), inStockOnly: inStockOnly, query: query.trimmingCharacters(in: .whitespaces),
+                                 showHidden: showHidden)
+        let hidden = Stock.hiddenCount(doc, filter)
         let stores = grouping == "store" ? Stock.byStore(doc, filter) : []
         let products = grouping == "store" ? [] : Stock.byProduct(doc, filter)
         let chains = doc.chains.sorted { $0.value.name < $1.value.name }
@@ -104,6 +108,10 @@ struct StockView: View {
                 }
             }
 
+            if hidden > 0 && !(stores.isEmpty && products.isEmpty && !showHidden) {
+                hiddenRow(hidden)
+            }
+
             if grouping == "store" {
                 ForEach(stores) { group in
                     Section { storeRows(group) }
@@ -115,12 +123,22 @@ struct StockView: View {
             }
 
             if stores.isEmpty && products.isEmpty {
-                ContentUnavailableView {
-                    Label(filter.query.isEmpty ? "Nothing in stock within \(range) miles" : "No “\(filter.query)” in stock nearby", systemImage: "storefront")
-                } description: {
-                    Text(range < reach ? "Try a wider distance." : "This list updates on its own every 15 minutes.")
+                if hidden > 0 && !showHidden {
+                    // Everything nearby is doubted.
+                    ContentUnavailableView {
+                        Label("Nothing we'd trust within \(range) miles.", systemImage: "storefront")
+                    } actions: {
+                        Button("Show them") { withAnimation(.snappy) { showHidden = true } }.buttonStyle(.bordered)
+                    }
+                    .listRowBackground(Color.clear)
+                } else {
+                    ContentUnavailableView {
+                        Label(filter.query.isEmpty ? "Nothing in stock within \(range) miles" : "No “\(filter.query)” in stock nearby", systemImage: "storefront")
+                    } description: {
+                        Text(range < reach ? "Try a wider distance." : "This list updates on its own every 15 minutes.")
+                    }
+                    .listRowBackground(Color.clear)
                 }
-                .listRowBackground(Color.clear)
             }
         }
         .listStyle(.insetGrouped)
@@ -140,12 +158,6 @@ struct StockView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.name).font(.headline)
                 Text(subtitle(group.chainName, s)).font(.subheadline).foregroundStyle(.secondary)
-                if s.suspect != nil {
-                    Text("Counts often wrong here")
-                        .font(.caption.weight(.semibold)).foregroundStyle(.orange)
-                        .padding(.horizontal, 7).padding(.vertical, 2)
-                        .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                }
             }
             Spacer(minLength: 8)
             Label(Stock.miles(s.distance) ?? "", systemImage: "mappin.and.ellipse")
@@ -160,8 +172,10 @@ struct StockView: View {
             Button { open(line.product.url) } label: {
                 HStack(alignment: .top, spacing: 12) {
                     StockPicture(url: line.product.image, name: line.product.name)
+                        .opacity(line.entry.doubted ? 0.6 : 1)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(line.product.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).multilineTextAlignment(.leading)
+                            .opacity(line.entry.doubted ? 0.6 : 1)
                         StockSince(entry: line.entry, exact: group.exact)
                     }
                     Spacer(minLength: 8)
@@ -197,6 +211,7 @@ struct StockView: View {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(place.store.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                            .opacity(place.entry.doubted ? 0.6 : 1)
                         StockSince(entry: place.entry, exact: group.exact)
                     }
                     Spacer(minLength: 8)
@@ -210,6 +225,21 @@ struct StockView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    /// "249 hidden: probably not on the shelf."  [Show them]
+    private func hiddenRow(_ n: Int) -> some View {
+        HStack(spacing: 10) {
+            Text("\(n.formatted()) hidden: probably not on the shelf.")
+                .font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button(showHidden ? "Hide them" : "Show them") { withAnimation(.snappy) { showHidden.toggle() } }
+                .font(.subheadline)
+                .buttonStyle(.bordered)
+                .fixedSize()
+        }
+        .listRowBackground(Color.clear)
     }
 
     private func subtitle(_ chain: String, _ s: StockDoc.Store) -> String {
@@ -236,8 +266,9 @@ private struct StockBadge: View {
     let entry: StockDoc.Entry
 
     var body: some View {
-        let color: Color = !entry.isIn ? .secondary : entry.low == true ? .orange : .up
-        Text(Stock.label(entry))
+        // A doubted line, shown: a grey "Doubtful", no colour (the reason line says why).
+        let color: Color = !entry.isIn || entry.doubted ? .secondary : entry.low == true ? .orange : .up
+        Text(entry.doubted ? "Doubtful" : Stock.label(entry))
             .font(.caption.weight(.semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 8).padding(.vertical, 4)
@@ -254,8 +285,13 @@ private struct StockSince: View {
     var body: some View {
         let earlier = Array((entry.log ?? []).dropLast().suffix(3).reversed()).filter { $0.count >= 2 }
         VStack(alignment: .leading, spacing: 2) {
-            Text("\(entry.isIn ? "In stock since" : "Sold out") \(Stock.when(entry.since))")
-                .font(.caption).foregroundStyle(.secondary)
+            if entry.doubted {
+                // The reason alone, in place of the "since" line.
+                Text(entry.rel?.why ?? "Probably not on the shelf").font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Text("\(entry.isIn ? "In stock since" : "Sold out") \(Stock.when(entry.since))")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             ForEach(earlier, id: \.self) { item in
                 HStack(spacing: 6) {
                     Circle().fill(item[1] == 0 ? Color.secondary.opacity(0.5) : Color.up).frame(width: 6, height: 6)
