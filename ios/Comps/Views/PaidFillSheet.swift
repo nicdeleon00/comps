@@ -59,7 +59,7 @@ private struct PaidRow: View {
                 .frame(width: 36)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(Jumbo.name(holding.name, setName: holding.setName)).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(holding.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Text(holding.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
