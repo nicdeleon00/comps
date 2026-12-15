@@ -78,7 +78,7 @@ export function Palette({ opts, onClose }: { opts: PaletteOpts; onClose: () => v
         </div>
         <div class="palette-results" ref={list} id="palette-list" role="listbox">
           {items.length === 0 && (
-            <div class="palette-hint">{q.trim().length < 2 ? 'Try “Charizard 4/102”, “Sheoldred”, or “Luka Prizm”.' : busy ? '' : 'No cards match. The catalog fills in after the first refresh.'}</div>
+            <div class="palette-hint">{q.trim().length < 2 ? 'Try “Charizard 4/102”, “Sheoldred”, or “Luka Prizm”.' : busy ? '' : /\bjumbo\b/i.test(q) ? <>No cards found.<br />No Jumbo version of that card yet.</> : 'No cards match. The catalog fills in after the first refresh.'}</div>
           )}
           {items.map((c, i) => (
             <button type="button" class="row" data-i={i} role="option" aria-selected={i === sel} onMouseMove={() => setSel(i)} onClick={() => choose(c)}>
