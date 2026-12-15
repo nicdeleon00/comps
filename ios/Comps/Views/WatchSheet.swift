@@ -24,7 +24,7 @@ struct WatchSheet: View {
             Form {
                 Section {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(Jumbo.name(card.name, setName: card.setName)).font(.headline)
+                        Text(card.name).font(.headline)
                         Text(market.map { "Today: \(Fmt.money($0)) market, raw · Near Mint" } ?? "No market price yet")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
