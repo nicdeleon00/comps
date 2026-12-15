@@ -30,6 +30,8 @@ Your job is to keep a steady flow of small, finished improvements reaching users
    - **LOG.md:** add 3–6 plain-English lines at the top about what shipped, what's next and anything blocked.
    - **OWNER-TODO.md:** list only things just the owner can do (run SQL in Supabase, set a GitHub secret or variable, approve a paid plan the rules allow). Each item says exactly what to click or paste, and items come off once done.
 
+6. **Ping the owner.** At the very end of every run, send one push notification to the owner's phone with the PushNotification tool (load it with ToolSearch "select:PushNotification" if needed). Keep it to 1–2 plain sentences: what got merged or shipped, plus "Action needed: …" if OWNER-TODO has a new item. If nothing happened, send nothing.
+
 ## Judgment calls
 
 - Prefer finishing over starting. Prefer one great screen over three half-done ones.
