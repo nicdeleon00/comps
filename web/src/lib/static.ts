@@ -6,6 +6,7 @@ import { gradeEV } from './grading';
 import { markDirty, markDataChanged } from './sync';
 import type { Card, Costs, Deal, Holding, Spread } from './types';
 import { isJumbo } from './format';
+import { matchRow, indexCatalog, type FileRow, type Catalog, type CatalogIndex } from './csvImport';
 
 const BASE = import.meta.env.BASE_URL;
 const files = new Map<string, Promise<any>>();
@@ -63,6 +64,13 @@ function japan() {
     }).catch(() => ({ updatedAt: 0, imageBase: '', sets: {}, cards: [] }));
   }
   return japanMap;
+}
+
+let importMap: Promise<{ en: CatalogIndex; ja: CatalogIndex }> | null = null;
+/** Lookups for matching CSV rows (built once, on the first import). */
+function importIndexes() {
+  if (!importMap) importMap = Promise.all([index(), japan()]).then(([en, ja]) => ({ en: indexCatalog(en.idx as unknown as Catalog), ja: indexCatalog(ja as unknown as Catalog) }));
+  return importMap;
 }
 
 let catalogMap: Promise<{ idx: Index; byId: Map<string, IndexRow>; ja: Index }> | null = null;
@@ -379,6 +387,34 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
   }
   if (path === '/api/refresh') return { started: false, running: 'GitHub Actions (every 6 hours)' };
 
+  // CSV import (docs/design/csv.md): match the file's rows, then add the chosen ones as one History add.
+  if (path === '/api/import/match' && method === 'POST') {
+    const ix = await importIndexes();
+    const { byId, idx } = await catalog();
+    return { items: (body.rows as FileRow[]).map((row) => {
+      const mt = matchRow(row, ix.en, ix.ja);
+      const r = mt.cardId ? byId.get(mt.cardId) : null;
+      return { ...mt, card: r ? cardFromRow(r, idx, mt.variant ?? undefined) : null };
+    }) };
+  }
+  if (path === '/api/import/add' && method === 'POST') {
+    const { byId, idx } = await catalog();
+    const now = Date.now(); // one moment for all, so History shows one add with Remove all
+    const added: LocalHolding[] = [];
+    for (const it of body.items as any[]) {
+      const row = byId.get(it.cardId);
+      if (!row) continue; // only cards in our catalog reach the collection
+      const card = cardFromRow(row, idx, it.variant ?? undefined);
+      added.push({
+        id: crypto.randomUUID(), cardId: it.cardId, game: 'pokemon', name: card.name, setName: card.set ?? null, number: card.number ?? null,
+        image: card.image ?? null, variant: it.variant ?? card.variant ?? null, grader: it.grader ?? null, grade: it.grade ?? null,
+        condition: it.condition ?? 'NM', quantity: Math.min(999, Math.max(1, Number(it.quantity) || 1)), costBasis: it.costBasis ?? null,
+        acquiredAt: it.acquiredAt ?? null, notes: it.notes ?? null, createdAt: now, updatedAt: now, language: it.language ?? null, customValue: it.customValue ?? null,
+      });
+    }
+    saveHoldings([...added, ...allHoldings()], added.map((h) => h.id));
+    return { added: added.reduce((n, h) => n + h.quantity, 0) };
+  }
   if (path === '/api/collection' && method === 'POST') {
     const { byId, idx } = await catalog();
     const row = byId.get(body.cardId);
