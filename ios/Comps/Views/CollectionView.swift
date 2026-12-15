@@ -413,7 +413,7 @@ struct HoldingRow: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                Text(holding.name).font(.body.weight(.semibold)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                Text(Jumbo.name(holding.name, setName: holding.setName)).font(.body.weight(.semibold)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 if Jumbo.isJumbo(setName: holding.setName) { JumboLabel() }
                 if holding.isChinese { ChineseLabel() }
                 if holding.quantity > 1 {
@@ -467,8 +467,8 @@ struct HoldingTile: View {
                 .overlay(alignment: .bottomLeading) {
                     if holding.isGraded { GradeBadge(grader: holding.grader, grade: holding.grade).background(.background, in: RoundedRectangle(cornerRadius: 5)).padding(5) }
                 }
-            Text(holding.name).font(.caption.weight(.semibold)).lineLimit(2)
-                .accessibilityLabel(Jumbo.isJumbo(setName: holding.setName) ? "\(holding.name), Jumbo card" : holding.name)
+            Text(Jumbo.name(holding.name, setName: holding.setName)).font(.caption.weight(.semibold)).lineLimit(2)
+                .accessibilityLabel(Jumbo.isJumbo(setName: holding.setName) ? "\(Jumbo.name(holding.name, setName: holding.setName)), Jumbo card" : holding.name)
             HStack(spacing: 4) {
                 Text(Fmt.money(holding.totalValue)).font(.caption.weight(.bold)).monospacedDigit()
                 Spacer(minLength: 2)

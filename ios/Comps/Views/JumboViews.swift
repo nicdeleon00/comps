@@ -9,6 +9,31 @@ enum Jumbo {
         guard let setName, !setName.isEmpty, let word else { return false }
         return word.firstMatch(in: setName, range: NSRange(setName.startIndex..., in: setName)) != nil
     }
+
+    /// " - XY17", " - 74/111": the number TCGplayer puts in Jumbo names.
+    private static let number = try? NSRegularExpression(pattern: #"\s+-\s+[A-Za-z]*\d+[A-Za-z]*(?:/[A-Za-z]*\d+[A-Za-z]*)?(?=\s|$|\()"#)
+    /// A trailing "(XY Black Star Promos)".
+    private static let bracket = try? NSRegularExpression(pattern: #"\s*\(([^()]*)\)\s*$"#)
+
+    /// A Jumbo card's name as people say it, and where it came from (docs/design/jumbo.md,
+    /// "Display name"): "Charizard EX - XY17 (XY Black Star Promos)" → "Charizard EX", from
+    /// "XY Black Star Promos". "(Unnumbered)" is dropped. Other cards are left as they are.
+    /// Only for showing: the stored name never changes.
+    static func display(_ name: String, setName: String?) -> (name: String, origin: String?) {
+        guard isJumbo(setName: setName), let number, let bracket else { return (name, nil) }
+        var s = number.stringByReplacingMatches(in: name, range: NSRange(name.startIndex..., in: name), withTemplate: "")
+        var origin: String?
+        if let m = bracket.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
+           let whole = Range(m.range, in: s), let inner = Range(m.range(at: 1), in: s) {
+            let text = s[inner].trimmingCharacters(in: .whitespaces)
+            s.removeSubrange(whole)
+            if text.lowercased() != "unnumbered", !text.isEmpty { origin = text }
+        }
+        let clean = s.trimmingCharacters(in: .whitespaces)
+        return (clean.isEmpty ? name : clean, origin)
+    }
+
+    static func name(_ name: String, setName: String?) -> String { display(name, setName: setName).name }
 }
 
 /// The small JUMBO label next to a card's name. Grey, not red: red is for the Chinese warning.
