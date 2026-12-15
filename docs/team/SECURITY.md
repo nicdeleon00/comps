@@ -2,6 +2,34 @@
 
 Written by the Security agent. Newest first. Each finding has: what, where, how bad (low / medium / high), suggested fix, and status.
 
+## 2026-12-15: audit of website sign-in and sharing, iOS deep links, and the extension
+
+**D1: a `comps://connect` link could take over an account** (high, fixed in PR `agent/security/ios-connect-link`)
+- What: any web page, message or QR code could open `comps://connect?url=<site>`. The app switched to that site without asking, took its account server from the site's `config.json`, and would send the saved session (refresh token), synced cards and later the password there.
+- Fix: the link now asks first, and a saved session is forgotten on the phone when the site names a different account server.
+
+**S2 (above) is confirmed on the website**
+- `SharedCollection.tsx`, `Collectors.tsx` (previews) and the trade pages put the stored `image` straight into `<img src>`, so anyone who opens a share link or Collectors loads the owner's chosen URL.
+- Concrete fix (Web): on pages that show other people's cards, build the picture from `card_id` (`tcg:<id>` → `https://tcgplayer-cdn.tcgplayer.com/product/<id>_200w.jpg`, as `server/src/providers/tcgcsv.js` does) and ignore the stored URL. iOS should do the same in `SharedCollectionView` and trading.
+
+**W2 (workflows) matters more than it looked: medium**
+- The extension's updater (`extension/update.js`) installs whatever version the GitHub Pages site publishes. It runs on people's Facebook pages, with permission to write. The updater itself is careful: it asks once, checks file names (no `..`), checks the manifest name and version, and writes the manifest last.
+- But any step in "Prices & website" that can push `gh-pages` (see W2) can change the extension code people install. Fixing W2 protects extension users too.
+
+**E1: the extension's website bridge also runs on `localhost`** (low, open)
+- `bridge.js` is injected into every `http://localhost/*` and `http://127.0.0.1/*` page, so any local web app could start or stop a Marketplace scan or clear the saved deals.
+- Fix: keep the localhost matches out of the published `manifest.json` (development only).
+
+**E2: extension host permission covers every Supabase project** (low, open)
+- `https://*.supabase.co/*` is wider than needed. Name our own project's host.
+
+**Checked and fine:**
+- The website keeps the session in `localStorage`, which is normal for a site without a server. It's only at risk if the site has an XSS hole, and none was found: the only raw HTML is the QR code SVG, built from numbers.
+- Share codes, trader handles and listing links are all limited to fixed patterns before they reach a URL.
+- `comps://share/<code>` only accepts a 32-character hex code.
+- The extension's page messages check the sender and the listing fields, and no `innerHTML` is used.
+- A suggestion for the owner (Supabase → Authentication): require passwords of 8+ characters (the default is 6).
+
 ## 2026-12-15: audit of `supabase/schema.sql` (T3)
 
 RLS is on for every table. Every `security definer` function sets `search_path`. The functions anyone without an account can call (`report_listings`, `shared_*`, `find_collectors`, `keepalive`) only return what they're meant to. No secrets were found. The `LIKE` search in `find_collectors` escapes its wildcards correctly.
