@@ -40,22 +40,27 @@ function appearances(pts) {
   return out;
 }
 
-export function stuck(pts, now, exact) {
+/** When the count last changed: the later of the history's last point and when the entry got to how it is (stock.json's since). */
+const changedAt = (pts, since) => Math.max(pts.at(-1)?.[0] ?? 0, since ?? 0);
+
+export function stuck(pts, now, exact, since) {
   if (!exact || pts.length === 0) return null;
   const last = pts.at(-1);
-  if (!(last[1] > 0) || now - last[0] < RULES.stuckDays * DAY) return null;
+  const at = changedAt(pts, since);
+  if (!(last[1] > 0) || now - at < RULES.stuckDays * DAY) return null;
   // Within the current stretch in stock, the count never went down.
   let i = pts.length - 1;
   while (i > 0 && pts[i - 1][1] > 0) i--;
   for (let j = i + 1; j < pts.length; j++) if (pts[j][1] < pts[j - 1][1]) return null;
-  return `Same count (${last[1]}) for ${plural(days(now - last[0]), 'day')}, never sold down`;
+  return `Same count (${last[1]}) for ${plural(days(now - at), 'day')}, never sold down`;
 }
 
-export function one(pts, now, exact) {
+export function one(pts, now, exact, since) {
   if (!exact || pts.length === 0) return null;
   const last = pts.at(-1);
-  if (last[1] !== 1 || now - last[0] < RULES.oneDays * DAY) return null;
-  return `Shows 1 on hand for ${plural(days(now - last[0]), 'day')}`;
+  const at = changedAt(pts, since);
+  if (last[1] !== 1 || now - at < RULES.oneDays * DAY) return null;
+  return `Shows 1 on hand for ${plural(days(now - at), 'day')}`;
 }
 
 export function flapping(pts, now) {
@@ -102,7 +107,7 @@ export function scoreReliability(doc, history, now = doc.updatedAt) {
     const chain = e.s.split(':')[0];
     const exact = Boolean(doc.chains?.[chain]?.exact);
     const pts = seriesOf(history, `${e.s}|${e.p}`);
-    const reasons = [stuck(pts, now, exact), one(pts, now, exact), flapping(pts, now), vanishing.get(e.s) ?? null, lowForever(e, now, chain)].filter(Boolean);
+    const reasons = [stuck(pts, now, exact, e.since), one(pts, now, exact, e.since), flapping(pts, now), vanishing.get(e.s) ?? null, lowForever(e, now, chain)].filter(Boolean);
     // Each pattern takes a share off; two or more together leave little.
     const score = Math.round(Math.max(0, 1 - 0.45 * reasons.length) * 100) / 100;
     e.rel = { ok: reasons.length === 0, score, why: reasons[0] ?? null };

@@ -14,7 +14,7 @@ function docWith(entries) {
     updatedAt: now,
     chains: { dg: { ok: true, exact: true, checkedAt: now }, bestbuy: { ok: true, exact: false, checkedAt: now } },
     stores: [], products: [],
-    stock: entries.map(([s, p, extra = {}]) => ({ s, p, in: true, low: false, qty: 1, since: t(1), ...extra })),
+    stock: entries.map(([s, p, extra = {}]) => ({ s, p, in: true, low: false, qty: 1, since: t(30), ...extra })),
   };
 }
 
@@ -33,6 +33,10 @@ test('stuck: the same count for days that never sold down', () => {
   scoreReliability(doc, history);
   assert.equal(doc.stock[0].rel.ok, false);
   assert.equal(doc.stock[0].rel.why, 'Same count (3) for 8 days, never sold down');
+  // If stock.json says it came back in stock lately, the count can't have sat still before that.
+  const back = docWith([['dg:2', 'tin', { since: t(2) }]]);
+  scoreReliability(back, history);
+  assert.equal(back.stock[0].rel.ok, true);
   // Four quiet days is normal for a slow store.
   const calm = docWith([['dg:2', 'tin']]);
   scoreReliability(calm, { series: { 'dg:2|tin': [[t(10), 2], [t(4), 3]] } });
