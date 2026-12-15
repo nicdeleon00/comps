@@ -40,7 +40,7 @@ Its look, names and wording are our own. Never copy Collectr's (or anyone's) bra
 
 1. **Board.** `docs/team/BOARD.md` lists tasks. Each has an id, an owner role, a status (`todo`, `doing`, `review`, `done`, `parked`) and a one-line goal.
    - Only the Manager adds tasks or changes owners.
-   - You may move your own tasks to `doing`/`review` in your PR.
+   - Don't edit `BOARD.md` in your PR: the Manager updates statuses. Put the task id in your PR title.
 2. **Branch.** `agent/<role>/<short-topic>`, made from the latest `main`.
 3. **Small PRs.** One task per PR, ideally under ~400 changed lines. Open it with:
    ```bash

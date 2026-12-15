@@ -1,21 +1,23 @@
 # Board
 
-The Manager adds tasks and assigns owners. Owners move their own tasks to `doing` / `review`.
+The Manager adds tasks, assigns owners and updates every status. Workers don't edit this file in their PRs (it caused merge conflicts); say the task id in the PR title instead.
 Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 
 | id | owner | status | goal | done when |
 |---|---|---|---|---|
-| T1 | web | review | Check the condition-price shape PokemonPriceTracker returns and make `conditionsFrom` read it | A "Prices & website" run shows LP/MP/HP prices stored for some cards, or the PR explains with log evidence that the API doesn't return them. Note: today's run spent all 96 free credits before the sample line, so make sure the sample is logged even when the daily budget is used up (e.g. keep 1 credit for it) |
-| T2 | uiux | todo | Spec for Jumbo cards: how they show up in search, the scanner, collection and prices on web and iOS | `docs/design/jumbo.md` merged |
+| T1 | web | done | Check the condition-price shape PokemonPriceTracker returns and make `conditionsFrom` read it | A "Prices & website" run shows LP/MP/HP prices stored for some cards, or the PR explains with log evidence that the API doesn't return them. Note: today's run spent all 96 free credits before the sample line, so make sure the sample is logged even when the daily budget is used up (e.g. keep 1 credit for it) |
+| T2 | uiux | review | Spec for Jumbo cards: how they show up in search, the scanner, collection and prices on web and iOS | `docs/design/jumbo.md` merged |
 | T3 | security | done | First full audit of `supabase/schema.sql` (RLS, definer functions, what anon can call) | Findings in `docs/team/SECURITY.md`; small fixes in a PR |
-| T4 | ios | review | Scroll and memory check on Collection, History and Master Sets with 1,000+ cards; fix the worst problem | PR with a measured or clearly reasoned improvement, build green |
-| T5 | web | todo | Fix any failing or warning-heavy step in the latest "Prices & website" and "Nearby stock" runs | Next runs are green, or the PR explains what's left |
-| T6 | uiux | review | Spec for showing condition prices (NM/LP/MP/HP/DMG) on card pages, web and iOS: only real prices, clear "Near Mint" label when that's all we have | `docs/design/conditions.md` merged |
-| T7 | security | todo | Review the GitHub workflows for secret handling: secrets never echoed, minimal `permissions:`, no untrusted input in `run:` lines | Findings in `docs/team/SECURITY.md`; small fixes in a PR |
-| T8 | security | todo | Fix S1 from SECURITY.md: cap text lengths in `upsert_holdings` (e.g. notes 2,000, other text 300) and reject `user_data` values over ~256 KB, without table constraints. Touches `holdings`: no column changes, test that existing rows still sync | Schema change + tests merged, `store-test.yml`/schema tests green, OWNER-TODO entry |
+| T4 | ios | done | Scroll and memory check on Collection, History and Master Sets with 1,000+ cards; fix the worst problem | PR with a measured or clearly reasoned improvement, build green |
+| T5 | web | review | Fix any failing or warning-heavy step in the latest "Prices & website" and "Nearby stock" runs | Next runs are green, or the PR explains what's left |
+| T6 | uiux | done | Spec for showing condition prices (NM/LP/MP/HP/DMG) on card pages, web and iOS: only real prices, clear "Near Mint" label when that's all we have | `docs/design/conditions.md` merged |
+| T7 | security | review | Review the GitHub workflows for secret handling: secrets never echoed, minimal `permissions:`, no untrusted input in `run:` lines | Findings in `docs/team/SECURITY.md`; small fixes in a PR |
+| T8 | security | review | Fix S1 from SECURITY.md: cap text lengths in `upsert_holdings` (e.g. notes 2,000, other text 300) and reject `user_data` values over ~256 KB, without table constraints. Touches `holdings`: no column changes, test that existing rows still sync | Schema change + tests merged, `store-test.yml`/schema tests green, OWNER-TODO entry |
 | T9 | web | todo | Build Jumbo cards on the website from `docs/design/jumbo.md` (start once T2 is merged) | Website matches the spec, build green, screenshots in the PR |
 | T10 | ios | todo | Build Jumbo cards in the iPhone app from `docs/design/jumbo.md` (start once T2 is merged) | App matches the spec, "iOS app" check green, screenshots in the PR |
-| T11 | web | review | Chinese card prices: find a free, real price source (or one PPT already gives us) and store it; no estimates | Some Chinese cards show a real price, or the PR shows with evidence there's no free source |
-| T12 | uiux | todo | Spec for CSV import/export: our own file format, plus importing Collectr and TCGplayer exports, on web and iOS | `docs/design/csv.md` merged |
-| T13 | ios | todo | Accessibility pass on the card detail and Collection screens: Dynamic Type at the largest sizes, VoiceOver labels on buttons and prices | PR with before/after screenshots at the largest text size, build green |
-| T14 | security | review | Fix S5 from SECURITY.md: owners may update only `title`, `show_values`, `show_trade`, `hidden`, `listed` on their share links (column grants) | Schema change + test merged, OWNER-TODO entry |
+| T11 | web | done | Chinese card prices: find a free, real price source (or one PPT already gives us) and store it; no estimates | Some Chinese cards show a real price, or the PR shows with evidence there's no free source |
+| T12 | uiux | doing | Spec for CSV import/export: our own file format, plus importing Collectr and TCGplayer exports, on web and iOS | `docs/design/csv.md` merged |
+| T13 | ios | review | Accessibility pass on the card detail and Collection screens: Dynamic Type at the largest sizes, VoiceOver labels on buttons and prices | PR with before/after screenshots at the largest text size, build green |
+| T14 | security | done | Fix S5 from SECURITY.md: owners may update only `title`, `show_values`, `show_trade`, `hidden`, `listed` on their share links (column grants) | Schema change + test merged, OWNER-TODO entry |
+| T15 | web | todo | Show condition prices on the website's card pages from `docs/design/conditions.md` | Website matches the spec, real prices only, build green, screenshots in the PR |
+| T16 | ios | todo | Show condition prices in the iPhone app's card page from `docs/design/conditions.md` | App matches the spec, real prices only, "iOS app" check green, screenshots in the PR |
