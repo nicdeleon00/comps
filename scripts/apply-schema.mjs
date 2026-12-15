@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const REF = process.env.SUPABASE_PROJECT_REF || 'cvgxslqcwsjltpvypsli';
 const KEEP = 3;
+const MAX_DAYS = 14;
 const args = new Set(process.argv.slice(2));
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sql = readFileSync(root + 'supabase/schema.sql', 'utf8');
@@ -50,6 +51,20 @@ async function query(q) {
   return text ? JSON.parse(text) : [];
 }
 
+/**
+ * Keeps at most KEEP backups, and none older than MAX_DAYS: backups hold users' cards, so a deleted
+ * account's rows mustn't linger in them for months (SECURITY.md A3). Stamps are UTC YYYYMMDDHHMM.
+ */
+async function pruneBackups() {
+  const cutoff = new Date(Date.now() - MAX_DAYS * 86_400_000).toISOString().replace(/[-:T]/g, '').slice(0, 12);
+  const names = (await query(`select tablename from pg_tables where schemaname = 'comps_backup' and tablename ~ '__[0-9]{12}$'`)).map(r => r.tablename);
+  const stamps = [...new Set(names.map(n => n.split('__').pop()))].sort().reverse();
+  const old = stamps.filter((st, i) => i >= KEEP || st < cutoff);
+  if (!old.length) return;
+  await query(names.filter(n => old.includes(n.split('__').pop())).map(n => `drop table comps_backup."${n}";`).join('\n'));
+  console.log(`Removed ${old.length} older backup(s).`);
+}
+
 await query(`
   create schema if not exists comps_backup;
   revoke all on schema comps_backup from public, anon, authenticated;
@@ -64,6 +79,7 @@ if (args.has('--check')) {
   process.exit(0);
 }
 if (done && !args.has('--force')) {
+  await pruneBackups();
   console.log(`Nothing to do: schema ${hash} was applied ${done.applied_at}.`);
   process.exit(0);
 }
@@ -100,14 +116,5 @@ if (lost.length) {
   console.error('WARNING: fewer rows after applying than in the backup: ' + lost.map(l => l.t).join(', '));
   process.exit(2);
 }
-const stamps = [...new Set((await query(`select tablename from pg_tables where schemaname = 'comps_backup' and tablename like '%\\_\\_%'`))
-  .map(r => r.tablename.split('__').pop()))].sort().reverse();
-const old = stamps.slice(KEEP);
-if (old.length) {
-  const drop = (await query(`select tablename from pg_tables where schemaname = 'comps_backup'`))
-    .filter(r => old.includes(r.tablename.split('__').pop()))
-    .map(r => `drop table comps_backup."${r.tablename}";`).join('\n');
-  await query(drop);
-  console.log(`Removed ${old.length} older backup(s).`);
-}
+await pruneBackups();
 console.log('Row counts are the same or higher in every table. Done.');
