@@ -25,3 +25,7 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 | T18 | ios | todo | CSV import and export in the iPhone app, from `docs/design/csv.md`. Import only adds cards; it never changes or removes existing ones | Same file works on web and iOS; "iOS app" check green; screenshots |
 | T19 | uiux | todo | Spec for a wishlist with price alerts (free ntfy push, like stock alerts) on web and iOS | `docs/design/wishlist.md` merged |
 | T20 | security | todo | Audit dependencies (`npm audit --omit=dev` in root and `web/`) and the extension's permissions; fix small things | Findings in SECURITY.md; small fixes in a PR |
+| T21 | uiux | todo | Spec for several binders/portfolios per user (create, rename, move cards, each with value and chart), web and iOS. Additive data only: existing cards land in a default binder | `docs/design/binders.md` merged |
+| T22 | uiux | todo | Spec for sealed products (boxes, ETBs, tins): search, add, real prices, collection value | `docs/design/sealed.md` merged |
+| T23 | uiux | todo | Spec for profit/loss: per card, per binder and overall, using what you paid; honest when cost is missing | `docs/design/profit.md` merged |
+| T24 | uiux | todo | Design system: one type scale, spacing scale and colour set for web and iOS, plus a list of the screens that break it most (quality bar in RULES.md) | `docs/design/system.md` merged |
