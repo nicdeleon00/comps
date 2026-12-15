@@ -16,6 +16,7 @@ Everything you own sits in one pile. Collectors think in groups: "PC" (personal 
   - `Holding` (SwiftData) gets `var binderID: UUID? = nil`.
   - The list of binders (`id`, `name`, `createdAt`, `order`) lives in `user_data.settings.binders`. It's small: names only, under 1 KB for 50 binders.
   - The migration is tested in `store-test.yml` / `ios/test`, as the rules ask.
+- **Older apps must not erase binders.** `upsert_holdings` changes `binder_id` only when the device sends the key (`case when x.e ? 'binder_id' then nullif(x.e->>'binder_id', '')::uuid else h.binder_id end`), the same rule as `language` and `custom_value`. Otherwise a save from an app version without binders would set it back to null and quietly empty the binders.
 - **Deleting a binder never deletes cards.** Its cards move to Main. The confirm says so.
 - **At most 50 binders.** Names are 1–40 characters.
 
@@ -59,6 +60,7 @@ At the top of Collection, above the value: a scrolling chip row (`.chips.scroll-
 
 ## Sharing and trade
 
+- **The binder limit is applied in the database, not the browser.** `shared_cards`, `shared_profile` (counts) and `find_collectors` (counts and previews) filter by the link's binder server-side, so cards outside it are never sent. Binder names are user text: render them escaped, and cap them at 40 characters on the server too.
 - Share links can be limited to one binder, with an `Only this binder` picker in the share sheet, default `Everything`. This is additive: a new optional field on the share-link row, specified in the share PR.
 - Trade's "my cards" picker gets the same chips, so you can trade from the trade binder.
 
@@ -78,4 +80,5 @@ At the top of Collection, above the value: a scrolling chip row (`.chips.scroll-
 - [ ] Web and iOS: the chip switcher, per-binder value, chart and tiles, create / rename / delete (delete moves cards to Main), and single and multi-move with the exact wording above.
 - [ ] The scanner can add straight to a chosen binder.
 - [ ] The sum of all binders equals the collection total. There's a test for it.
+- [ ] A test shows a save from a device that doesn't send `binder_id` leaves the binder unchanged, and a binder-limited share link returns only that binder's cards from `shared_cards`.
 - [ ] Screenshots at 390 px and desktop, light and dark, on a side branch.
