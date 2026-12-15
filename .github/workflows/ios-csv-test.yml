@@ -1,13 +1,14 @@
 name: iOS CSV test
 
 # On a Mac: checks the app's CSV reading and writing (ios/Comps/Services/CSV.swift) on its own:
-# formula-safe cells, quoting, round trips and the Comps CSV columns.
+# formula-safe cells, quoting, round trips, the Comps CSV columns, and reading other apps' files
+# (ios/Comps/Services/CSVImport.swift).
 on:
   pull_request:
-    paths: ["ios/Comps/Services/CSV.swift", "ios/test/csv/**", ".github/workflows/ios-csv-test.yml"]
+    paths: ["ios/Comps/Services/CSV.swift", "ios/Comps/Services/CSVImport.swift", "ios/test/csv/**", ".github/workflows/ios-csv-test.yml"]
   push:
     branches: [main]
-    paths: ["ios/Comps/Services/CSV.swift", "ios/test/csv/**", ".github/workflows/ios-csv-test.yml"]
+    paths: ["ios/Comps/Services/CSV.swift", "ios/Comps/Services/CSVImport.swift", "ios/test/csv/**", ".github/workflows/ios-csv-test.yml"]
   workflow_dispatch:
 
 permissions:
@@ -23,5 +24,5 @@ jobs:
         run: |
           mkdir -p build
           xcrun swiftc -sdk "$(xcrun --show-sdk-path --sdk macosx)" \
-            ios/Comps/Services/CSV.swift ios/test/csv/main.swift -o build/csv-test
+            ios/Comps/Services/CSV.swift ios/Comps/Services/CSVImport.swift ios/test/csv/main.swift -o build/csv-test
           ./build/csv-test
