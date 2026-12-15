@@ -351,6 +351,11 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .row-title { font-weight: 600; font-size: 15px; letter-spacing: -0.012em; display: flex; align-items: center; gap: 7px; min-width: 0; }
 .row-title .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-sub { color: var(--label-2); font-size: 13px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-sub.split { display: flex; min-width: 0; }
+.row-sub.split > span { white-space: pre; }
+.row-sub .sub-set { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.row-sub .sub-num { flex: none; font-variant-numeric: tabular-nums; }
+.row-sub .sub-extra { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1000 auto; }
 .row-right { text-align: right; white-space: nowrap; }
 .row-value { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 15px; }
 .row-meta { font-size: 12.5px; color: var(--label-2); font-variant-numeric: tabular-nums; margin-top: 1px; }
