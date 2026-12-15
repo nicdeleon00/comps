@@ -43,6 +43,8 @@ struct SettingsView: View {
 
                 AccountSection()
 
+                PriceAlertsSection()
+
                 Section {
                     Picker("Default condition", selection: $scanCondition) {
                         ForEach(CardCondition.allCases) { Text($0.rawValue).tag($0.rawValue) }
