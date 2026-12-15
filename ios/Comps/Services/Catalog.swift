@@ -311,10 +311,21 @@ actor Catalog {
         var words = Similarity.normalize(text).split(separator: " ").map(String.init)
         let onlyJapanese = words.contains { $0 == "jp" || $0 == "japanese" || $0 == "jpn" }
         words.removeAll { $0 == "jp" || $0 == "japanese" || $0 == "jpn" }
-        guard !words.isEmpty || number != nil || onlyJapanese else { return [] }
+        // "jumbo" is a filter, not a name word (docs/design/jumbo.md): "charizard jumbo" shows only
+        // Jumbo cards named Charizard; "jumbo" alone lists the Jumbo cards, newest first.
+        let onlyJumbo = words.contains("jumbo")
+        words.removeAll { $0 == "jumbo" }
+        guard !words.isEmpty || number != nil || onlyJapanese || onlyJumbo else { return [] }
         var candidates: [Int] = number.map { byNumber[$0] ?? [] } ?? Array(cards.indices)
         if let setId { candidates = candidates.filter { cards[$0].setId == setId } }
         if onlyJapanese { candidates = candidates.filter { cards[$0].japanese } }
+        if onlyJumbo {
+            candidates = candidates.filter { Jumbo.isJumbo(setName: sets[cards[$0].setId]?.name) }
+            if words.isEmpty && number == nil {
+                return candidates.sorted { (sets[cards[$0].setId]?.released ?? "", cards[$0].productId) > (sets[cards[$1].setId]?.released ?? "", cards[$1].productId) }
+                    .prefix(limit).map { $0 }
+            }
+        }
         var scored: [(Int, Double)] = []
         for i in candidates {
             let c = cards[i]
