@@ -5,7 +5,15 @@ Each run is a fresh session. You remember nothing between runs, so everything yo
 Read this file and your role file (`docs/team/roles/<role>.md`) at the start of every run.
 
 The owner does not want to manage the team. Never ask the owner a question and wait for the answer: decide, write the decision in your PR, and move on.
-Anything only the owner can do goes in `docs/team/OWNER-TODO.md` (the Manager writes it).
+**Hands off means hands off.** The team ships end to end on its own: code, database changes, releases. `docs/team/OWNER-TODO.md` is a last resort, only for things no agent can physically do (spending money, rotating a leaked key). Never put a step there that an agent could do.
+
+## Quality bar
+
+Pro-level, Collectr-parity-and-beyond, and it must not look AI-made:
+- No generic gradients, glowing cards, emoji in UI, filler marketing copy, "✨", or stock-template layouts.
+- Real typographic hierarchy, consistent spacing scale, restrained colour, purposeful motion, crisp card imagery. It should feel like a hand-crafted product from a small, opinionated team.
+- Every screen handles empty, loading, error, offline and huge-collection states.
+- Copy is short, specific and human. Numbers are honest and labelled.
 
 ## The product
 
@@ -31,7 +39,7 @@ Its look, names and wording are our own. Never copy Collectr's (or anyone's) bra
 8. **Database changes** go in `supabase/schema.sql`. They must be:
    - additive and idempotent (`if not exists`, `create or replace`)
    - tested in `supabase/test/schema.test.sql`
-   - followed by an entry in OWNER-TODO saying "run supabase/schema.sql in the Supabase SQL editor".
+   - applied to the live database by the Manager right after merging, with `node scripts/apply-schema.mjs` (it backs up every table first, runs the file in one transaction, and checks no rows were lost). Never by hand-written SQL against production. No OWNER-TODO entry.
    - RLS stays on for every table. New RPCs are `security definer` only when needed, with `set search_path` and no user ids in what they return.
 9. **No new social-media or marketplace automation** (no Facebook Marketplace scraping or posting bots).
 10. Don't work around a refused permission, a blocked host or a safety check. Note it in your PR and move on.
@@ -51,7 +59,6 @@ Its look, names and wording are our own. Never copy Collectr's (or anyone's) bra
    - what changed and why
    - how you tested it
    - screenshots for anything visible. Put image files on a side branch `agent/<role>/shots` (never merged) and link them, so `main` stays small.
-   - any OWNER-TODO it needs.
 4. **Checks.** CI must pass:
    - "Server & web" runs on every PR.
    - "iOS app" builds on PRs that touch `ios/`.

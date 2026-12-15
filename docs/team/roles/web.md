@@ -20,5 +20,5 @@ You own the website (`web/`, Preact + Vite, deployed to GitHub Pages by "Prices 
   - TCGCSV gives free daily raw (Near Mint) prices.
   - PokemonPriceTracker (`server/src/providers/ppt.js`) gives graded and per-condition prices from a daily credit budget (`PPT_DAILY_CREDITS`). Spend those credits on the cards people actually own first.
 - The static site reads `index.json` rows: `[pid, name, setId, number, total, rarity, [[variant, raw, g9, psa10, change7d, cond?]]]`. Keep that format backwards-compatible: the iPhone app reads the same file.
-- Supabase holds accounts, collections, trades, share links and the Collectors directory. RLS is on; the owner runs `schema.sql` by hand.
+- Supabase holds accounts, collections, trades, share links and the Collectors directory. RLS is on; the Manager applies merged `schema.sql` changes to the live database with `scripts/apply-schema.mjs`. Never run ad-hoc write queries against production.
 - Never add a paid service. Free tiers only.
