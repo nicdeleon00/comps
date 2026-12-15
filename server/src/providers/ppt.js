@@ -1,7 +1,7 @@
 // Graded prices (PSA, CGC, BGS, SGC) from PokemonPriceTracker's free plan.
 //
-// The free plan gives 100 credits a day and a lookup with graded sales costs 2,
-// so each day we learn about 50 cards — and remember them. Every answer (even
+// The free plan gives 100 credits a day and a lookup with graded sales and condition prices costs 3,
+// so each day we learn about 32 cards — and remember them. Every answer (even
 // "no graded sales") is stored in the database that the scheduled refresh keeps,
 // and a card is only asked about again after weeks. The most valuable cards that
 // have never been looked up go first, so coverage grows every day without
@@ -11,7 +11,9 @@ import { upsertQuotes } from '../store.js';
 import { safeJSON, log } from '../lib/util.js';
 
 const BASE = process.env.PPT_BASE ?? 'https://www.pokemonpricetracker.com/api/v2';
-const COST = 2; // 1 credit for the card + 1 for graded sales
+// 1 credit for the card + 1 for graded sales (includeEbay) + 1 for price history (includeHistory),
+// which is the only place the API puts per-condition prices (priceHistory.variants / .conditions).
+const COST = 3;
 const DAY_MS = 86_400_000;
 const PRINTING_RANK = { normal: 0, holofoil: 1, unlimitedHolofoil: 2, reverseHolofoil: 3, '1stEditionNormal': 4, '1stEditionHolofoil': 5 };
 
@@ -43,7 +45,7 @@ function condKey(k, printing) {
   }
   return null;
 }
-const priceOf = (v) => (typeof v === 'object' && v ? num(v.market ?? v.marketPrice ?? v.price ?? v.avg ?? v.average ?? v.mid) : num(v));
+const priceOf = (v) => (typeof v === 'object' && v ? num(v.market ?? v.marketPrice ?? v.latestPrice ?? v.price ?? v.avg ?? v.average ?? v.mid) : num(v));
 
 /** A { Condition name: price } table (or a list of { condition, price } rows): real prices for each condition, never worked out from Near Mint. */
 function condTable(o, printing) {
@@ -73,6 +75,21 @@ export function conditionsFrom(card, variant) {
   const prices = card?.prices;
   if (!prices || typeof prices !== 'object') return null;
   const want = printKey(variant ?? '');
+  // Documented layout (includeHistory=true): priceHistory.variants[printing][condition].latestPrice.
+  const hist = card?.priceHistory;
+  if (hist && typeof hist === 'object') {
+    const byPrint = hist.variants && typeof hist.variants === 'object' ? Object.entries(hist.variants) : [];
+    const mine = byPrint.find(([k]) => printKey(k) === want) ?? (byPrint.length === 1 ? byPrint[0] : null);
+    const fromHist = mine ? condTable(mine[1]) : null;
+    if (fromHist) return fromHist;
+    // All-printings table: only safe when it can't be another printing's prices.
+    const printings = card.printingsAvailable ?? Object.keys(prices.variants ?? {});
+    const onlyMine = !Array.isArray(printings) || printings.length <= 1 || printKey(prices.primaryPrinting) === want;
+    if (!byPrint.length && onlyMine) {
+      const all = condTable(hist.conditions);
+      if (all) return all;
+    }
+  }
   const direct = condTable(prices.conditions, want) ?? condTable(prices, want) ?? condTable(card.conditions, want);
   const byPrinting = prices.variants ?? prices.printings ?? null;
   if (byPrinting && typeof byPrinting === 'object' && !Array.isArray(byPrinting)) {
@@ -176,7 +193,7 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
     const pid = c.card_id.slice(4);
     let res;
     try {
-      res = await fetchImpl(`${BASE}/cards?tcgPlayerId=${pid}&includeEbay=true&days=30`, {
+      res = await fetchImpl(`${BASE}/cards?tcgPlayerId=${pid}&includeEbay=true&includeHistory=true&days=30`, {
         headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
         signal: AbortSignal.timeout(20000),
       });
