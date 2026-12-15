@@ -5,6 +5,7 @@
 // 10 just to break even?"  The break-even gem rate is the most robust number
 // here because it doesn't depend on our gem-rate assumptions at all.
 
+import { isJumboSet } from '../providers/tcgcsv.js';
 import { clamp, yearOf } from '../lib/util.js';
 
 /**
@@ -95,7 +96,7 @@ const r2 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100)
 export function computeSpreads(db, costs) {
   const overrides = new Map(db.all('SELECT * FROM gem_rates').map((r) => [r.card_id, r]));
   const rows = db.all(`
-    SELECT v.*, c.release_date, c.game FROM valuations v JOIN cards c ON c.id = v.card_id
+    SELECT v.*, c.release_date, c.game, c.set_name FROM valuations v JOIN cards c ON c.id = v.card_id
     WHERE v.psa10 > 0 AND v.raw > 0
       AND v.card_id NOT IN (SELECT pc_id FROM links)`);
   const t = Date.now();
@@ -103,6 +104,8 @@ export function computeSpreads(db, costs) {
   db.tx(() => {
     db.run('DELETE FROM spreads');
     for (const v of rows) {
+      // Jumbo cards: graded prices are for regular-size cards, so there's no honest spread.
+      if (isJumboSet(v.set_name)) continue;
       const era = eraOf(v.release_date);
       const o = overrides.get(v.card_id);
       const rates = o ? { p10: o.p10, p9: o.p9 ?? ERA_RATES[era].p9, p8: o.p8 ?? ERA_RATES[era].p8 } : ERA_RATES[era];
