@@ -449,6 +449,10 @@ drop policy if exists "own links" on public.collection_shares;
 create policy "own links" on public.collection_shares for select to authenticated using (user_id = auth.uid());
 drop policy if exists "own links edit" on public.collection_shares;
 create policy "own links edit" on public.collection_shares for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- Owners change only their link's settings. The code, owner, views and stopped state are set by
+-- the functions below, so nobody can pick an easy-to-guess code or bring a stopped link back.
+revoke insert, update, delete on public.collection_shares from anon, authenticated;
+grant update (title, show_values, show_trade, hidden, listed, updated_at) on public.collection_shares to authenticated;
 
 -- Your live link, made if there isn't one. Returns its code.
 create or replace function public.share_collection() returns text

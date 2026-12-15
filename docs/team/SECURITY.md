@@ -23,7 +23,7 @@ RLS is on for every table. Every `security definer` function sets `search_path`.
 - What: `find_collectors` adds up the whole collection of every listed link on each call. `shared_cards` can return up to 20,000 rows. Supabase's statement timeout bounds this, but heavy use could slow the free database.
 - Fix: keep per-link counts in `collection_shares` (updated on sync) if Collectors grows.
 
-**S5: owners can pick their own share-link code** (low, open)
+**S5: owners can pick their own share-link code** (low, fixed in PR `agent/security/share-columns`)
 - What: the "own links edit" policy lets an owner change `token` (and `views`, `revoked`) directly, for example to an easy-to-guess code. It only affects their own link.
 - Fix: column-level grants so owners can update only `title`, `show_values`, `show_trade`, `hidden` and `listed`.
 
