@@ -250,6 +250,16 @@ private struct CollectionHeader: View {
 
     enum Span: String, CaseIterable {
         case month = "1M", threeMonths = "3M", sixMonths = "6M", year = "1Y"
+        /// For VoiceOver: "3M" is read as "3 meters".
+        var spoken: String {
+            switch self {
+            case .month: return "last month"
+            case .threeMonths: return "last 3 months"
+            case .sixMonths: return "last 6 months"
+            case .year: return "last year"
+            }
+        }
+
         var days: Int {
             switch self {
             case .month: return 30
@@ -374,7 +384,7 @@ private struct CollectionHeader: View {
         .chartXSelection(value: $selected)
         .sensoryFeedback(.selection, trigger: selected)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Collection value, last \(range.rawValue)")
+        .accessibilityLabel("Collection value, \(range.spoken)")
         .accessibilityValue("From \(Fmt.money(series.first?.value)) to \(Fmt.money(series.last?.value))")
     }
 }
