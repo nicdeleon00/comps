@@ -23,13 +23,14 @@ A small, opinionated team picks a few sizes and sticks to them. This is that lis
 
 ## Type scale
 
-Seven steps. On web, define them as tokens in `styles.css` and use only these. On iOS, use the matching text style, so Dynamic Type works.
+Eight steps. On web, define them as tokens in `styles.css` and use only these. On iOS, use the matching text style, so Dynamic Type works.
 
 | Token (web) | Size / line height / weight | iOS text style | Used for |
 |---|---|---|---|
 | `--t-display` | 34 / 40 / 700, `-0.02em` | `.largeTitle.bold()` | Big prices (card page, collection value) |
 | `--t-title` | 28 / 34 / 700, `-0.02em` | `.title.bold()` | Page titles |
 | `--t-heading` | 20 / 26 / 650 | `.title3.bold()` | Section heads ("Price by grade") |
+| `--t-headline` | 17 / 22 / 650 | `.headline` | Card and group titles inside a list (a store on Stock, a set on Sets) |
 | `--t-body` | 15 / 22 / 400 (600 for row titles) | `.body` / `.body.weight(.semibold)` | Row titles, paragraphs, inputs |
 | `--t-sub` | 13 / 18 / 400 | `.subheadline` / `.footnote` | Row subtitles, meta, hints |
 | `--t-caption` | 12 / 16 / 500 | `.caption` | Field labels, table heads, chart axes |

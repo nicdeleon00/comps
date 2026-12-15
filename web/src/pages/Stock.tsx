@@ -294,7 +294,7 @@ export function StockStorePage({ id }: { id: string }) {
       <div class="toolbar">
         <Segmented value={days} label="Period" onChange={setDays} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }]} />
         <span class="spacer" />
-        {history && <span class="muted" style={{ fontSize: 13 }}>Tracking since {day(history.start)}</span>}
+        {history && <span class="section-note">Tracking since {day(history.start)}</span>}
       </div>
 
       {!h || !h.products.length ? (
