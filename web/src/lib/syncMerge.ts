@@ -23,6 +23,8 @@ export type SyncItem = {
   language?: string | null;
   /** Your own value for one copy, used instead of the market price. */
   customValue?: number | null;
+  /** Which binder it's in (null = Main). Absent = this device never knew, so it's not sent. */
+  binderId?: string | null;
 };
 const KEEP_TOMBSTONES = 90 * 86_400_000;
 

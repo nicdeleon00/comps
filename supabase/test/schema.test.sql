@@ -454,5 +454,24 @@ do $$ begin if public.mark_price_alerts('not valid!', array['tcg:1|holofoil']) <
 reset role;
 delete from public.price_alert_state;
 delete from public.user_data;
+-- Binders: existing cards have no binder (Main); an older app that doesn't send binder_id can't
+-- empty it; a newer save can move or clear it; a malformed id is ignored, never a failed batch.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.upsert_holdings('[{"id":"55555555-5555-5555-5555-555555555555","card_id":"tcg:5","name":"Mew","updated_at":5000}]'::jsonb);
+do $$ begin if (select binder_id from public.holdings where id = '55555555-5555-5555-5555-555555555555') is not null then raise exception 'new card without a binder should be in Main (null)'; end if; end $$;
+select public.upsert_holdings('[{"id":"55555555-5555-5555-5555-555555555555","card_id":"tcg:5","name":"Mew","updated_at":5100,"binder_id":"aaaaaaaa-0000-4000-8000-000000000001"}]'::jsonb);
+do $$ begin if (select binder_id from public.holdings where id = '55555555-5555-5555-5555-555555555555') <> 'aaaaaaaa-0000-4000-8000-000000000001' then raise exception 'binder not saved'; end if; end $$;
+select public.upsert_holdings('[{"id":"55555555-5555-5555-5555-555555555555","card_id":"tcg:5","name":"Mew","quantity":3,"updated_at":5200}]'::jsonb);
+do $$ begin
+  if (select binder_id from public.holdings where id = '55555555-5555-5555-5555-555555555555') is distinct from 'aaaaaaaa-0000-4000-8000-000000000001' then raise exception 'an older app emptied the binder'; end if;
+  if (select quantity from public.holdings where id = '55555555-5555-5555-5555-555555555555') <> 3 then raise exception 'the older save should still apply'; end if;
+end $$;
+select public.upsert_holdings('[{"id":"55555555-5555-5555-5555-555555555555","card_id":"tcg:5","name":"Mew","updated_at":5300,"binder_id":"not-a-uuid; drop table holdings"},{"id":"66666666-6666-6666-6666-666666666666","card_id":"tcg:6","name":"Eevee","updated_at":5300,"binder_id":"nope"}]'::jsonb);
+do $$ begin
+  if (select binder_id from public.holdings where id = '55555555-5555-5555-5555-555555555555') is not null then raise exception 'a malformed binder id should clear to Main'; end if;
+  if not exists (select 1 from public.holdings where id = '66666666-6666-6666-6666-666666666666') then raise exception 'a malformed binder id must not fail the batch'; end if;
+end $$;
+reset role;
+delete from public.holdings where id in ('55555555-5555-5555-5555-555555555555', '66666666-6666-6666-6666-666666666666');
 
 select 'all schema tests passed' as result;
