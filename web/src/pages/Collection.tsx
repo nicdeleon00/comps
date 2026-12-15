@@ -217,7 +217,7 @@ export function CollectionPage() {
                     <Thumb card={card} banner={h.language === 'zh' ? 'Chinese' : undefined} />
                     <div class="row-main">
                       <div class="row-title"><span class="t">{h.name}</span><JumboBadge set={h.setName} />{h.language === 'zh' && <span class="lang-pill">Chinese</span>}{h.quantity > 1 && <span class="qty">×{h.quantity}</span>}</div>
-                      <div class="row-sub">{h.setName}{h.number ? ` · #${h.number}` : ''}</div>
+                      <div class="row-sub">{h.setName}{h.number ? ` · #${h.number}` : ''}{(h.grader || (h.condition && h.condition !== 'NM')) && <span class="phone-only"> · {h.grader ? `${h.grader} ${h.grade}` : h.condition}</span>}</div>
                     </div>
                   </Link>
                   <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} />
