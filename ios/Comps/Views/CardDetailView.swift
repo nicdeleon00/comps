@@ -24,6 +24,9 @@ struct CardDetailView: View {
     enum Series: String, CaseIterable { case raw = "Raw", g9 = "PSA 9", psa10 = "PSA 10" }
 
     private var card: CardSummary? { detail?.card ?? direct?.card ?? preview }
+    /// Jumbo cards (docs/design/jumbo.md): no grading advice and no listings, which are built
+    /// for regular-size cards.
+    private var isJumbo: Bool { Jumbo.isJumbo(setName: card?.setName) }
     private var current: VariantDetail? {
         guard let d = detail else { return nil }
         return d.variants.first { $0.variant == (variant ?? holding?.variant) } ?? d.variants.first
@@ -63,6 +66,7 @@ struct CardDetailView: View {
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.secondary)
                         Text(card.name).font(.largeTitle.bold()).multilineTextAlignment(.center)
+                        if isJumbo { JumboLabel().padding(.top, 2) }
                         Text(card.subtitle).font(.subheadline).foregroundStyle(.secondary)
                     }
                     .padding(.horizontal)
@@ -85,11 +89,21 @@ struct CardDetailView: View {
                 if card != nil { priceBlock.padding(.horizontal).padding(.top, 22) }
                 if chartData.count > 1 { chart.padding(.horizontal).padding(.top, 8) }
                 if let h = holding { holdingCard(h).padding(.horizontal).padding(.top, 24) }
-                if let v = current, let g = v.grades, !g.ladder.isEmpty { ladder(v, g).padding(.horizontal).padding(.top, 28) }
-                if let g = current?.grading { gradingCard(g).padding(.horizontal).padding(.top, 28) }
+                if let v = current, let g = v.grades, !g.ladder.isEmpty {
+                    ladder(v, g).padding(.horizontal).padding(.top, 28)
+                } else if isJumbo, card != nil {
+                    Text("No graded prices for Jumbo cards.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal).padding(.top, 28)
+                }
+                if !isJumbo, let g = current?.grading { gradingCard(g).padding(.horizontal).padding(.top, 28) }
                 if let d = detail, !d.signals.isEmpty { signals(d.signals).padding(.horizontal).padding(.top, 28) }
-                if let d = detail, !d.listings.isEmpty { listings(d.listings).padding(.horizontal).padding(.top, 28) }
-                CardMarketplaceSection(cardID: cardID).padding(.horizontal).padding(.top, 28)
+                // Listing filters drop "jumbo" titles, so anything shown here would be the wrong size.
+                if !isJumbo {
+                    if let d = detail, !d.listings.isEmpty { listings(d.listings).padding(.horizontal).padding(.top, 28) }
+                    CardMarketplaceSection(cardID: cardID).padding(.horizontal).padding(.top, 28)
+                }
                 if let d = detail { links(d.links).padding(.horizontal).padding(.top, 28) }
                 if detail == nil && !loading && direct != nil {
                     Text("Price history and deal checks are kept for cards worth $1 or more.")
