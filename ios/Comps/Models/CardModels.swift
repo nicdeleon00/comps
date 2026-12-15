@@ -254,4 +254,15 @@ enum ImageURL {
     static func original(_ string: String?) -> String? {
         resolve(string)?.absoluteString
     }
+
+    /// A picture for a card someone else saved (share links, trading). Their stored link is used
+    /// only when it's on our card-image host; otherwise it's built from the card id. So nobody can
+    /// make the app load a server of their choosing (and see who looked). SECURITY.md S2.
+    static func others(cardID: String, _ string: String?) -> URL? {
+        if let u = resolve(string), u.scheme == "https", u.host?.lowercased() == "tcgplayer-cdn.tcgplayer.com" { return u }
+        guard cardID.hasPrefix("tcg:") else { return nil }
+        let digits = cardID.dropFirst(4)
+        guard (1...12).contains(digits.count), digits.allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
+        return URL(string: "https://tcgplayer-cdn.tcgplayer.com/product/\(digits)_200w.jpg")
+    }
 }

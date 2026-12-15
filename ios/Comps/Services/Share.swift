@@ -31,7 +31,8 @@ struct Collector: Codable, Identifiable, Hashable {
 
     var id: String { token }
     var displayName: String { title ?? name ?? handle.map { "@\($0)" } ?? "A collector" }
-    var previewURLs: [URL] { preview.compactMap(ImageURL.resolve) }
+    /// Only pictures on our card-image host (no card id here to rebuild from). SECURITY.md S2.
+    var previewURLs: [URL] { preview.compactMap { ImageURL.others(cardID: "", $0) } }
 }
 
 struct SharedProfile: Codable {
@@ -70,7 +71,7 @@ struct SharedCard: Codable, Identifiable, Hashable {
     var value: Double?
 
     var key: String { id ?? "\(kind ?? "")|\(cardId)|\(variant ?? "")|\(grader ?? "")|\(grade ?? "")|\(name)" }
-    var imageURL: URL? { ImageURL.resolve(image) }
+    var imageURL: URL? { ImageURL.others(cardID: cardId, image) }
     var total: Double? { value.map { $0 * Double(quantity) } }
     var detail: String {
         [setName, number.map { "#\($0)" }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
