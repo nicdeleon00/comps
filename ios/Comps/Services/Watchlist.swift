@@ -28,6 +28,8 @@ final class Watchlist {
     private(set) var lastError: String?
 
     private var changedAt: Double = 0
+    /// The account this phone's copy last synced with. nil: never synced (made while signed out).
+    private var owner: String?
     @ObservationIgnored private var pending: Task<Void, Never>?
     @ObservationIgnored private var syncing = false
 
@@ -83,10 +85,12 @@ final class Watchlist {
         items = (doc["watchlist"] as? [[String: Any]] ?? []).map(Item.init)
         settings = doc["settings"] as? [String: Any] ?? [:]
         changedAt = (doc["changedAt"] as? NSNumber)?.doubleValue ?? 0
+        owner = doc["owner"] as? String
     }
 
     private func save() {
-        let doc: [String: Any] = ["watchlist": items.map(\.raw), "settings": settings, "changedAt": changedAt]
+        var doc: [String: Any] = ["watchlist": items.map(\.raw), "settings": settings, "changedAt": changedAt]
+        if let owner { doc["owner"] = owner }
         if let data = try? JSONSerialization.data(withJSONObject: doc) { try? data.write(to: file, options: .atomic) }
     }
 
@@ -115,6 +119,12 @@ final class Watchlist {
         defer { syncing = false }
         var state = loadState(user)
         let now = Date().timeIntervalSince1970 * 1000
+        // This phone's copy belongs to someone else (they signed out, this person signed in):
+        // never mix it into this account, and never send its alert topic here.
+        if let owner, owner != user {
+            items = []; settings = [:]; changedAt = 0
+            state = State()
+        }
         func push(_ list: [[String: Any]], _ s: [String: Any]) async throws {
             _ = try await Account.shared.rest("user_data", method: "POST", json: ["watchlist": list, "settings": s, "updated_at": Int64(now)],
                                               prefer: "resolution=merge-duplicates,return=minimal")
@@ -126,6 +136,7 @@ final class Watchlist {
                 // Nothing in the account yet: this phone's list becomes the account's.
                 if !items.isEmpty || !settings.isEmpty { try await push(items.map(\.raw), settings) }
                 state.synced = true; state.syncedAt = now; saveState(state, user)
+                owner = user; save()
                 lastError = nil
                 return
             }
@@ -148,6 +159,7 @@ final class Watchlist {
                 items = remote; settings = remoteSettings
                 state.syncedAt = remoteAt
             }
+            owner = user
             save()
             saveState(state, user)
             lastError = nil
