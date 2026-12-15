@@ -252,14 +252,15 @@ struct CardDetailView: View {
                 Text(Fmt.money(h.totalValue)).font(.headline.monospacedDigit())
             }
             .accessibilityElement(children: .combine)
-            if let paid = h.totalCost, let gain = h.gain {
-                AdaptiveStack {
-                    Text("Paid \(Fmt.money(paid))").font(.subheadline).foregroundStyle(.secondary)
-                    if !typeSize.isAccessibilitySize { Spacer() }
-                    Text(Fmt.signedMoney(gain)).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(gain >= 0 ? Color.up : Color.down)
-                        .accessibilityLabel("\(gain >= 0 ? "Gain" : "Loss") \(Fmt.money(abs(gain)))")
-                }
-                .accessibilityElement(children: .combine)
+            // "Paid $1,800 · Profit +$255 (+14%)", or a way to add what you paid (docs/design/profit.md).
+            if let paid = h.totalCost, let profit = h.gain {
+                Text("Paid \(Fmt.money(paid)) · \(profit >= 0 ? "Profit" : "Loss") \(Fmt.signedMoney(profit)) (\(Fmt.percent(paid > 0 ? profit / paid : nil)))")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(profit >= 0 ? Color.up : Color.down)
+            } else if h.costBasis == nil {
+                Button("Add what you paid") { editing = true }
+                    .font(.subheadline)
+                    .frame(minHeight: 44)
             }
         }
         .padding(16)
