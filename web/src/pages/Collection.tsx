@@ -119,7 +119,7 @@ export function CollectionPage() {
       {s && data && data.items.length > 0 && (
         <>
           <div class="portfolio">
-            <div class="price-block" style={{ marginTop: 0 }}>
+            <div class="price-block flush">
               <div class="price-label">{scrub ? scrub.d : 'Collection value'}</div>
               <div class="price-big"><Counter value={shown} /></div>
               <div class="price-deltas">
@@ -129,7 +129,7 @@ export function CollectionPage() {
                 </>}
               </div>
               {!scrub && nmFallbackCount > 0 && (
-                <div class="muted" style={{ fontSize: 13, marginTop: 8 }}>
+                <div class="price-meta">
                   {nmFallbackCount === 1 ? '1 played card is' : `${nmFallbackCount.toLocaleString()} played cards are`} valued at Near Mint. There's no price for their condition yet.
                 </div>
               )}
@@ -143,12 +143,12 @@ export function CollectionPage() {
               {s.gain != null && !scrub && (
                 <div class="gain-line" title="Across cards with a purchase price">
                   <span class="muted">Paid {money(s.cost)}</span>
-                  <span class={s.gain >= 0 ? 'up' : 'down'} style={{ fontWeight: 600 }}>{signedMoney(s.gain)} ({pct(s.gainPct, { digits: 0 })})</span><span class="muted">all time</span>
+                  <span class={s.gain >= 0 ? 'up' : 'down'} data-strong>{signedMoney(s.gain)} ({pct(s.gainPct, { digits: 0 })})</span><span class="muted">all time</span>
                 </div>
               )}
             </div>
             <div class="chart-block">
-              <div class="toolbar" style={{ marginBottom: 6 }}>
+              <div class="toolbar chart-tools">
                 <span class="spacer" />
                 <Segmented value={days} onChange={setDays} label="Range" options={[{ value: '30', label: '1M' }, { value: '90', label: '3M' }, { value: '180', label: '6M' }, { value: '365', label: '1Y' }]} />
               </div>
@@ -166,7 +166,7 @@ export function CollectionPage() {
             )}
           </div>
 
-          <div class="toolbar coll-tools" style={{ marginTop: 34 }}>
+          <div class="toolbar coll-tools">
             <Segmented value={filter} onChange={setFilter} label="Filter" options={[{ value: 'all', label: 'All' }, { value: 'raw', label: 'Raw' }, { value: 'graded', label: 'Graded' }]} />
             <div class="input-wrap coll-search">
               <span class="prefix"><IconSearch size={14} /></span>
@@ -222,7 +222,7 @@ export function CollectionPage() {
                   </Link>
                   <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} />
                   <div class="row-right h-gain">
-                    {gain != null ? <><div class={`row-value ${gain >= 0 ? 'up' : 'down'}`} style={{ fontSize: 14 }}>{signedMoney(gain)}</div><div class="row-meta">paid {money(h.costBasis! * h.quantity)}</div></> : <div class="row-meta">—</div>}
+                    {gain != null ? <><div class={`row-value ${gain >= 0 ? 'up' : 'down'}`}>{signedMoney(gain)}</div><div class="row-meta">paid {money(h.costBasis! * h.quantity)}</div></> : <div class="row-meta">—</div>}
                   </div>
                   <div class="row-right">
                     <div class="row-value">{money(h.total)}</div>

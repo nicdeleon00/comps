@@ -89,11 +89,11 @@
 .title-block h1 { margin: 0 0 6px; font: 700 38px/1.08 var(--font-display); letter-spacing: -0.028em; }
 @media (max-width: 900px) { .title-block { text-align: center; } .title-block h1 { font-size: 30px; } }
 
-.price-block { margin-top: 26px; }
-.price-label { font-size: 13px; color: var(--label-2); font-weight: 500; height: 18px; }
-.price-big { font: 700 48px/1.08 var(--font-display); letter-spacing: -0.03em; margin: 2px 0 8px; }
+.price-block { margin-top: var(--s-5); }
+.price-label { font: var(--t-sub); font-weight: 500; color: var(--label-2); height: 18px; }
+.price-big { font: 700 48px/1.08 var(--font-display); letter-spacing: -0.03em; margin: var(--s-0) 0 var(--s-2); }
 .price-deltas { display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 24px; flex-wrap: wrap; }
-.gain-line { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 13.5px; }
+.gain-line { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-2); font: var(--t-sub); }
 @media (max-width: 900px) { .price-big { font-size: 40px; } }
 
 .chart-block { margin-top: 22px; }
@@ -419,9 +419,9 @@ a.stock-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Collection: stat tiles, search, grid (the same pieces as the iPhone app's Collection) */
 .stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; max-width: 420px; }
-.stat-tile { padding: 10px 12px; border-radius: 12px; background: var(--fill-2); min-width: 0; }
-.stat-tile b { display: block; font: 700 19px/1.2 var(--font-display); letter-spacing: -0.02em; }
-.stat-tile span { display: block; font-size: 12.5px; color: var(--label-2); margin-top: 1px; }
+.stat-tile { padding: var(--s-3); border-radius: var(--r-lg); background: var(--fill-2); min-width: 0; }
+.stat-tile b { display: block; font: var(--t-heading); font-weight: 700; letter-spacing: -0.02em; }
+.stat-tile span { display: block; font: var(--t-caption); color: var(--label-2); margin-top: var(--s-0); }
 .coll-search { width: 220px; }
 .coll-search .prefix { display: grid; }
 .coll-search .input { padding-left: 30px; }
@@ -731,3 +731,8 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .watch-hint a, .alerts-body a { color: var(--accent); }
 .watch-bell { flex: none; color: var(--label-2); display: inline-flex; }
 .watch-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+
+/* Collection (design system pass). */
+.price-block.flush { margin-top: 0; }
+.gain-line [data-strong] { font-weight: 600; }
+.coll-tools { margin-top: var(--s-6); }
