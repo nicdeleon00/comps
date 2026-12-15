@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'preact/hooks';
 import type { Card } from '../lib/types';
+import { isJumbo } from '../lib/format';
 
 const GAME_VAR: Record<string, string> = { pokemon: 'var(--c-pokemon)', mtg: 'var(--c-mtg)', yugioh: 'var(--c-yugioh)', sports: 'var(--c-sports)', other: 'var(--c-other)' };
 
@@ -39,6 +40,8 @@ export function Thumb({ card, size = 'sm', large = false, hero = false, eager = 
           onLoad={() => setState('ok')} onError={() => setState('err')} />
       )}
       {banner && <span class="thumb-banner">{banner}</span>}
+      {/* Grid tiles have no name beside them, so Jumbo cards get a corner tag (docs/design/jumbo.md). */}
+      {size === 'lg' && isJumbo(card.set) && <span class="jumbo-tag" aria-label="Jumbo card">JUMBO</span>}
     </div>
   );
 }
