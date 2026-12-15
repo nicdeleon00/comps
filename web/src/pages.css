@@ -740,3 +740,15 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 /* Deals (design system pass). */
 .deal-min { width: 128px; }
 .list-more { text-align: center; margin-top: var(--s-5); }
+/* Add / edit card sheet (design system pass). */
+.hs-card { display: flex; gap: var(--s-4); align-items: center; margin-bottom: var(--s-4); }
+.hs-card-main { min-width: 0; }
+.hs-card-name { font: var(--t-headline); }
+.hs-card-sub, .hs-hint { font: var(--t-sub); color: var(--label-2); }
+.hs-card-value { font: var(--t-sub); margin-top: var(--s-2); }
+.hs-card-value .strong { color: var(--label); }
+.hs-swap { margin-top: var(--s-2); }
+.hs-was { margin: calc(-1 * var(--s-2)) 0 var(--s-4); }
+.hs-pull { margin-top: calc(-1 * var(--s-2)); }
+.hs-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); }
+.hs-pair .select { height: 38px; }
