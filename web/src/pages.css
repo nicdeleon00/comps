@@ -152,12 +152,15 @@
 .portfolio .mix { grid-column: 1 / -1; margin-top: 16px; }
 @media (max-width: 900px) { .portfolio { grid-template-columns: minmax(0, 1fr); } }
 .holding-row { grid-template-columns: minmax(0, 1fr) auto 110px 104px auto; }
+/* On phones the grade badge column is hidden, so the grade or condition joins the subtitle instead. */
+.holding-row .phone-only { display: none; }
 .holding-link { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .holding-row + .holding-row::before, .watch-row + .watch-row::before { left: 70px; }
 .qty { font-size: 12px; font-weight: 600; color: var(--label-2); background: var(--fill-2); border-radius: 5px; padding: 1px 6px; }
 @media (max-width: 760px) {
   .holding-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .holding-row .h-gain, .holding-row > .badge { display: none; }
+  .holding-row .phone-only { display: inline; }
   .holding-row .btn.icon { display: none; }
 }
 .watch-row { grid-template-columns: minmax(0, 1fr) 110px 104px auto; }
