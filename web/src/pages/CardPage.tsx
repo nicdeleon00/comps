@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useData, put, del, invalidate } from '../lib/api';
 import { getHero, setHero, Link, goBack } from '../lib/router';
-import { money, pct, multiple, signedMoney, cardApi, GRADE_LABEL, longDate, ago } from '../lib/format';
+import { money, pct, multiple, signedMoney, cardApi, GRADE_LABEL, longDate, ago, isJumbo } from '../lib/format';
 import { gradeEV } from '../lib/grading';
 import type { CardDetail, Grades, VariantDetail } from '../lib/types';
 import { TiltCard } from '../components/Thumb';
@@ -204,6 +204,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
   if (error) return <div class="page"><Empty title="Card not found">It may have dropped out of the catalog.</Empty></div>;
 
   const c = d?.card ?? null;
+  const jumbo = isJumbo(c?.set);
   const current = v ? (series === 'raw' ? v.price : series === 'g9' ? v.grades?.g9 : v.grades?.psa10) ?? null : null;
   const first = points[0]?.v;
   const shown = scrub?.v ?? current;
@@ -244,7 +245,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
           {c ? (
             <div class="title-block fade">
               <div class="eyebrow">{c.series ?? d?.set?.series ?? 'Pokémon'}{c.year ? ` · ${c.year}` : ''}{c.rarity ? ` · ${c.rarity}` : ''}</div>
-              <h1>{c.name}{c.set && /\bjumbo\b/i.test(c.set) && <> <JumboBadge set={c.set} /></>}</h1>
+              <h1>{c.name}{jumbo && <> <JumboBadge set={c.set} /></>}</h1>
               <div class="muted">
                 {d?.set ? <Link href={`/sets/${d.set.id}`} style={{ color: 'var(--accent)' }}>{c.set}</Link> : c.set}
                 {c.number ? ` · ${c.total ? `${c.number}/${c.total}` : `#${c.number}`}` : ''}
@@ -304,16 +305,19 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
             </section>
           )}
 
-          {v && v.grades && (
+          {v && v.grades ? (
             <section class="section">
               <div class="section-head"><h2>Price by grade</h2>{v.volume != null && <span class="faint" style={{ fontSize: 13 }}>{v.volume} sales / yr</span>}</div>
               <Ladder v={v} />
             </section>
-          )}
+          ) : jumbo && v ? (
+            <p class="muted" style={{ fontSize: 14 }}>No graded prices for Jumbo cards.</p>
+          ) : null}
 
-          {d && v && v.grades?.psa10 && <GradingCalc d={d} v={v} key={v.variant} />}
+          {/* Jumbo cards: no grading advice or listings (graded prices and listing filters are built for regular-size cards). */}
+          {d && v && v.grades?.psa10 && !jumbo && <GradingCalc d={d} v={v} key={v.variant} />}
 
-          {d && d.listings.length > 0 && (
+          {d && d.listings.length > 0 && !jumbo && (
             <section class="section">
               <div class="section-head"><h2>Live listings</h2><span class="faint" style={{ fontSize: 13 }}>eBay · checked {ago(d.listings[0].fetchedAt)}</span></div>
               {d.listings.map((l) => {
@@ -332,7 +336,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
             </section>
           )}
 
-          {d && <MarketplaceListings cardId={d.card.id} />}
+          {d && !jumbo && <MarketplaceListings cardId={d.card.id} />}
 
           {d && d.holdings.length > 0 && (
             <section class="section">
