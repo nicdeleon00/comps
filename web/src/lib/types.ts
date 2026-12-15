@@ -167,7 +167,7 @@ export interface CardDetail {
   signals: Deal[];
   listings: Listing[];
   holdings: Holding[];
-  watch: { variant: string; target: number | null }[];
+  watch: { variant: string; target: number | null; alert?: boolean }[];
   links: Record<string, string | null>;
   set?: { id: string; name: string; series: string; released?: string | null } | null;
 }

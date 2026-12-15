@@ -716,3 +716,18 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .stock-hidden { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; font-size: 13px; }
 .stock-line.doubtful .stock-name, .stock-line.doubtful .stock-line-right { opacity: .6; }
 .stock-why { font-size: 13px; color: var(--label-2); margin-top: 2px; }
+/* Price alerts (docs/design/wishlist.md). */
+.alerts-body { padding: 14px 16px 16px; display: grid; gap: 14px; }
+.alerts-steps { margin: 0; padding-left: 20px; font-size: 14px; display: grid; gap: 4px; }
+.alerts-topic { display: flex; gap: 8px; }
+.alerts-topic .input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+.alerts-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.alerts-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 14px; }
+.alerts-note { font-size: 12.5px; margin: 0; }
+.field-error { color: var(--down); }
+.watch-alert { color: var(--label); font-weight: 400; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 14px; }
+.watch-alert.off { opacity: .55; }
+.watch-hint { font-size: 12.5px; margin: -6px 0 0; }
+.watch-hint a, .alerts-body a { color: var(--accent); }
+.watch-bell { flex: none; color: var(--label-2); display: inline-flex; }
+.watch-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
