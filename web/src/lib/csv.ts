@@ -23,11 +23,33 @@ export function toCsv(header: readonly string[], rows: unknown[][]): string {
 export const COMPS_HEADER = ['Name', 'Set', 'Number', 'Printing', 'Condition', 'Grader', 'Grade', 'Quantity', 'Paid each',
   'Date added', 'Language', 'My value', 'Notes', 'Market value each', 'Market value total', 'Comps ID'] as const;
 
-/** "reverseHolofoil" -> "Reverse Holofoil", "1stEditionHolofoil" -> "1st Edition Holofoil". */
+/** Printing names as the website shows them (same as the server's VARIANT_LABEL). */
+const PRINTING_LABEL: Record<string, string> = {
+  normal: 'Normal', holofoil: 'Holo', reverseHolofoil: 'Reverse Holo', '1stEditionHolofoil': '1st Edition Holo',
+  '1stEditionNormal': '1st Edition', unlimitedHolofoil: 'Unlimited Holo',
+};
+
+/** "reverseHolofoil" -> "Reverse Holo"; unknown keys are spelled out ("someNewFoil" -> "Some New Foil"). */
 export function printingLabel(variant: string | null | undefined): string {
   if (!variant) return 'Standard';
+  if (PRINTING_LABEL[variant]) return PRINTING_LABEL[variant];
   const words = variant.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(' ');
   return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
+// TCGplayer's printing names (as the server's variantKey reads them).
+const TCG_PRINTING: Record<string, string> = {
+  normal: 'normal', holofoil: 'holofoil', reverseholofoil: 'reverseHolofoil', '1steditionholofoil': '1stEditionHolofoil',
+  '1steditionnormal': '1stEditionNormal', '1stedition': '1stEditionNormal', unlimitedholofoil: 'unlimitedHolofoil', unlimited: 'normal',
+};
+
+/** A printing name from a file (ours, TCGplayer's or a key) back to our key: "Reverse Holo" / "Reverse Holofoil" -> "reverseHolofoil". */
+export function printingKey(label: string): string {
+  const k = label.toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const [key, l] of Object.entries(PRINTING_LABEL)) if (l.toLowerCase().replace(/[^a-z0-9]/g, '') === k || key.toLowerCase() === k) return key;
+  if (TCG_PRINTING[k]) return TCG_PRINTING[k];
+  const words = label.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  return words.map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join('') || 'normal';
 }
 
 const plainMoney = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '' : String(Math.round(n * 100) / 100));
@@ -37,10 +59,10 @@ const isoDay = (v: string | number | null | undefined) => {
   return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
 };
 
-/** The collection as a Comps CSV file (one row per holding line). */
-export function compsCsv(items: Holding[]): string {
+/** The collection as a Comps CSV file (one row per holding line). `totals` gives each card's set size, so Number reads as printed (125/197). */
+export function compsCsv(items: Holding[], totals: Map<string, string | null> = new Map()): string {
   const rows = items.map((h) => [
-    h.name, h.setName ?? '', h.number ?? '', printingLabel(h.variantResolved ?? h.variant), h.grader ? 'NM' : (h.condition || 'NM').toUpperCase(),
+    h.name, h.setName ?? '', h.number ? (totals.get(h.cardId) ? `${h.number}/${totals.get(h.cardId)}` : h.number) : '', printingLabel(h.variantResolved ?? h.variant), h.grader ? 'NM' : (h.condition || 'NM').toUpperCase(),
     h.grader ?? '', h.grade ?? '', h.quantity, plainMoney(h.costBasis), isoDay(h.acquiredAt ?? h.createdAt),
     h.language === 'zh' ? 'Chinese' : 'English', plainMoney(h.customValue), h.notes ?? '',
     plainMoney(h.value), plainMoney(h.total), h.cardId,

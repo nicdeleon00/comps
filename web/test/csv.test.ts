@@ -14,7 +14,7 @@ test('Comps CSV: safe cells, round trip, and reading other apps files', () => {
   ok(r[0].startsWith("'="), 'formula guarded in file');
   ok(get('Name') === h.name, 'name round-trips');
   ok(get('Notes') === h.notes, 'notes with comma, quotes, newline round-trip');
-  ok(get('Printing') === 'Reverse Holofoil' && get('Condition') === 'LP' && get('Paid each') === '41.5' && get('Date added') === '2026-11-03' && get('Comps ID') === 'tcg:512345', 'fields');
+  ok(get('Printing') === 'Reverse Holo' && get('Condition') === 'LP' && get('Paid each') === '41.5' && get('Date added') === '2026-11-03' && get('Comps ID') === 'tcg:512345', 'fields');
   ok(detectFormat(head) === 'comps', 'detects comps');
   ok(detectFormat(['Product ID', 'Product Name', 'Set Name', 'Number']) === 'tcgplayer', 'detects tcgplayer');
   ok(detectFormat(['Portfolio Name', 'Product Name', 'Card Number', 'Card Condition']) === 'collectr', 'detects collectr');
