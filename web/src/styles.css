@@ -47,6 +47,16 @@
   --cgc: #1f5fbf;
   --sgc: #1d1d1f;
 
+  /* Design system (docs/design/system.md): type, spacing and corner scales. Use these, not raw px. */
+  --t-display: 700 34px/40px var(--font-display);
+  --t-title: 700 28px/34px var(--font-display);
+  --t-heading: 650 20px/26px var(--font-display);
+  --t-body: 400 15px/22px var(--font);
+  --t-sub: 400 13px/18px var(--font);
+  --t-caption: 500 12px/16px var(--font);
+  --t-micro: 700 11px/14px var(--font);
+  --s-0: 2px; --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-xl: 20px;
   --r: 14px;
   --r-lg: 20px;
 
@@ -314,7 +324,16 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
 .section { margin-top: 40px; }
 .section:first-child { margin-top: 0; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.section-head h2 { margin: 0; font: 700 21px/1.2 var(--font-display); letter-spacing: -0.02em; }
+.section-head h2 { margin: 0; font: var(--t-heading); letter-spacing: -0.02em; }
+/* The small note right of a section title ("TCGplayer · 3 d ago"). Secondary, not faint: it's information. */
+.section-note { font: var(--t-sub); color: var(--label-2); }
+a.link, .link { color: var(--accent); }
+a.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.btn.danger { color: var(--down); }
+.push-left { margin-right: auto; }
+.note { font: var(--t-body); color: var(--label-2); margin: 0; }
+.row-text { font: var(--t-body); }
+.row-meta.left { text-align: left; }
 .section-head .more { font-size: 14px; color: var(--accent); font-weight: 500; display: inline-flex; align-items: center; gap: 2px; }
 .section-head .more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .section-note { color: var(--label-2); font-size: 13.5px; margin: -6px 0 14px; max-width: 70ch; }

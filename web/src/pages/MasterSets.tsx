@@ -87,7 +87,7 @@ export function MasterSetsPage() {
 
       {rows && (
         <section class="section">
-          <div class="section-head"><h2>Your sets</h2>{started.length > 0 && <span class="faint" style={{ fontSize: 13 }}>{started.length} started</span>}</div>
+          <div class="section-head"><h2>Your sets</h2>{started.length > 0 && <span class="section-note">{started.length} started</span>}</div>
           {started.length ? (
             <div class="set-grid">
               {started.map(({ s, p }, i) => (
@@ -117,7 +117,7 @@ export function MasterSetsPage() {
 
       {groups.map(([series, list]) => (
         <section class="section">
-          <div class="section-head"><h2>{series}</h2><span class="faint" style={{ fontSize: 13 }}>{list.length} sets</span></div>
+          <div class="section-head"><h2>{series}</h2><span class="section-note">{list.length} sets</span></div>
           <div class="set-grid">
             {list.map(({ s, p }) => (
               <Link href={`/mastersets/${s.id}`} class="set-card">

@@ -36,7 +36,7 @@ export function MarketplaceFinds() {
   return (
     <>
       <ExtensionBar ext={ext} />
-      {setupMissing && <p class="faint" style={{ fontSize: 13 }}>Shared Marketplace deals aren’t available yet.</p>}
+      {setupMissing && <p class="section-note">Shared Marketplace deals aren’t available yet.</p>}
       <div class="toolbar">
         <Segmented value={show} label="Show" onChange={setShow}
           options={[{ value: 'deals' as Show, label: 'Under value', count: dealCount || undefined }, { value: 'all' as Show, label: 'All priced', count: items?.length || undefined }]} />

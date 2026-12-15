@@ -49,7 +49,7 @@ export function SetsPage() {
       {data && !groups.length && <Empty icon={<IconStack size={26} />} title="No sets yet">Sets appear after the first price refresh.</Empty>}
       {groups.map(([name, sets]) => (
         <section class="section">
-          <div class="section-head"><h2>{name}</h2><span class="faint" style={{ fontSize: 13 }}>{sets.length} sets</span></div>
+          <div class="section-head"><h2>{name}</h2><span class="section-note">{sets.length} sets</span></div>
           <div class="set-grid">
             {sets.map((s, i) => (
               <Link href={`/sets/${s.id}`} prefetchUrl={`/api/sets/${s.id}`} class="set-card enter" style={{ '--i': i }}>

@@ -699,3 +699,13 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .size-link { display: flex; align-items: center; gap: 0; min-height: 44px; max-width: 100%; color: var(--accent); white-space: nowrap; }
 .size-link .ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .size-link .num { flex: none; white-space: pre; }
+
+/* Card page (design system pass, docs/design/system.md). */
+.calc-note { font: var(--t-caption); color: var(--label-2); }
+.sheet-intro { margin-bottom: var(--s-4); }
+.printing-pick { margin-top: var(--s-4); }
+.price-meta { font: var(--t-sub); color: var(--label-2); margin-top: var(--s-2); }
+.chart-tools { margin-bottom: var(--s-2); }
+.row-title .t.plain { font-weight: 500; }
+.row-main.left { text-align: left; }
+.lang-pill.lead { margin-left: 0; margin-right: var(--s-2); }
