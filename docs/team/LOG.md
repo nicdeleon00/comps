@@ -4,6 +4,8 @@ Newest first. A few plain-English lines per Manager run: what shipped, what's ne
 
 ## 2026-12-15
 
+- Evening merge pass (owner asked): 14 more changes merged. Website watchlist price alerts (the alert job, with its database update applied after a backup); in the app, CSV import matching, the wishlist (watch a card, the Watching chip in Deals, the alert settings), profit/loss, Jumbo cleanups, and a chart date fix; plus a design-system page and easier-to-read light text. Left for the next runs: 9 changes that clash with newer code (the authors will update them) and the app's Stock hiding (#74), whose checks haven't passed yet.
+
 - **Second power hour ended early (17:35–18:00 UTC) to save usage: 19 changes merged.** Shipped: the Stock page now hides results that probably aren't really there, with a plain reason on each and no alerts for them. Also CSV import/export on the website and CSV export in the app, condition prices in the app, the design system on the card page and Stock page, and three security fixes.
 - Still open: the app's wishlist, CSV import, profit/loss and Stock hiding (waiting on builds and screenshots), plus some design-system pages that need a rebase.
 - New schedule: Manager daily at 08:23 UTC, Security daily, other agents Mon/Wed/Fri. Runs stay short.
