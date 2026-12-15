@@ -39,9 +39,9 @@ jobs:
       PPT_DAILY_CREDITS: ${{ vars.PPT_DAILY_CREDITS }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
