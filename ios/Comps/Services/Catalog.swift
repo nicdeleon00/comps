@@ -261,8 +261,8 @@ actor Catalog {
                 return PriceAnswer(value: p.raw, raw: p.raw, change7d: p.change7d, variant: p.variant, basis: "raw")
             }
             // A real price for the condition when known; otherwise Near Mint (never a made-up cut).
-            let c = q.condition.uppercased()
-            if c != "NM", let real = p.cond?[c] { return PriceAnswer(value: real, raw: p.raw, change7d: p.change7d, variant: p.variant, basis: c) }
+            let cond = q.condition.uppercased()
+            if cond != "NM", let real = p.cond?[cond] { return PriceAnswer(value: real, raw: p.raw, change7d: p.change7d, variant: p.variant, basis: cond) }
             return PriceAnswer(value: p.raw, raw: p.raw, change7d: p.change7d, variant: p.variant, basis: "raw")
         }
     }
