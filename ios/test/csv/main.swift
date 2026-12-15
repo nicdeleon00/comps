@@ -12,6 +12,10 @@ check(CSV.cell("\tx") == "'\tx", "a tab gets a leading '")
 check(CSV.cell("Charizard ex") == "Charizard ex", "plain text is left alone")
 check(CSV.cell("a,b") == "\"a,b\"" && CSV.cell("say \"hi\"") == "\"say \"\"hi\"\"\"", "commas and quotes are quoted")
 check(CSV.cell("two\nlines") == "\"two\nlines\"", "line breaks are quoted")
+let crlf = "a\r\n=1+1"
+check(CSV.cell(crlf) == "\"a\r\n=1+1\"", "a CRLF inside a value is quoted (it's one Character in Swift)")
+let crlfRows = CSV.parse(CSV.file(header: ["Notes"], rows: [[crlf]]))
+check(crlfRows.count == 2 && crlfRows[1] == [crlf], "a CRLF note reads back as one row with the same text")
 
 // Reading.
 let rows = CSV.parse("\u{FEFF}Name,Notes\r\n\"Flabébé, \"\"blue\"\"\",\"line one\nline two\"\r\n\r\nPikachu,\n")
