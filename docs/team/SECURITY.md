@@ -15,7 +15,7 @@ What's good: every public table is copied into the private `comps_backup` schema
 - What: each run copies every table, including `market_listings` (up to 50,000 rows) and all users' cards. With 3 kept, the database can approach 4× its data size, and the free plan stops at 500 MB.
 - Fix: back up only the user tables (`holdings`, `user_data`, `traders`, `trade_cards`, `trade_offers`, `trade_messages`, `collection_shares`). Check `pg_database_size(current_database())` first and stop with a clear message if a backup would pass ~350 MB. Keeping 2 is enough.
 
-**A3: backups outlive deleted accounts** (low, open)
+**A3: backups outlive deleted accounts** (low, fixed in PR `agent/security/backup-expiry`: backups older than 14 days are dropped on every run)
 - What: when someone deletes their account, their rows are deleted from `public` but stay in the backups until 3 more schema changes have run, which could be months.
 - Fix: also drop backups older than 14 days on every run, whatever the count.
 
