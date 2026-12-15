@@ -125,7 +125,7 @@ struct CardRow<Trailing: View>: View {
                 .accessibilityHidden(true) // the name is right beside it; don't read it twice
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(card.name).font(.body.weight(.semibold)).lineLimit(1)
+                    Text(Jumbo.name(card.name, setName: card.setName)).font(.body.weight(.semibold)).lineLimit(1)
                     if Jumbo.isJumbo(setName: card.setName) { JumboLabel() }
                 }
                 Text(card.subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
