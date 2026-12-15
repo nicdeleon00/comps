@@ -712,3 +712,7 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .row-title .t.plain { font-weight: 500; }
 .row-main.left { text-align: left; }
 .lang-pill.lead { margin-left: 0; margin-right: var(--s-2); }
+/* Stock results that are likely not really there (reliability.js): hidden by default, dimmed with a reason when shown. */
+.stock-hidden { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; font-size: 13px; }
+.stock-line.doubtful .stock-name, .stock-line.doubtful .stock-line-right { opacity: .6; }
+.stock-why { font-size: 13px; color: var(--label-2); margin-top: 2px; }
