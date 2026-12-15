@@ -21,10 +21,20 @@ struct CollectionView: View {
     @State private var sharing = Screenshots.flag("-shareSheet")
     @State private var exported: SharedFile?
     @State private var exportFailed = false
-    @State private var fillingPaid = false
+    @State private var fillingPaid = Screenshots.flag("-paidSheet")
     @State private var picking = false
-    @State private var importing: ImportFile?
-    /// One toast for this screen: "Added 398 cards…" or "Saved what you paid for 6 cards."
+    // TEMPORARY SCREENSHOT BRANCH ONLY: a sample TCGplayer-style file with made-up rows.
+    @State private var importing: ImportFile? = Screenshots.flag("-importSample") ? ImportFile(text: """
+    TCGplayer Id,Set Name,Product Name,Number,Condition,Total Quantity,Printing,Language
+    ,Evolving Skies,Umbreon VMAX,215/203,Near Mint,1,Holofoil,English
+    ,Crown Zenith,Pikachu,160/159,Lightly Played,2,Holofoil,English
+    ,Obsidian Flames,Charizard ex,125/197,Near Mint,1,Holofoil,English
+    ,Paldea Evolved,Magikarp,080/193,Moderately Played,3,Normal,English
+    ,,Eevee,,Near Mint,1,,English
+    ,Base Set,Not A Real Card,999/102,Near Mint,1,,English
+    ,Obsidian Flames,Pidgey,162/197,Near Mint,1,Normal,German
+    """) : nil
+    /// One toast for this screen.
     @State private var toast: String?
     var onScan: () -> Void
 

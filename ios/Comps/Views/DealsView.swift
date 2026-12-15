@@ -3,7 +3,7 @@ import SwiftUI
 @MainActor
 struct DealsView: View {
     @State private var tab: Pane = Screenshots.value("-pane") == "marketplace" ? .marketplace : .undervalued
-    @State private var kind: String? = nil
+    @State private var kind: String? = Screenshots.flag("-watching") ? "watching" : nil
     @State private var sort = "profit"
     @State private var allDeals: [Deal] = []
     @State private var allSpreads: [Spread] = []

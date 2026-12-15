@@ -142,6 +142,12 @@ enum Screenshots {
             }
             context.insert(h)
         }
+        // TEMPORARY SCREENSHOT BRANCH ONLY (never merged): three watched cards with targets.
+        for (q, target) in [("Umbreon VMAX 215/203", 2000.0), ("Charizard ex 199/165", 100.0), ("Pikachu 025/165", nil as Double?)] {
+            if let c = await Catalog.shared.search(q, limit: 1).first {
+                Watchlist.shared.watch(c.id, variant: c.variant, target: target ?? (c.price.map { ($0 * 1.2).rounded() }), alert: q.hasPrefix("Umbreon"))
+            }
+        }
         // TEMPORARY SCREENSHOT BRANCH ONLY (never merged): a played copy and a real Jumbo card.
         if let c = await Catalog.shared.search("Pikachu 025/165", limit: 1).first {
             let h = Holding(cardID: c.id, game: c.game, name: c.name, setName: c.setName, number: c.number, imageURL: c.image,

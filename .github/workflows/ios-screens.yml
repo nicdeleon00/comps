@@ -92,6 +92,10 @@ jobs:
           # TEMPORARY SCREENSHOT BRANCH ONLY: sample condition prices, a played copy and a Jumbo card.
           shoot detail-cond -tab collection -detail -sampleCond
           shoot detail-jumbo -tab collection -detailJumbo
+          shoot watch-sheet -tab collection -detail -watchSheet
+          shoot deals-watching -tab deals -watching
+          shoot import -tab collection -importSample
+          shoot paid-sheet -tab collection -paidSheet
           # The largest accessibility text size (Settings > Accessibility > Larger Text).
           xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large
           shoot detail-ax -tab collection -detail
