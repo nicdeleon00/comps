@@ -246,7 +246,7 @@ function SlotTile({ s, mode, i, onOpen }: { s: Slot; mode: Mode; i: number; onOp
       <div class="binder-meta">
         <div class="binder-name ellipsis">{s.name}</div>
         <div class="binder-row">
-          <span class="faint num">#{s.number}</span>
+          <span class="muted num">#{s.number}</span>
           <b class="num">{done ? <span class="up">Have</span> : money(cost)}</b>
         </div>
         <div class="pchips">
@@ -308,7 +308,7 @@ function SlotSheet({ slot, items, onClose }: { slot: Slot; items: Holding[]; onC
               );
             })}
           </ul>
-          <p class="faint ms-note">Marking a printing adds a near-mint copy to your collection; edit it there for condition, grade or cost.</p>
+          <p class="muted ms-note">Marking a printing adds a near-mint copy to your collection; edit it there for condition, grade or cost.</p>
         </div>
       </div>
     </Sheet>

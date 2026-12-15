@@ -102,7 +102,7 @@ export function ImportSheet({ have, onClose }: { have: Holding[]; onClose: () =>
             <span>Skip cards I already have</span>
             <span class="switch"><input type="checkbox" checked={skipHave} onChange={(e) => setSkipHave((e.target as HTMLInputElement).checked)} /><span /></span>
           </label>
-          {filter === 'check' && count('check') > 0 && <p class="faint import-note">Check rows aren't added. Remove the ones that are wrong; the rest need picking by hand for now.</p>}
+          {filter === 'check' && count('check') > 0 && <p class="muted import-note">Check rows aren't added. Remove the ones that are wrong; the rest need picking by hand for now.</p>}
           <div class="import-rows">
             {shown.slice(0, 300).map((x) => {
               const dup = x.status === 'ready' && skipHave && alreadyHave(x);
@@ -112,8 +112,8 @@ export function ImportSheet({ have, onClose }: { have: Holding[]; onClose: () =>
                   <div class="row-main">
                     <div class="row-title"><span class="t">{x.card?.name ?? x.row.name ?? 'Unknown card'}</span></div>
                     <div class="row-sub">{x.card ? cardLine(x.card) : `File: "${x.row.line}"`}</div>
-                    {x.card && x.status !== 'ready' && <div class="row-meta faint">File: "{x.row.line}"</div>}
-                    {dup ? <div class="row-meta faint">Already in your collection</div> : x.reasons.length > 0 && <div class="row-meta faint">{x.reasons.join(' · ')}</div>}
+                    {x.card && x.status !== 'ready' && <div class="row-meta muted">File: "{x.row.line}"</div>}
+                    {dup ? <div class="row-meta muted">Already in your collection</div> : x.reasons.length > 0 && <div class="row-meta muted">{x.reasons.join(' · ')}</div>}
                   </div>
                   {x.status !== 'missing' && <span class="qty num">×{x.row.quantity}</span>}
                   {x.status !== 'missing' && <GradeBadge grader={x.row.grader} grade={x.row.grade} condition={x.row.condition} />}
@@ -123,8 +123,8 @@ export function ImportSheet({ have, onClose }: { have: Holding[]; onClose: () =>
                 </div>
               );
             })}
-            {shown.length > 300 && <p class="faint import-note">And {(shown.length - 300).toLocaleString()} more.</p>}
-            {!shown.length && <p class="faint import-note">Nothing here.</p>}
+            {shown.length > 300 && <p class="muted import-note">And {(shown.length - 300).toLocaleString()} more.</p>}
+            {!shown.length && <p class="muted import-note">Nothing here.</p>}
           </div>
         </>
       )}

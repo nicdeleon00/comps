@@ -100,7 +100,7 @@ export function MarketPage() {
                 <Thumb card={c} size="lg" />
                 <div class="binder-meta">
                   <div class="binder-name ellipsis">{c.name}</div>
-                  <div class="binder-row"><span class="faint num">{c.number}{c.total ? `/${c.total}` : ''}</span><b class="num">{money(c.price)}</b></div>
+                  <div class="binder-row"><span class="muted num">{c.number}{c.total ? `/${c.total}` : ''}</span><b class="num">{money(c.price)}</b></div>
                 </div>
               </Link>
             ))}
