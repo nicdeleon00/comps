@@ -358,7 +358,7 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
           const row = byId.get(w.cardId);
           if (!row) return [];
           const card = cardFromRow(row, idx, w.variant);
-          return [{ card, variant: w.variant ?? card.variant, variantLabel: '', target: w.target, bestAsk: null, hit: w.target != null && card.price != null && card.price <= w.target, createdAt: w.createdAt }];
+          return [{ card, variant: w.variant ?? card.variant, variantLabel: '', target: w.target, bestAsk: null, hit: w.target != null && card.price != null && card.price <= w.target, alert: Boolean(w.alert && w.target != null), createdAt: w.createdAt }];
         }),
       };
     }
@@ -444,7 +444,10 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
   }
   if (path === '/api/watchlist' && method === 'PUT') {
     const list = LS.get<any[]>('watchlist', []).filter((w) => !(w.cardId === body.cardId && (w.variant ?? null) === (body.variant ?? null)));
-    list.unshift({ cardId: body.cardId, variant: body.variant ?? null, target: body.target != null && body.target !== '' ? Number(body.target) : null, createdAt: Date.now() });
+    const prev = LS.get<any[]>('watchlist', []).find((w) => w.cardId === body.cardId && (w.variant ?? null) === (body.variant ?? null));
+    const target = body.target != null && body.target !== '' ? Number(body.target) : null;
+    // alert: tell me when it's at or under the target (only with a target; docs/design/wishlist.md).
+    list.unshift({ cardId: body.cardId, variant: body.variant ?? null, target, alert: target != null && Boolean(body.alert), createdAt: prev?.createdAt ?? Date.now() });
     LS.set('watchlist', list);
     markDataChanged();
     return { ok: true };

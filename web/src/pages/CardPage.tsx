@@ -11,6 +11,7 @@ import { HoldingSheet } from '../components/HoldingSheet';
 import { dealReason } from '../components/Rows';
 import { IconExternal, IconPlus, IconStar, IconStarFill, IconPencil, IconBack } from '../components/icons';
 import { ListingRow } from '../components/Marketplace';
+import { useAlertSetup } from '../components/PriceAlerts';
 import { useListings } from '../lib/marketplace';
 
 const RANGES = [
@@ -181,18 +182,44 @@ function MarketplaceListings({ cardId }: { cardId: string }) {
 function WatchSheet({ d, variant, onClose }: { d: CardDetail; variant: string; onClose: () => void }) {
   const cur = d.watch.find((w) => w.variant === variant);
   const [target, setTarget] = useState(cur?.target != null ? String(cur.target) : '');
+  const [alert, setAlert] = useState<boolean>(cur ? Boolean(cur.alert) : true);
+  const alerts = useAlertSetup();
+  const price = d.variants.find((x) => x.variant === variant)?.price ?? null;
+  const save = async (close: () => void) => {
+    try {
+      await put('/api/watchlist', { cardId: d.card.id, variant, target: target || null, alert: Boolean(target) && alert && alerts.signedIn });
+      invalidate('/api/');
+      toast(cur ? 'Watchlist updated' : 'Added to watchlist');
+      close();
+    } catch {
+      toast("Couldn't save. Try again when you're online.");
+    }
+  };
   return (
     <Sheet title={cur ? 'Watching' : 'Watch this card'} onClose={onClose}
       footer={(close) => (
         <>
           {cur && <button class="btn danger push-left" onClick={async () => { await del(`/api/watchlist/${encodeURIComponent(d.card.id)}?variant=${variant}`); invalidate('/api/'); toast('Stopped watching'); close(); }}>Stop watching</button>}
           <button class="btn" onClick={close}>Cancel</button>
-          <button class="btn primary" onClick={async () => { await put('/api/watchlist', { cardId: d.card.id, variant, target: target || null }); invalidate('/api/'); toast('Added to watchlist'); close(); }}>Save</button>
+          <button class="btn primary" onClick={() => save(close)}>Save</button>
         </>
       )}>
       <div class="sheet-body">
-        <p class="note sheet-intro">Watched cards are scanned for live listings first. Set a target and the watchlist flags it when the market gets there.</p>
-        <Field label="Target price (optional)"><MoneyInput value={target} onValue={setTarget} placeholder={d.variants[0]?.price ? String(Math.round(d.variants[0].price * 0.85)) : ''} /></Field>
+        <p class="note sheet-intro">Watched cards are checked for live listings first. Set a target to be told when the price gets there.</p>
+        <Field label="Target price (optional)" hint={price != null ? `Today: ${money(price)} market, raw · Near Mint` : 'No market price yet'}>
+          <MoneyInput value={target} onValue={setTarget} placeholder="" />
+        </Field>
+        {target && (
+          <>
+            <label class={`watch-alert${alerts.signedIn ? '' : ' off'}`}>
+              <span>Alert me when it's at or under this price</span>
+              <span class="switch"><input type="checkbox" checked={alerts.signedIn && alert} disabled={!alerts.signedIn} onChange={(e) => setAlert((e.target as HTMLInputElement).checked)} /><span /></span>
+            </label>
+            {!alerts.signedIn
+              ? <p class="faint watch-hint">Sign in to get alerts. <Link href="/settings#account">Sign in</Link></p>
+              : !alerts.topic && alert && <p class="faint watch-hint"><Link href="/settings#alerts">Set up alerts in Settings</Link></p>}
+          </>
+        )}
       </div>
     </Sheet>
   );

@@ -6,10 +6,11 @@ import { Thumb } from '../components/Thumb';
 import { CardSub } from '../components/Rows';
 import { Delta, Empty, SkRows, toast, JumboBadge } from '../components/ui';
 import { openPalette } from '../components/Palette';
-import { IconPlus, IconStar, IconX } from '../components/icons';
+import { IconPlus, IconStar, IconX, IconBell } from '../components/icons';
+import { useAlertSetup } from '../components/PriceAlerts';
 import { Header } from './shared';
 
-type Item = { card: Card; variant: string; variantLabel: string; target: number | null; bestAsk: number | null; hit: boolean; createdAt: number };
+type Item = { card: Card; variant: string; variantLabel: string; target: number | null; bestAsk: number | null; hit: boolean; alert?: boolean; createdAt: number };
 
 export function WatchlistPage() {
   const { data, loading } = useData<{ items: Item[] }>('/api/watchlist');
@@ -23,16 +24,25 @@ export function WatchlistPage() {
   };
   const items = data?.items ?? [];
   const hits = items.filter((i) => i.hit).length;
+  const alerting = items.filter((i) => i.alert).length;
+  const setup = useAlertSetup();
 
   return (
     <div class="page">
       <Header title="Watchlist" actions={<button class="btn primary" onClick={add}><IconPlus size={17} />Watch a card</button>}>
         {data && <span>{items.length} card{items.length === 1 ? '' : 's'}{hits ? ` · ${hits} at or under target` : ''} · scanned for live listings first</span>}
       </Header>
+      {alerting > 0 && (!setup.signedIn || !setup.topic) && (
+        <div class="panel watch-banner">
+          {!setup.signedIn
+            ? <><span>Alerts need an account. Sign in to be told when a card hits its target.</span><Link class="btn sm" href="/settings#account">Sign in</Link></>
+            : <><span>Alerts are on for {alerting} card{alerting === 1 ? '' : 's'}, but nowhere to send them yet.</span><Link class="btn sm" href="/settings#alerts">Set up alerts</Link></>}
+        </div>
+      )}
       {loading && !data && <SkRows n={5} />}
       {data && !items.length && (
         <Empty icon={<IconStar size={26} />} title="Nothing watched yet" action={<button class="btn primary" onClick={add}>Find a card</button>}>
-          Watch cards you want to buy. They get priority in the eBay scan, and you can set a target price.
+          Watch cards you want to buy. Set a target price and Comps can tell you when it gets there.
         </Empty>
       )}
       {items.map((it, i) => {
@@ -42,7 +52,7 @@ export function WatchlistPage() {
             <Link href={cardHref(it.card.id)} prefetchUrl={cardApi(it.card.id)} class="holding-link" onClick={() => setHero(it.card.id)}>
               <Thumb card={it.card} />
               <div class="row-main">
-                <div class="row-title"><span class="t">{it.card.name}</span><JumboBadge set={it.card.set} />{it.hit && <span class="badge accent">At target</span>}</div>
+                <div class="row-title"><span class="t">{it.card.name}</span><JumboBadge set={it.card.set} />{it.hit && <span class="badge accent">At target</span>}{it.alert && <span class="watch-bell"><IconBell size={14} /><span class="sr-only">Alert on</span></span>}</div>
                 <CardSub c={it.card} extra={it.variantLabel} />
               </div>
             </Link>
