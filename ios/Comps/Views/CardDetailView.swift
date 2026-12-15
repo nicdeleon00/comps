@@ -223,6 +223,11 @@ struct CardDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func longHistory(_ data: [(date: Date, value: Double)]) -> Bool {
+        guard let first = data.first?.date, let last = data.last?.date else { return false }
+        return last.timeIntervalSince(first) > 300 * 86_400
+    }
+
     private var chart: some View {
         let data = chartData
         let up = (data.last?.value ?? 0) >= (data.first?.value ?? 0)
@@ -248,7 +253,13 @@ struct CardDetailView: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 3)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).day()) }
+            // Over a long history the marks land on Jan 1 of each year, so "Jan 1" showed twice:
+            // past ~10 months the labels say month and year instead ("Jan 2025").
+            if longHistory(data) {
+                AxisMarks(values: .automatic(desiredCount: 3)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).year()) }
+            } else {
+                AxisMarks(values: .automatic(desiredCount: 3)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).day()) }
+            }
         }
         .chartXSelection(value: $selected)
         .sensoryFeedback(.selection, trigger: selected)
