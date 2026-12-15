@@ -11,6 +11,11 @@ struct DealsView: View {
     @State private var marketDealsOnly = true
     @State private var loading = false
     @State private var error: String?
+    /// Watched cards with today's price for the watched printing (the "Watching" chip).
+    @State private var watched: [WatchedCard] = []
+
+    /// The "Watching" chip's value in `kind`.
+    private static let watchingKind = "watching"
 
     enum Pane: String, CaseIterable { case undervalued = "Undervalued", grading = "Raw → Graded", marketplace = "Marketplace" }
 
@@ -32,7 +37,8 @@ struct DealsView: View {
                     .pickerStyle(.segmented)
                     .listRowSeparator(.hidden)
                 if tab == .undervalued {
-                    ChipBar(options: kinds, selection: $kind)
+                    let n = Watchlist.shared.items.count
+                    ChipBar(options: [(Optional(Self.watchingKind), n > 0 ? "Watching (\(n))" : "Watching")] + kinds, selection: $kind)
                         .listRowSeparator(.hidden)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 } else if tab == .marketplace {
@@ -57,6 +63,13 @@ struct DealsView: View {
 
             Section {
                 switch tab {
+                case .undervalued where kind == Self.watchingKind:
+                    ForEach(watched) { w in
+                        NavigationLink(value: w.card) { WatchRow(watched: w) }
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) { Watchlist.shared.stopWatching(w.card.id) } label: { Label("Stop watching", systemImage: "star.slash") }
+                            }
+                    }
                 case .undervalued:
                     ForEach(shownDeals.prefix(150)) { d in
                         NavigationLink(value: d.card) { DealRow(deal: d) }
@@ -74,7 +87,13 @@ struct DealsView: View {
                         }
                     }
                 }
-                if !loading && isEmpty && error == nil {
+                if tab == .undervalued && kind == Self.watchingKind {
+                    if Watchlist.shared.items.isEmpty {
+                        ContentUnavailableView("Nothing watched yet", systemImage: "star",
+                                               description: Text("Tap the star on a card to watch it and set a target price."))
+                            .listRowSeparator(.hidden)
+                    }
+                } else if !loading && isEmpty && error == nil {
                     Text(emptyText).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
@@ -83,6 +102,7 @@ struct DealsView: View {
         .overlay { if loading && isEmpty { ProgressView() } }
         .refreshable { await load() }
         .task(id: tab.rawValue) { await load() }
+        .task(id: Watchlist.shared.items.map(\.id)) { await loadWatched() }
     }
 
     private var shownMarket: [MarketListing] {
@@ -123,6 +143,19 @@ struct DealsView: View {
         case "breakEven": return xs.sorted { ($0.breakEven ?? 9) < ($1.breakEven ?? 9) }
         default: return xs.sorted { $0.profit > $1.profit }
         }
+    }
+
+    /// Today's price for each watched card's printing, from the on-phone catalog.
+    private func loadWatched() async {
+        await Catalog.shared.ensureLoaded()
+        var out: [WatchedCard] = []
+        for item in Watchlist.shared.items {
+            guard let card = await Catalog.shared.card(id: item.cardId) else { continue }
+            let variants = await Catalog.shared.variants(id: item.cardId)
+            let price = (variants.first { $0.variant == item.variant } ?? variants.first)?.price ?? card.price
+            out.append(WatchedCard(card: card, price: price, target: item.target, alert: item.alert))
+        }
+        watched = out
     }
 
     private func load() async {
@@ -190,5 +223,45 @@ private struct SpreadRow: View {
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// A watched card with today's raw Near Mint price for its printing.
+struct WatchedCard: Identifiable {
+    let card: CardSummary
+    let price: Double?
+    let target: Double?
+    let alert: Bool
+    var id: String { card.id }
+    /// The market price is at or under the target (both real).
+    var atTarget: Bool { if let price, let target { price <= target } else { false } }
+}
+
+/// A row in Deals → Watching: price, target, "At target" and the alert bell.
+struct WatchRow: View {
+    let watched: WatchedCard
+
+    var body: some View {
+        CardRow(card: watched.card) {
+            VStack(alignment: .trailing, spacing: 3) {
+                HStack(spacing: 5) {
+                    if watched.alert {
+                        Image(systemName: "bell.fill").font(.system(size: 12)).foregroundStyle(.secondary)
+                            .accessibilityLabel("Alert on")
+                    }
+                    Text(watched.price.map { Fmt.money($0) } ?? "No price yet")
+                        .font(.subheadline.weight(.semibold)).monospacedDigit()
+                }
+                Text(watched.target.map { "Target \(Fmt.money($0))" } ?? "No target")
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                if watched.atTarget {
+                    Text("At target")
+                        .font(.caption2.weight(.bold)).foregroundStyle(.tint)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
