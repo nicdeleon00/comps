@@ -1,7 +1,7 @@
 // Graded prices (PSA, CGC, BGS, SGC) from PokemonPriceTracker's free plan.
 //
-// The free plan gives 100 credits a day and a lookup with graded sales costs 2,
-// so each day we learn about 50 cards — and remember them. Every answer (even
+// The free plan gives 100 credits a day and a lookup with graded sales and condition prices costs 3,
+// so each day we learn about 32 cards — and remember them. Every answer (even
 // "no graded sales") is stored in the database that the scheduled refresh keeps,
 // and a card is only asked about again after weeks. The most valuable cards that
 // have never been looked up go first, so coverage grows every day without
@@ -11,7 +11,9 @@ import { upsertQuotes } from '../store.js';
 import { safeJSON, log } from '../lib/util.js';
 
 const BASE = process.env.PPT_BASE ?? 'https://www.pokemonpricetracker.com/api/v2';
-const COST = 2; // 1 credit for the card + 1 for graded sales
+// 1 credit for the card + 1 for graded sales (includeEbay) + 1 for price history (includeHistory),
+// which is the only place the API puts per-condition prices (priceHistory.variants / .conditions).
+const COST = 3;
 const DAY_MS = 86_400_000;
 const PRINTING_RANK = { normal: 0, holofoil: 1, unlimitedHolofoil: 2, reverseHolofoil: 3, '1stEditionNormal': 4, '1stEditionHolofoil': 5 };
 
@@ -29,18 +31,41 @@ const FIELD = { psa10: 'psa10', psa9: 'g9', psa8: 'g8', psa7: 'g7', bgs95: 'g95'
 
 // TCGplayer's condition names → ours.
 const CONDITION = { nearmint: 'NM', lightlyplayed: 'LP', moderatelyplayed: 'MP', heavilyplayed: 'HP', damaged: 'DMG' };
-const condKey = (k) => CONDITION[String(k).toLowerCase().replace(/[^a-z]/g, '')] ?? null;
-const printKey = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
+const CONDITION_ABBR = { nm: 'NM', lp: 'LP', mp: 'MP', hp: 'HP', dmg: 'DMG' };
+const letters = (k) => String(k ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const printKey = letters;
+/** "Lightly Played" → LP. With `printing`, also "Lightly Played Holofoil" / "Holofoil - Lightly Played" for that printing. */
+function condKey(k, printing) {
+  const w = letters(k);
+  const exact = CONDITION[w] ?? (/^[A-Za-z]{2,3}$/.test(String(k)) ? CONDITION_ABBR[w] : undefined);
+  if (exact) return exact;
+  if (!printing) return null;
+  for (const [name, c] of Object.entries(CONDITION)) {
+    if (w === name + printing || w === printing + name) return c;
+  }
+  return null;
+}
+const priceOf = (v) => (typeof v === 'object' && v ? num(v.market ?? v.marketPrice ?? v.latestPrice ?? v.price ?? v.avg ?? v.average ?? v.mid) : num(v));
 
-/** A { Condition name: price } table: real prices for each condition, never worked out from Near Mint. */
-function condTable(o) {
-  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+/** A { Condition name: price } table (or a list of { condition, price } rows): real prices for each condition, never worked out from Near Mint. */
+function condTable(o, printing) {
+  if (!o || typeof o !== 'object') return null;
   const out = {};
-  for (const [k, v] of Object.entries(o)) {
-    const c = condKey(k);
-    if (!c) continue;
-    const p = typeof v === 'object' && v ? num(v.market ?? v.marketPrice ?? v.price ?? v.avg ?? v.average ?? v.mid) : num(v);
-    if (p) out[c] = p;
+  if (Array.isArray(o)) {
+    for (const row of o) {
+      if (!row || typeof row !== 'object') continue;
+      const rowPrinting = row.printing ?? row.variant ?? row.subTypeName;
+      if (printing && rowPrinting != null && printKey(rowPrinting) !== printing) continue;
+      const c = condKey(row.condition ?? row.name ?? row.conditionName);
+      const p = priceOf(row);
+      if (c && p) out[c] ??= p;
+    }
+  } else {
+    for (const [k, v] of Object.entries(o)) {
+      const c = condKey(k, printing);
+      const p = c && priceOf(v);
+      if (p) out[c] ??= p;
+    }
   }
   return Object.keys(out).length ? out : null;
 }
@@ -49,13 +74,30 @@ function condTable(o) {
 export function conditionsFrom(card, variant) {
   const prices = card?.prices;
   if (!prices || typeof prices !== 'object') return null;
-  const direct = condTable(prices.conditions) ?? condTable(prices);
+  const want = printKey(variant ?? '');
+  // Documented layout (includeHistory=true): priceHistory.variants[printing][condition].latestPrice.
+  const hist = card?.priceHistory;
+  if (hist && typeof hist === 'object') {
+    const byPrint = hist.variants && typeof hist.variants === 'object' ? Object.entries(hist.variants) : [];
+    const mine = byPrint.find(([k]) => printKey(k) === want) ?? (byPrint.length === 1 ? byPrint[0] : null);
+    const fromHist = mine ? condTable(mine[1]) : null;
+    if (fromHist) return fromHist;
+    // All-printings table: only safe when it can't be another printing's prices.
+    const printings = card.printingsAvailable ?? Object.keys(prices.variants ?? {});
+    const onlyMine = !Array.isArray(printings) || printings.length <= 1 || printKey(prices.primaryPrinting) === want;
+    if (!byPrint.length && onlyMine) {
+      const all = condTable(hist.conditions);
+      if (all) return all;
+    }
+  }
+  const direct = condTable(prices.conditions, want) ?? condTable(prices, want) ?? condTable(card.conditions, want);
   const byPrinting = prices.variants ?? prices.printings ?? null;
-  if (byPrinting && typeof byPrinting === 'object') {
-    const want = printKey(variant ?? '');
+  if (byPrinting && typeof byPrinting === 'object' && !Array.isArray(byPrinting)) {
     const entries = Object.entries(byPrinting);
     const hit = entries.find(([k]) => printKey(k) === want) ?? (entries.length === 1 ? entries[0] : null);
     if (hit) return condTable(hit[1]?.conditions) ?? condTable(hit[1]) ?? direct;
+  } else if (Array.isArray(byPrinting)) {
+    return condTable(byPrinting, want) ?? direct;
   }
   return direct;
 }
@@ -133,9 +175,13 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
   const cards = pickCards(db, { limit: Math.max(0, Math.floor((budget - used) / COST)), minUsd: Number(settings.pptMinUsd) || 2, maxUsd: Number(settings.pptMaxUsd) || 5000, now });
   if (!cards.length) {
     log.info(`graded: nothing to look up (${used}/${budget} credits used today)`);
+    // No credits to spend: repeat the last layout we saw, so every run's log shows it.
+    const last = safeJSON(db.get(`SELECT value FROM settings WHERE key = '_pptShape'`)?.value, null);
+    if (last?.prices) log.info(`graded: last sample (${last.day}) — prices: ${last.prices}; condition prices read: ${last.cond ? 'yes' : 'no'}`);
     return 0;
   }
   let learned = 0;
+  let withCond = 0;
   let sampled = false;
   let asked = 0;
   const started = clock();
@@ -147,7 +193,7 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
     const pid = c.card_id.slice(4);
     let res;
     try {
-      res = await fetchImpl(`${BASE}/cards?tcgPlayerId=${pid}&includeEbay=true&days=30`, {
+      res = await fetchImpl(`${BASE}/cards?tcgPlayerId=${pid}&includeEbay=true&includeHistory=true&days=30`, {
         headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
         signal: AbortSignal.timeout(20000),
       });
@@ -164,13 +210,17 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
     const card = Array.isArray(body?.data) ? body.data[0] : body?.data ?? null;
     if (!sampled && card) {
       // Shape check in the run log (no prices), so format changes are easy to spot.
-      log.info(`graded: sample fields — card: ${Object.keys(card).slice(0, 25).join(', ')}; ebay: ${Object.keys(card.ebay ?? {}).join(', ')}; prices: ${shape(card.prices, 3)}`);
+      const prices = shape(card.prices, 3);
+      log.info(`graded: sample fields — card: ${Object.keys(card).slice(0, 25).join(', ')}; ebay: ${Object.keys(card.ebay ?? {}).join(', ')}; prices: ${prices}`);
+      db.run(`INSERT INTO settings(key, value) VALUES('_pptShape', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        JSON.stringify({ day: today, prices, cond: Boolean(conditionsFrom(card, c.variant)) }));
       sampled = true;
     }
     const graded = gradedFrom(card);
     const cond = conditionsFrom(card, c.variant);
     upsertQuotes(db, [{ cardId: c.card_id, variant: c.variant, source: 'ppt', currency: 'USD', data: { ...(graded ?? {}), ...(cond ? { cond } : {}), found: Boolean(graded), fetchedAt: now }, updatedAt: now }]);
     if (graded) learned++;
+    if (cond && Object.keys(cond).some((k) => k !== 'NM')) withCond++;
     progress(i + 1, cards.length);
     const remaining = res.headers.get('x-ratelimit-daily-remaining');
     if (remaining != null && Number(remaining) < COST) { used = budget; break; }
@@ -178,6 +228,6 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
   }
   saveUsage(db, today, used);
   const total = db.get(`SELECT COUNT(*) n FROM quotes WHERE source = 'ppt' AND data NOT LIKE '%"found":false%'`).n;
-  log.info(`graded: looked up ${asked} cards, ${learned} with graded sales · ${total} cards known in all · ${used}/${budget} credits today`);
+  log.info(`graded: looked up ${asked} cards, ${learned} with graded sales, ${withCond} with played-condition prices (LP/MP/HP/DMG) · ${total} cards known in all · ${used}/${budget} credits today`);
   return learned;
 }

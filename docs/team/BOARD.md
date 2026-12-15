@@ -5,7 +5,7 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 
 | id | owner | status | goal | done when |
 |---|---|---|---|---|
-| T1 | web | todo | Check the condition-price shape PokemonPriceTracker returns and make `conditionsFrom` read it | A "Prices & website" run shows LP/MP/HP prices stored for some cards, or the PR explains with log evidence that the API doesn't return them. Note: today's run spent all 96 free credits before the sample line, so make sure the sample is logged even when the daily budget is used up (e.g. keep 1 credit for it) |
+| T1 | web | review | Check the condition-price shape PokemonPriceTracker returns and make `conditionsFrom` read it | A "Prices & website" run shows LP/MP/HP prices stored for some cards, or the PR explains with log evidence that the API doesn't return them. Note: today's run spent all 96 free credits before the sample line, so make sure the sample is logged even when the daily budget is used up (e.g. keep 1 credit for it) |
 | T2 | uiux | todo | Spec for Jumbo cards: how they show up in search, the scanner, collection and prices on web and iOS | `docs/design/jumbo.md` merged |
 | T3 | security | done | First full audit of `supabase/schema.sql` (RLS, definer functions, what anon can call) | Findings in `docs/team/SECURITY.md`; small fixes in a PR |
 | T4 | ios | review | Scroll and memory check on Collection, History and Master Sets with 1,000+ cards; fix the worst problem | PR with a measured or clearly reasoned improvement, build green |

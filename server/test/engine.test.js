@@ -206,15 +206,20 @@ test('graded prices: free lookups are budgeted, remembered and prioritised', asy
     const pid = new URL(url).searchParams.get('tcgPlayerId');
     calls.push(pid);
     assert.equal(init.headers.Authorization, 'Bearer k');
-    return new Response(JSON.stringify(shapes[pid]), { status: 200, headers: { 'x-ratelimit-cost': '2' } });
+    return new Response(JSON.stringify(shapes[pid]), { status: 200, headers: { 'x-ratelimit-cost': '3' } });
   };
-  const settings = { pptApiKey: 'k', pptDailyCredits: 4, pptMinUsd: 2, pptMaxUsd: 5000 };
-  // Budget of 4 credits = 2 cards: the most valuable never-seen ones, at their regular printing.
+  const settings = { pptApiKey: 'k', pptDailyCredits: 6, pptMinUsd: 2, pptMaxUsd: 5000 };
+  // Budget of 6 credits = 2 cards: the most valuable never-seen ones, at their regular printing.
   assert.equal(await refreshGraded(db, settings, () => {}, { fetchImpl: fake, now, pause: 0 }), 2);
   assert.deepEqual(calls, ['1', '2']);
   const q1 = JSON.parse(db.get(`SELECT data FROM quotes WHERE card_id = 'tcg:1' AND source = 'ppt'`).data);
   assert.equal(db.get(`SELECT variant FROM quotes WHERE card_id = 'tcg:1' AND source = 'ppt'`).variant, 'holofoil');
   assert.deepEqual([q1.psa10, q1.g9, q1.volume], [1500, 600, 12]);
+  // The layout of the first answer is kept (names only), so runs with no credits left can still show it.
+  const kept = JSON.parse(db.get(`SELECT value FROM settings WHERE key = '_pptShape'`).value);
+  assert.equal(kept.day, '2026-11-04');
+  assert.equal(kept.cond, false);
+  assert.ok(!JSON.stringify(kept).includes('1500'), 'no prices in the saved layout');
   // Same day: budget spent, nothing more is asked.
   assert.equal(await refreshGraded(db, settings, () => {}, { fetchImpl: fake, now: now + 3600e3, pause: 0 }), 0);
   assert.equal(calls.length, 2);
@@ -292,6 +297,27 @@ test('condition prices are read from PokemonPriceTracker, never worked out from 
   // …by printing, choosing the card's printing…
   assert.deepEqual(conditionsFrom({ prices: { variants: { Holofoil: { 'Lightly Played': { marketPrice: 30 } }, 'Reverse Holofoil': { 'Lightly Played': { marketPrice: 5 } } } } }, 'reverseHolofoil'),
     { LP: 5 });
+  // …a list of rows, for the card's printing only…
+  assert.deepEqual(conditionsFrom({ prices: { conditions: [
+    { condition: 'Lightly Played', printing: 'Holofoil', price: 40 },
+    { condition: 'Lightly Played', printing: 'Normal', price: 4 },
+    { condition: 'Heavily Played', printing: 'Normal', market: 2 },
+  ] } }, 'normal'), { LP: 4, HP: 2 });
+  // …TCGplayer-style "Condition Printing" names and short names…
+  assert.deepEqual(conditionsFrom({ prices: { 'Near Mint Holofoil': 20, 'Moderately Played Holofoil': 11, 'Moderately Played Reverse Holofoil': 3 } }, 'holofoil'),
+    { NM: 20, MP: 11 });
+  assert.deepEqual(conditionsFrom({ prices: { conditions: { NM: 9, LP: 7, low: 1 } } }, 'normal'), { NM: 9, LP: 7 });
+  // The documented layout: price history by printing and condition (latest price).
+  const hist = { printingsAvailable: ['Holofoil', 'Reverse Holofoil'], prices: { market: 20, primaryPrinting: 'Holofoil', variants: { Holofoil: { printing: 'Holofoil', marketPrice: 20, conditionUsed: 'Near Mint' } } },
+    priceHistory: { variants: { Holofoil: { 'Near Mint': { latestPrice: 20, history: [] }, 'Lightly Played': { latestPrice: 16.5 }, 'Heavily Played': { latestPrice: 9 } }, 'Reverse Holofoil': { 'Lightly Played': { latestPrice: 4 } } } } };
+  assert.deepEqual(conditionsFrom(hist, 'holofoil'), { NM: 20, LP: 16.5, HP: 9 });
+  assert.deepEqual(conditionsFrom(hist, 'reverseHolofoil'), { LP: 4 });
+  // An all-printings table is never used for a printing it might not be about.
+  const mixed = { printingsAvailable: ['Holofoil', 'Reverse Holofoil'], prices: { primaryPrinting: 'Holofoil' }, priceHistory: { conditions: { 'Lightly Played': { latestPrice: 16 } } } };
+  assert.deepEqual(conditionsFrom(mixed, 'holofoil'), { LP: 16 });
+  assert.equal(conditionsFrom(mixed, 'reverseHolofoil'), null);
+  // The per-printing Near Mint snapshot alone has no condition prices.
+  assert.equal(conditionsFrom({ prices: { variants: { Normal: { printing: 'Normal', marketPrice: 3, lowPrice: 2, conditionUsed: 'Near Mint' } } } }, 'normal'), null);
   // …and nothing at all when there aren't any (no guessing).
   assert.equal(conditionsFrom({ prices: { market: 10, low: 8 } }, 'normal'), null);
   assert.equal(conditionsFrom({}, 'normal'), null);
