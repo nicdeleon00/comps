@@ -2,6 +2,14 @@
 
 Written by the Security agent. Newest first. Each finding has: what, where, how bad (low / medium / high), suggested fix, and status.
 
+## 2026-12-15: shared phones and browsers (found reviewing #59)
+
+**B1: one person's synced data can end up in the next person's account** (low, partly fixed)
+- What: on the first sync in a browser or phone, local data is merged into the account. That's meant for cards added while signed out. But if person A's data is still there when person B signs in, it merges into B's account.
+- Website: sign-out clears cards and watchlist (`forgetLocalData`), and now settings too, which will hold the price-alert topic (PR `agent/security/signout-settings`). Still open: when a refresh token stops working, `supabase.ts` signs the person out (`store(null)`) without clearing local data.
+- iPhone watchlist: fixed in #59 (the local copy remembers its owner). Still open: check `CollectionSync` (cards) on the phone the same way.
+- Fix for what's left: record the last owner's user id with local data (web `syncState().userId` already exists). On a first sync for a **different** user, drop local data instead of merging. Merge only data that was never synced to any account.
+
 ## 2026-12-15: review of `scripts/apply-schema.mjs` (live database changes)
 
 What's good: every public table is copied into the private `comps_backup` schema first, with access revoked from `anon`/`authenticated`. The website and app can't reach that schema, because only `public` is served. `schema.sql` runs in one transaction, so a failure changes nothing. The only values put into SQL are a hex hash and table names read from `pg_tables`. The token never touches the repo or the log, and a row-count check runs afterwards.
