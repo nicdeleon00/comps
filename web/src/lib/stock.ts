@@ -34,10 +34,11 @@ const inRange = (s: StockStore, f: StockFilter) => (!f.chain || s.chain === f.ch
 export function byStore(doc: StockDoc, f: StockFilter): StoreGroup[] {
   const products = new Map(doc.products.map((p) => [p.id, p]));
   const lines = new Map<string, StoreGroup['items']>();
+  const hiddenAt = new Set<string>();
   for (const entry of doc.stock) {
     const product = products.get(entry.p);
     if (!product || (f.inStockOnly && !entry.in) || (f.query && !matches(product.name, f.query))) continue;
-    if (!f.showHidden && isDoubtful(entry)) continue;
+    if (!f.showHidden && isDoubtful(entry)) { hiddenAt.add(entry.s); continue; }
     if (!lines.has(entry.s)) lines.set(entry.s, []);
     lines.get(entry.s)!.push({ entry, product });
   }
@@ -47,7 +48,8 @@ export function byStore(doc: StockDoc, f: StockFilter): StoreGroup[] {
     const items = (lines.get(store.id) ?? []).sort((a, b) =>
       Number(b.entry.in) - Number(a.entry.in) || (a.entry.in ? a.product.name.localeCompare(b.product.name) : b.entry.since - a.entry.since));
     const inStock = items.filter((i) => i.entry.in).length;
-    if ((f.inStockOnly || f.query) && !items.length) continue;
+    // Nothing left to show: no card, rather than an empty one (a store whose lines are all hidden, too).
+    if ((f.inStockOnly || f.query || hiddenAt.has(store.id)) && !items.length) continue;
     out.push({ store, chainName: doc.chains[store.chain]?.name ?? store.chain, exact: Boolean(doc.chains[store.chain]?.exact), inStock, items });
   }
   return out.sort((a, b) => (a.store.distance ?? 1e9) - (b.store.distance ?? 1e9));

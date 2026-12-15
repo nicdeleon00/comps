@@ -71,3 +71,10 @@ test('results that are likely not really there are hidden unless asked for, with
   assert.equal(hiddenCount(d, { ...all, miles: 5 }), 0, 'only counts stores in range');
   assert.equal(hiddenCount(d, { ...all, query: 'tin' }), 0, 'and matching the search');
 });
+
+test('a store whose only lines are hidden gets no empty card', () => {
+  const d = structuredClone(doc);
+  d.stock.find((e) => e.s === 'dg:9').rel = { ok: false, score: 0.55, why: 'Same count (3) for 8 days, never sold down' };
+  assert.ok(!byStore(d, all).some((g) => g.store.id === 'dg:9'));
+  assert.ok(byStore(d, { ...all, showHidden: true }).some((g) => g.store.id === 'dg:9'));
+});

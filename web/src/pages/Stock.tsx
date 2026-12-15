@@ -48,6 +48,8 @@ const miles = (d: number | null) => (d == null ? '' : `${d < 10 ? d.toFixed(1) :
 const mapUrl = (s: StoreGroup['store'], chain: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([chain, s.address, s.city, s.state, s.zip].filter(Boolean).join(' '))}`;
 
 function Status({ e }: { e: StockEntry }) {
+  // A doubtful line doesn't get the green pill: that would contradict its reason.
+  if (isDoubtful(e)) return <span class="stock-status out">Doubtful</span>;
   return <span class={`stock-status ${!e.in ? 'out' : e.low ? 'low' : 'in'}`}>{stockLabel(e)}</span>;
 }
 
@@ -74,7 +76,7 @@ function Picture({ src, name }: { src: string | null; name: string }) {
 /** Why a shown-on-request result is doubtful, in one line (server/src/stock/reliability.js). */
 function Doubt({ e }: { e: StockEntry }) {
   if (!isDoubtful(e)) return null;
-  return <div class="stock-why">Likely not there: {e.rel?.why ?? 'its history looks off'}</div>;
+  return <div class="stock-why">{e.rel?.why ?? 'Its history looks off'}</div>;
 }
 
 function StoreCard({ g }: { g: StoreGroup }) {
@@ -219,8 +221,8 @@ export function StockPage() {
 
         {hidden > 0 && (
           <div class="stock-hidden">
-            <span class="muted">{hidden} result{hidden === 1 ? '' : 's'} {showHidden ? 'marked' : 'hidden'}: likely not really in stock.</span>
-            <button class="btn sm" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>{showHidden ? 'Hide them' : `Show ${hidden} hidden`}</button>
+            <span class="muted">{hidden.toLocaleString()} {showHidden ? 'marked' : 'hidden'}: probably not on the shelf.</span>
+            <button class="btn sm" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>{showHidden ? 'Hide them' : 'Show them'}</button>
           </div>
         )}
         {!count && (
