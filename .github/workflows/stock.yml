@@ -46,10 +46,10 @@ jobs:
         run: |
           if [ -n "$STOCK_ZIP" ]; then echo "ready=1" >> "$GITHUB_OUTPUT"; else echo "Stock checks aren't set up yet: add the STOCK_ZIP secret (see the top of this workflow)."; fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: steps.setup.outputs.ready
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: steps.setup.outputs.ready
         with:
           node-version: 22
