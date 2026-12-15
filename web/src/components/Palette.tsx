@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { get, prefetch } from '../lib/api';
 import { navigate } from '../lib/router';
-import { money, cardLine, cardHref, cardApi } from '../lib/format';
+import { money, cardHref, cardApi } from '../lib/format';
 import { JumboBadge } from './ui';
 import type { Card } from '../lib/types';
 import { Thumb } from './Thumb';
+import { CardSub } from './Rows';
 import { IconSearch } from './icons';
 
 export type PaletteOpts = { onPick?: (c: Card) => void; placeholder?: string };
@@ -85,7 +86,7 @@ export function Palette({ opts, onClose }: { opts: PaletteOpts; onClose: () => v
               <Thumb card={c} />
               <div class="row-main" style={{ textAlign: 'left' }}>
                 <div class="row-title"><span class="t">{c.name}</span><JumboBadge set={c.set} /></div>
-                <div class="row-sub">{cardLine(c)}{c.series ? ` · ${c.series}` : ''}</div>
+                <CardSub c={c} />
               </div>
               <div class="row-right"><div class="row-value">{money(c.price)}</div></div>
             </button>

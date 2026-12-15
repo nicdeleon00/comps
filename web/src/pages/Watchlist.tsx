@@ -1,8 +1,9 @@
 import { useData, put, del, invalidate } from '../lib/api';
 import { Link, setHero } from '../lib/router';
-import { money, pct, cardLine, cardHref, cardApi } from '../lib/format';
+import { money, pct, cardHref, cardApi } from '../lib/format';
 import type { Card } from '../lib/types';
 import { Thumb } from '../components/Thumb';
+import { CardSub } from '../components/Rows';
 import { Delta, Empty, SkRows, toast, JumboBadge } from '../components/ui';
 import { openPalette } from '../components/Palette';
 import { IconPlus, IconStar, IconX } from '../components/icons';
@@ -42,7 +43,7 @@ export function WatchlistPage() {
               <Thumb card={it.card} />
               <div class="row-main">
                 <div class="row-title"><span class="t">{it.card.name}</span><JumboBadge set={it.card.set} />{it.hit && <span class="badge accent">At target</span>}</div>
-                <div class="row-sub">{cardLine(it.card)}{it.variantLabel ? ` · ${it.variantLabel}` : ''}</div>
+                <CardSub c={it.card} extra={it.variantLabel} />
               </div>
             </Link>
             <div class="row-right w-target">
