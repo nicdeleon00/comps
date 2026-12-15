@@ -142,6 +142,21 @@ enum Screenshots {
             }
             context.insert(h)
         }
+        // TEMPORARY SCREENSHOT BRANCH ONLY (never merged): a played copy and a real Jumbo card.
+        if let c = await Catalog.shared.search("Pikachu 025/165", limit: 1).first {
+            let h = Holding(cardID: c.id, game: c.game, name: c.name, setName: c.setName, number: c.number, imageURL: c.image,
+                            variant: c.variant, condition: "MP", quantity: 2)
+            h.createdAt = Date().addingTimeInterval(-3600)
+            context.insert(h)
+        }
+        for q in ["charizard jumbo", "pikachu jumbo", "jumbo"] {
+            if let c = await Catalog.shared.search(q, limit: 40).first(where: { Jumbo.isJumbo(setName: $0.setName) }) {
+                let h = Holding(cardID: c.id, game: c.game, name: c.name, setName: c.setName, number: c.number, imageURL: c.image, variant: c.variant)
+                h.createdAt = Date().addingTimeInterval(-1800)
+                context.insert(h)
+                break
+            }
+        }
         try? context.save()
         await Portfolio.reprice(context: context)
         // A gently rising value history for the chart.
