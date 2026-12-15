@@ -218,6 +218,16 @@ test('graded prices: free lookups are budgeted, remembered and prioritised', asy
   await refreshGraded(db, settings, () => {}, { fetchImpl: fake, now: now + 86400e3, pause: 0 });
   assert.deepEqual(calls, ['1', '2', '3', '5']);
   assert.equal(JSON.parse(db.get(`SELECT data FROM quotes WHERE card_id = 'tcg:3'`).data).found, false);
+  // A paid plan's credits don't fit in one run: it stops at the time limit, so the job can save.
+  {
+    const db2 = openDatabase(':memory:');
+    for (let i = 1; i <= 6; i++) db2.run('INSERT INTO valuations (card_id, variant, raw, confidence, sources, updated_at) VALUES (?,?,?,?,?,?)', `tcg:${i}`, 'normal', 50 + i, 1, 1, now);
+    let t = 0;
+    const asked = [];
+    const slow = async (url) => { asked.push(url); t += 10 * 60_000; return new Response(JSON.stringify({ data: [{ ebay: {} }] }), { status: 200 }); };
+    await refreshGraded(db2, { ...settings, pptDailyCredits: 20000, pptMaxMinutes: 25 }, () => {}, { fetchImpl: slow, now, pause: 0, clock: () => t });
+    assert.equal(asked.length, 3, 'stops once 25 minutes have passed');
+  }
   assert.equal(pickCards(db, { limit: 10, minUsd: 2, maxUsd: 5000, now: now + 2 * 86400e3 }).length, 0, 'nothing is re-asked within weeks');
   assert.deepEqual(pickCards(db, { limit: 10, minUsd: 2, maxUsd: 5000, now: now + (ttlDays(400, true) + 1) * 86400e3 }).map((c) => c.card_id), ['tcg:1'], 'pricey cards are re-checked first when stale');
   // Other response shapes, and valuation picking the graded prices up.

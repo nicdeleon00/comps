@@ -148,7 +148,7 @@ The app and the extension point at this site by default. In the app, scan the co
 
 | Secret | Cost | Adds |
 |---|---|---|
-| `PPT_API_KEY` | free ([PokemonPriceTracker](https://www.pokemonpricetracker.com/pokemon-card-api)) | Graded prices (PSA, CGC, BGS). The free plan covers about 50 cards a day. Comps looks up the most valuable cards first, remembers every answer and re-checks a card only every few weeks, so coverage grows daily. |
+| `PPT_API_KEY` | free ([PokemonPriceTracker](https://www.pokemonpricetracker.com/pokemon-card-api)) | Graded prices (PSA, CGC, BGS). The free plan covers about 50 cards a day. Comps looks up the most valuable cards first, remembers every answer and re-checks a card only every few weeks, so coverage grows daily. The $9.99/month API plan (20,000 credits a day) covers about 8,000 cards a day: subscribe on the same account (the key stays the same) and add the Actions **variable** `PPT_DAILY_CREDITS` = `20000`. Each refresh spends at most 25 minutes on it (`PPT_MAX_MINUTES`). |
 | `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | free ([eBay developers](https://developer.ebay.com/my/keys), production keyset) | Live eBay listings, the strongest "underpriced" signal. |
 | `PRICECHARTING_TOKEN` | paid | Graded prices for every card at once. Not needed. |
 

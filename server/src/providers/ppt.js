@@ -87,7 +87,7 @@ function saveUsage(db, today, credits) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** One refresh run: spends what's left of today's credits on the next cards. Returns cards learned. */
-export async function refreshGraded(db, settings, progress = () => {}, { fetchImpl = fetch, now = Date.now(), pause = 1100 } = {}) {
+export async function refreshGraded(db, settings, progress = () => {}, { fetchImpl = fetch, now = Date.now(), pause = 1100, clock = Date.now } = {}) {
   const key = settings.pptApiKey;
   if (!key) return 0;
   const today = new Date(now).toISOString().slice(0, 10);
@@ -100,7 +100,13 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
   }
   let learned = 0;
   let sampled = false;
+  let asked = 0;
+  const started = clock();
+  const maxMs = (Number(settings.pptMaxMinutes) || 25) * 60_000;
   for (const [i, c] of cards.entries()) {
+    // Out of time for this run: the rest wait for the next one (credits left today still count).
+    if (clock() - started > maxMs) { log.info(`graded: stopping after ${Math.round(maxMs / 60_000)} minutes; the rest go next run`); break; }
+    asked++;
     const pid = c.card_id.slice(4);
     let res;
     try {
@@ -134,6 +140,6 @@ export async function refreshGraded(db, settings, progress = () => {}, { fetchIm
   }
   saveUsage(db, today, used);
   const total = db.get(`SELECT COUNT(*) n FROM quotes WHERE source = 'ppt' AND data NOT LIKE '%"found":false%'`).n;
-  log.info(`graded: looked up ${cards.length} cards, ${learned} with graded sales · ${total} cards known in all · ${used}/${budget} credits today`);
+  log.info(`graded: looked up ${asked} cards, ${learned} with graded sales · ${total} cards known in all · ${used}/${budget} credits today`);
   return learned;
 }

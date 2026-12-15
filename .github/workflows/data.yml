@@ -36,6 +36,8 @@ jobs:
     env:
       DATA_DIR: ${{ github.workspace }}/data
       PPT_API_KEY: ${{ secrets.PPT_API_KEY }}
+      # Graded-price credits a day: 96 for the free plan; 20000 for the $9.99 API plan.
+      PPT_DAILY_CREDITS: ${{ vars.PPT_DAILY_CREDITS }}
       PRICECHARTING_TOKEN: ${{ secrets.PRICECHARTING_TOKEN }}
       EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
       EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}

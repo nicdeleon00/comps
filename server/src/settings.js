@@ -7,6 +7,9 @@ const DEFAULTS = {
   pptDailyCredits: 96,
   pptMinUsd: 2,
   pptMaxUsd: 5000,
+  // Minutes one refresh may spend on graded lookups (a paid plan has far more credits than fit
+  // in one run; the job must finish in time to save what it learned).
+  pptMaxMinutes: 25,
   pricechartingToken: '',
   ebayClientId: '',
   ebayClientSecret: '',
@@ -33,6 +36,7 @@ const DEFAULTS = {
 const ENV = {
   pptApiKey: 'PPT_API_KEY',
   pptDailyCredits: 'PPT_DAILY_CREDITS',
+  pptMaxMinutes: 'PPT_MAX_MINUTES',
   pricechartingToken: 'PRICECHARTING_TOKEN',
   ebayClientId: 'EBAY_CLIENT_ID',
   ebayClientSecret: 'EBAY_CLIENT_SECRET',
