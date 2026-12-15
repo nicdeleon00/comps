@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byStore, byProduct, stockLabel, logLabel, radiusOptions, isStale } from '../../web/src/lib/stock.ts';
+import { byStore, byProduct, hiddenCount, stockLabel, logLabel, radiusOptions, isStale } from '../../web/src/lib/stock.ts';
 
 const store = (id, distance, chain = 'bestbuy') => ({ id: `${chain}:${id}`, chain, number: String(id), name: `Store ${id}`, distance });
 const product = (id, name, chain = 'bestbuy') => ({ id: `${chain}:${id}`, chain, sku: String(id), name, price: 10 });
@@ -57,4 +57,17 @@ test('labels', () => {
   assert.deepEqual(radiusOptions(50), [10, 25, 50]);
   assert.deepEqual(radiusOptions(30), [10, 25, 30]);
   assert.ok(isStale({ updatedAt: 0 }, 3 * 3600_000) && !isStale({ updatedAt: 0 }, 3600_000));
+});
+
+test('results that are likely not really there are hidden unless asked for, with a count', () => {
+  const d = structuredClone(doc);
+  d.stock.find((e) => e.s === 'dg:9').rel = { ok: false, score: 0.55, why: 'Same count (3) for 4 days, never sold down' };
+  d.stock.find((e) => e.s === 'bestbuy:2' && e.p === 'bestbuy:a').rel = { ok: true, score: 1, why: null };
+  assert.equal(hiddenCount(d, all), 1);
+  assert.ok(!byStore(d, { ...all, inStockOnly: true }).some((g) => g.store.id === 'dg:9'), 'hidden by store');
+  assert.ok(!byProduct(d, all).some((g) => g.product.id === 'dg:c'), 'hidden by product');
+  assert.ok(byStore(d, { ...all, inStockOnly: true, showHidden: true }).some((g) => g.store.id === 'dg:9'), 'shown on request');
+  assert.ok(byProduct(d, { ...all, showHidden: true }).some((g) => g.product.id === 'dg:c'));
+  assert.equal(hiddenCount(d, { ...all, miles: 5 }), 0, 'only counts stores in range');
+  assert.equal(hiddenCount(d, { ...all, query: 'tin' }), 0, 'and matching the search');
 });

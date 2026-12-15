@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { money, ago } from '../lib/format';
-import { byStore, byProduct, stockLabel, logLabel, radiusOptions, isStale, type StockDoc, type StockEntry, type StockFilter, type StoreGroup, type ProductGroup } from '../lib/stock';
+import { byStore, byProduct, hiddenCount, isDoubtful, stockLabel, logLabel, radiusOptions, isStale, type StockDoc, type StockEntry, type StockFilter, type StoreGroup, type ProductGroup } from '../lib/stock';
 import { Segmented, Empty, SkRows } from '../components/ui';
 import { Link, navigate } from '../lib/router';
 import { storeHistory, duration, WEEKDAYS, hourLabel, type StockHistoryDoc, type ProductHistory } from '../lib/stockHistory';
@@ -71,6 +71,12 @@ function Picture({ src, name }: { src: string | null; name: string }) {
   );
 }
 
+/** Why a shown-on-request result is doubtful, in one line (server/src/stock/reliability.js). */
+function Doubt({ e }: { e: StockEntry }) {
+  if (!isDoubtful(e)) return null;
+  return <div class="stock-why">Likely not there: {e.rel?.why ?? 'its history looks off'}</div>;
+}
+
 function StoreCard({ g }: { g: StoreGroup }) {
   const s = g.store;
   return (
@@ -87,11 +93,12 @@ function StoreCard({ g }: { g: StoreGroup }) {
       </header>
       {!g.items.length && <div class="stock-none">Nothing in stock at the last check.</div>}
       {g.items.map(({ entry, product }) => (
-        <div class={`stock-line ${entry.in ? '' : 'sold'}`} key={product.id}>
+        <div class={`stock-line ${entry.in ? '' : 'sold'}${isDoubtful(entry) ? ' doubtful' : ''}`} key={product.id}>
           <Picture src={product.image} name={product.name} />
           <div class="stock-line-main">
             <a class="stock-name" href={product.url ?? undefined} target="_blank" rel="noopener">{product.name}</a>
             <Since e={entry} exact={g.exact} />
+            <Doubt e={entry} />
           </div>
           <div class="stock-line-right">
             <Status e={entry} />
@@ -115,10 +122,11 @@ function ProductCard({ g }: { g: ProductGroup }) {
         </div>
       </header>
       {g.places.map(({ entry, store }) => (
-        <div class="stock-line" key={store.id}>
+        <div class={`stock-line${isDoubtful(entry) ? ' doubtful' : ''}`} key={store.id}>
           <div class="stock-line-main">
             <a class="stock-name" href={mapUrl(store, g.chainName)} target="_blank" rel="noopener">{store.name}{store.number ? <span class="muted"> · #{store.number}</span> : null}</a>
             <Since e={entry} exact={g.exact} />
+            <Doubt e={entry} />
           </div>
           <div class="stock-line-right">
             <Status e={entry} />
@@ -145,9 +153,12 @@ export function StockPage() {
   const chain = prefs.chain && doc?.chains[prefs.chain] ? prefs.chain : null;
   const reach = doc?.radius ?? 50;
   const range = Math.min(prefs.miles ?? reach, reach);
-  const filter: StockFilter = { chain, miles: range, inStockOnly: prefs.inStockOnly, query };
-  const stores = useMemo(() => (doc ? byStore(doc, filter) : []), [doc, chain, range, prefs.inStockOnly, query]);
-  const products = useMemo(() => (doc ? byProduct(doc, filter) : []), [doc, chain, range, query]);
+  // Results that are likely not really there start hidden on every visit.
+  const [showHidden, setShowHidden] = useState(false);
+  const filter: StockFilter = { chain, miles: range, inStockOnly: prefs.inStockOnly, query, showHidden };
+  const stores = useMemo(() => (doc ? byStore(doc, filter) : []), [doc, chain, range, prefs.inStockOnly, query, showHidden]);
+  const products = useMemo(() => (doc ? byProduct(doc, filter) : []), [doc, chain, range, query, showHidden]);
+  const hidden = useMemo(() => (doc ? hiddenCount(doc, filter) : 0), [doc, chain, range, query]);
   const count = prefs.view === 'store' ? stores.length : products.length;
   const failed = chains.filter(([, c]) => !c.ok);
 
@@ -206,6 +217,12 @@ export function StockPage() {
           )}
         </div>
 
+        {hidden > 0 && (
+          <div class="stock-hidden">
+            <span class="muted">{hidden} result{hidden === 1 ? '' : 's'} {showHidden ? 'marked' : 'hidden'}: likely not really in stock.</span>
+            <button class="btn sm" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>{showHidden ? 'Hide them' : `Show ${hidden} hidden`}</button>
+          </div>
+        )}
         {!count && (
           <Empty icon={<IconStore size={26} />} title={query ? `No "${query}" in stock nearby` : `Nothing in stock within ${range} miles`}>
             {range < reach ? 'Try a wider distance.' : 'This list updates on its own every 15 minutes.'}
