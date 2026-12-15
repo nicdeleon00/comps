@@ -37,7 +37,7 @@ struct TradeCard: Codable, Hashable, Identifiable {
 
     /// Stable within a list even for cards without a row id (offers, shared collections).
     var key: String { id ?? "\(cardId)|\(variant ?? "")|\(grader ?? "")|\(grade ?? "")|\(holdingId ?? "")" }
-    var imageURL: URL? { ImageURL.resolve(image) }
+    var imageURL: URL? { ImageURL.others(cardID: cardId, image) }
     var detail: String {
         [setName, number.map { "#\($0)" }, grader.map { "\($0) \(grade ?? "")" } ?? condition].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
