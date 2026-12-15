@@ -233,6 +233,9 @@ private struct CollectionHeader: View {
     let snapshots: [ValueSnapshot]
     @State private var range: Span = .threeMonths
     @State private var selected: Date?
+    /// The big value grows with the text size setting instead of staying at 42 pt.
+    @ScaledMetric(relativeTo: .largeTitle) private var valueSize: CGFloat = 42
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     enum Span: String, CaseIterable {
         case month = "1M", threeMonths = "3M", sixMonths = "6M", year = "1Y"
@@ -274,23 +277,31 @@ private struct CollectionHeader: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text(Fmt.money(shown?.value ?? t.value))
-                .font(.system(size: 42, weight: .bold, design: .rounded))
+                .font(.system(size: valueSize, weight: .bold, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .contentTransition(.numericText(value: shown?.value ?? t.value))
                 .animation(.snappy, value: shown?.value ?? t.value)
-            HStack(spacing: 8) {
+            AdaptiveStack(spacing: 8) {
                 if t.week != 0 {
-                    Text(Fmt.signedMoney(t.week))
-                        .font(.footnote.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(t.week >= 0 ? Color.up : Color.down)
-                    Text("this week").font(.footnote).foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        Text(Fmt.signedMoney(t.week))
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(t.week >= 0 ? Color.up : Color.down)
+                        Text("this week").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 if t.cost > 0 {
                     let gain = t.costedValue - t.cost
-                    Text("·").foregroundStyle(.tertiary)
-                    Text("\(Fmt.signedMoney(gain)) (\(Fmt.percent(gain / t.cost)))")
-                        .font(.footnote.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(gain >= 0 ? Color.up : Color.down)
-                    Text("all time").font(.footnote).foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        if !typeSize.isAccessibilitySize { Text("·").foregroundStyle(.tertiary).accessibilityHidden(true) }
+                        Text("\(Fmt.signedMoney(gain)) (\(Fmt.percent(gain / t.cost)))")
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(gain >= 0 ? Color.up : Color.down)
+                        Text("all time").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
             if series.count > 1 {
@@ -299,7 +310,7 @@ private struct CollectionHeader: View {
                     .pickerStyle(.segmented)
                     .padding(.top, 4)
             }
-            HStack(spacing: 10) {
+            AdaptiveStack(spacing: 10) {
                 StatTile(title: "Cards", value: t.cards.formatted())
                 StatTile(title: "Unique", value: holdings.count.formatted())
                 StatTile(title: "Graded", value: t.graded.formatted())
@@ -338,41 +349,59 @@ private struct CollectionHeader: View {
         }
         .chartXSelection(value: $selected)
         .sensoryFeedback(.selection, trigger: selected)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Collection value, last \(range.rawValue)")
+        .accessibilityValue("From \(Fmt.money(series.first?.value)) to \(Fmt.money(series.last?.value))")
     }
 }
 
 struct HoldingRow: View {
     let holding: Holding
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        // At the accessibility text sizes the value moves under the name, so neither gets cut off.
+        let big = typeSize.isAccessibilitySize
+        HStack(alignment: big ? .top : .center, spacing: 12) {
             CardImage(url: URL(string: holding.imageURL ?? ""), name: holding.name, game: holding.gameKind)
                 .frame(width: 44)
                 .chineseBanner(holding.isChinese)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(holding.name).font(.body.weight(.semibold)).lineLimit(1)
-                    if holding.isChinese { ChineseLabel() }
-                    if holding.quantity > 1 {
-                        Text("×\(holding.quantity)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    }
-                }
-                Text(holding.subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-                GradeBadge(grader: holding.grader, grade: holding.grade, condition: holding.condition)
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 3) {
-                Text(Fmt.money(holding.totalValue))
-                    .font(.body.weight(.semibold).monospacedDigit())
-                    .contentTransition(.numericText(value: holding.totalValue ?? 0))
-                if let gain = holding.gain {
-                    Text(Fmt.signedMoney(gain)).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(gain >= 0 ? Color.up : Color.down)
-                } else {
-                    DeltaLabel(value: holding.change7d)
-                }
+                .accessibilityHidden(true)
+            AdaptiveStack(spacing: 8) {
+                details
+                if !big { Spacer(minLength: 8) }
+                price(alignment: big ? .leading : .trailing)
             }
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                Text(holding.name).font(.body.weight(.semibold)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                if holding.isChinese { ChineseLabel() }
+                if holding.quantity > 1 {
+                    Text("×\(holding.quantity)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                }
+            }
+            Text(holding.subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            GradeBadge(grader: holding.grader, grade: holding.grade, condition: holding.condition)
+        }
+    }
+
+    private func price(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 3) {
+            Text(Fmt.money(holding.totalValue))
+                .font(.body.weight(.semibold).monospacedDigit())
+                .contentTransition(.numericText(value: holding.totalValue ?? 0))
+            if let gain = holding.gain {
+                Text(Fmt.signedMoney(gain)).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(gain >= 0 ? Color.up : Color.down)
+            } else {
+                DeltaLabel(value: holding.change7d)
+            }
+        }
     }
 }
 
@@ -383,6 +412,7 @@ struct HoldingTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             CardImage(url: URL(string: holding.imageURL ?? ""), name: holding.name, game: holding.gameKind, corner: 5)
+                .accessibilityHidden(true)
                 .chineseBanner(holding.isChinese)
                 .cardShadow(corner: 5)
                 .overlay(alignment: .topTrailing) {
@@ -398,7 +428,7 @@ struct HoldingTile: View {
                 .overlay(alignment: .bottomLeading) {
                     if holding.isGraded { GradeBadge(grader: holding.grader, grade: holding.grade).background(.background, in: RoundedRectangle(cornerRadius: 5)).padding(5) }
                 }
-            Text(holding.name).font(.caption.weight(.semibold)).lineLimit(1)
+            Text(holding.name).font(.caption.weight(.semibold)).lineLimit(2)
             HStack(spacing: 4) {
                 Text(Fmt.money(holding.totalValue)).font(.caption.weight(.bold)).monospacedDigit()
                 Spacer(minLength: 2)

@@ -17,6 +17,9 @@ struct CardDetailView: View {
     @State private var selected: Date?
     @State private var editing = false
     @State private var adding = false
+    /// The big price grows with the text size setting instead of staying at 44 pt.
+    @ScaledMetric(relativeTo: .largeTitle) private var priceSize: CGFloat = 44
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     enum Series: String, CaseIterable { case raw = "Raw", g9 = "PSA 9", psa10 = "PSA 10" }
 
@@ -68,10 +71,13 @@ struct CardDetailView: View {
                 }
 
                 if let d = detail, d.variants.count > 1 {
-                    Picker("Printing", selection: Binding(get: { current?.variant ?? "" }, set: { variant = $0; series = .raw })) {
+                    let picker = Picker("Printing", selection: Binding(get: { current?.variant ?? "" }, set: { variant = $0; series = .raw })) {
                         ForEach(d.variants) { Text($0.label.isEmpty ? "Standard" : $0.label).tag($0.variant) }
                     }
-                    .pickerStyle(.segmented)
+                    // Segments get cut off at the largest text sizes; a menu shows the whole name.
+                    Group {
+                        if typeSize.isAccessibilitySize { picker.pickerStyle(.menu) } else { picker.pickerStyle(.segmented) }
+                    }
                     .padding(.horizontal)
                     .padding(.top, 18)
                 }
@@ -140,15 +146,23 @@ struct CardDetailView: View {
             Text(selected.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? (series == .raw ? "Market value, raw · Near Mint" : "\(series.rawValue) value"))
                 .font(.subheadline).foregroundStyle(.secondary)
             Text(Fmt.money(headline))
-                .font(.system(size: 44, weight: .bold))
+                .font(.system(size: priceSize, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .contentTransition(.numericText(value: headline ?? 0))
                 .animation(.snappy, value: headline ?? 0)
-            HStack(spacing: 8) {
-                DeltaLabel(value: current?.change7d ?? card?.change7d, pill: true)
-                Text("7 days").font(.footnote).foregroundStyle(.secondary)
+            AdaptiveStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    DeltaLabel(value: current?.change7d ?? card?.change7d, pill: true)
+                    Text("7 days").font(.footnote).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
                 if let c30 = current?.change30d {
-                    DeltaLabel(value: c30)
-                    Text("30 days").font(.footnote).foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        DeltaLabel(value: c30)
+                        Text("30 days").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
             if let v = current, v.grades?.g9 != nil || v.grades?.psa10 != nil {
@@ -193,6 +207,9 @@ struct CardDetailView: View {
         }
         .chartXSelection(value: $selected)
         .sensoryFeedback(.selection, trigger: selected)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(series.rawValue) price history")
+        .accessibilityValue("From \(Fmt.money(data.first?.value)) to \(Fmt.money(data.last?.value))")
         .frame(height: 200)
         .animation(.smooth, value: series)
     }
@@ -200,18 +217,21 @@ struct CardDetailView: View {
     private func holdingCard(_ h: Holding) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("In your collection").font(.title3.bold())
-            HStack {
+            AdaptiveStack {
                 GradeBadge(grader: h.grader, grade: h.grade, condition: h.condition)
                 Text("\(h.quantity) × \(Fmt.money(h.unitValue))").font(.subheadline).foregroundStyle(.secondary)
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
                 Text(Fmt.money(h.totalValue)).font(.headline.monospacedDigit())
             }
+            .accessibilityElement(children: .combine)
             if let paid = h.totalCost, let gain = h.gain {
-                HStack {
+                AdaptiveStack {
                     Text("Paid \(Fmt.money(paid))").font(.subheadline).foregroundStyle(.secondary)
-                    Spacer()
+                    if !typeSize.isAccessibilitySize { Spacer() }
                     Text(Fmt.signedMoney(gain)).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(gain >= 0 ? Color.up : Color.down)
+                        .accessibilityLabel("\(gain >= 0 ? "Gain" : "Loss") \(Fmt.money(abs(gain)))")
                 }
+                .accessibilityElement(children: .combine)
             }
         }
         .padding(16)
@@ -228,17 +248,34 @@ struct CardDetailView: View {
                 if let vol = v.volume { Text("\(vol) sales / yr").font(.footnote).foregroundStyle(.secondary) }
             }
             ForEach(rows, id: \.label) { row in
-                HStack(spacing: 10) {
-                    Text(row.label).font(.subheadline).foregroundStyle(.secondary).frame(width: 74, alignment: .leading)
-                    GeometryReader { geo in
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(row.label == "Raw" ? Color.secondary.opacity(0.5) : Color.accentColor.opacity(0.85))
-                            .frame(width: max(4, geo.size.width * row.value / maxValue))
-                            .frame(maxHeight: .infinity, alignment: .center)
-                    }
-                    .frame(height: 12)
-                    Text(Fmt.money(row.value)).font(.subheadline.weight(.semibold).monospacedDigit()).frame(width: 84, alignment: .trailing)
+                let bar = GeometryReader { geo in
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(row.label == "Raw" ? Color.secondary.opacity(0.5) : Color.accentColor.opacity(0.85))
+                        .frame(width: max(4, geo.size.width * row.value / maxValue))
+                        .frame(maxHeight: .infinity, alignment: .center)
                 }
+                .frame(height: 12)
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        // Fixed-width columns cut off large text: grade and price on one line, the bar under them.
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(row.label).font(.subheadline).foregroundStyle(.secondary)
+                                Spacer()
+                                Text(Fmt.money(row.value)).font(.subheadline.weight(.semibold).monospacedDigit())
+                            }
+                            bar
+                        }
+                    } else {
+                        HStack(spacing: 10) {
+                            Text(row.label).font(.subheadline).foregroundStyle(.secondary).frame(width: 74, alignment: .leading)
+                            bar
+                            Text(Fmt.money(row.value)).font(.subheadline.weight(.semibold).monospacedDigit()).frame(width: 84, alignment: .trailing)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(row.label), \(Fmt.money(row.value))")
             }
         }
     }
@@ -246,23 +283,25 @@ struct CardDetailView: View {
     private func gradingCard(_ g: GradingResult) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Should you grade it?").font(.title3.bold())
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Expected profit").font(.footnote).foregroundStyle(.secondary)
                     Text(Fmt.signedMoney(g.profit)).font(.title.bold().monospacedDigit()).foregroundStyle(g.profit >= 0 ? Color.up : Color.down)
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
+                .accessibilityElement(children: .combine)
+                if !typeSize.isAccessibilitySize { Spacer() }
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                     Text("Return").font(.footnote).foregroundStyle(.secondary)
                     Text(Fmt.percent(g.roi)).font(.title3.weight(.semibold).monospacedDigit())
                 }
+                .accessibilityElement(children: .combine)
             }
             Divider()
-            HStack {
+            AdaptiveStack {
                 stat("Break-even", g.breakEven.map { $0 <= 0.005 ? "No 10 needed" : "\(Int(($0 * 100).rounded()))% 10s" } ?? "Never")
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
                 stat("If it's a 10", Fmt.signedMoney(g.if10))
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
                 stat("10 vs raw", Fmt.multiple(g.multiple))
             }
             Text("Costs \(Fmt.money(g.cost)) all-in. Uses the grading fees and gem rates set on your server.")
@@ -277,6 +316,7 @@ struct CardDetailView: View {
             Text(label).font(.caption).foregroundStyle(.secondary)
             Text(value).font(.subheadline.weight(.semibold).monospacedDigit())
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func signals(_ list: [Deal]) -> some View {
@@ -294,6 +334,7 @@ struct CardDetailView: View {
                     Spacer(minLength: 0)
                     if let u = d.data.url, let url = URL(string: u) {
                         Button { openURL(url) } label: { Image(systemName: "arrow.up.right.square") }
+                            .accessibilityLabel("Open this listing")
                     }
                 }
             }
@@ -307,9 +348,9 @@ struct CardDetailView: View {
                 Button {
                     if let url = URL(string: l.url) { openURL(url) }
                 } label: {
-                    HStack {
-                        Text(l.title).font(.subheadline).lineLimit(2).multilineTextAlignment(.leading).foregroundStyle(.primary)
-                        Spacer()
+                    AdaptiveStack {
+                        Text(l.title).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? 4 : 2).multilineTextAlignment(.leading).foregroundStyle(.primary)
+                        if !typeSize.isAccessibilitySize { Spacer() }
                         GradeBadge(grader: l.grader, grade: l.grade)
                         Text(Fmt.money(l.total)).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(.primary)
                     }
