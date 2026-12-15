@@ -5,6 +5,7 @@
 import { gradeEV } from './grading';
 import { markDirty, markDataChanged } from './sync';
 import type { Card, Costs, Deal, Holding, Spread } from './types';
+import { isJumbo } from './format';
 
 const BASE = import.meta.env.BASE_URL;
 const files = new Map<string, Promise<any>>();
@@ -101,11 +102,16 @@ async function search(q: string, limit = 24) {
   let words = norm(q.replace(/[A-Za-z]*\d+[a-z]?\s*\/\s*[A-Za-z]*\d+/, ' ')).split(' ').filter(Boolean);
   const onlyJapanese = words.some((w) => w === 'jp' || w === 'japanese' || w === 'jpn');
   words = words.filter((w) => w !== 'jp' && w !== 'japanese' && w !== 'jpn');
+  // "jumbo" is a filter, not a name word: only oversized cards (docs/design/jumbo.md).
+  const onlyJumbo = words.includes('jumbo');
+  words = words.filter((w) => w !== 'jumbo');
+  const jumboRow = (r: IndexRow) => isJumbo(idx.sets[r[2]]?.[0]);
   const english = (await index()).idx.cards;
   const japaneseIds = new Set(ja.cards.map((r) => r[0]));
   const rows = onlyJapanese ? ja.cards : [...english, ...ja.cards];
   const out: { r: IndexRow; s: number }[] = [];
   for (const r of rows) {
+    if (onlyJumbo && !jumboRow(r)) continue;
     if (num && stripZeros(r[3] ?? '') !== stripZeros(num[1])) continue;
     const name = norm(r[1]);
     const set = norm(idx.sets[r[2]]?.[0] ?? '');
@@ -125,8 +131,25 @@ async function search(q: string, limit = 24) {
     if (!onlyJapanese && japaneseIds.has(r[0])) s -= 2.5;
     out.push({ r, s });
   }
-  out.sort((a, b) => b.s - a.s);
-  return out.slice(0, limit).map((x) => cardFromRow(x.r, idx));
+  // "jumbo" alone: the Jumbo set, newest first (higher product ids are newer).
+  if (onlyJumbo && !words.length && !num) out.sort((a, b) => b.r[0] - a.r[0]);
+  else out.sort((a, b) => b.s - a.s);
+  return pairJumbos(out.map((x) => x.r), jumboRow).slice(0, limit).map((r) => cardFromRow(r, idx));
+}
+
+/** A Jumbo card goes straight after the regular card with the same name and number, never before it. */
+export function pairJumbos<R extends IndexRow>(rows: R[], jumbo: (r: R) => boolean): R[] {
+  const key = (r: R) => `${norm(r[1].replace(/\s+-\s+.*$/, '').replace(/\([^)]*\)/g, ''))}|${stripZeros(r[3] ?? '')}`;
+  const paired = new Set(rows.filter((r) => !jumbo(r)).map(key));
+  const after = new Map<string, R[]>();
+  for (const r of rows) if (jumbo(r) && paired.has(key(r))) after.set(key(r), [...(after.get(key(r)) ?? []), r]);
+  const out: R[] = [];
+  for (const r of rows) {
+    if (jumbo(r) && paired.has(key(r))) continue;
+    out.push(r);
+    if (!jumbo(r) && after.has(key(r))) { out.push(...after.get(key(r))!); after.delete(key(r)); }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- collection
