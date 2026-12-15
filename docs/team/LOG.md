@@ -4,6 +4,10 @@ Newest first. A few plain-English lines per Manager run: what shipped, what's ne
 
 ## 2026-12-15
 
+- Work hour, first half: 9 changes shipped. Condition prices are now read from the price source where it gives them, card images in the app use less memory, the add-card sheet fits small phones, share links are harder to misuse, and the designs for condition prices plus two screen reviews are in.
+- Chinese card prices: there's no free source of real prices yet, so for now they show no price. Nothing is made up.
+- To stop merge clashes, workers no longer edit the task board themselves.
+
 - The owner asked for one hour of non-stop teamwork. Every agent was told to keep going task after task until 17:20 UTC, with Security reviewing and the Manager merging as soon as things are ready. Six more tasks were added (T9–T14) so nobody runs out of work.
 
 - Shipped: limits that stop strangers from filling up the free database with fake listings or trade messages. You need to run the database update (see your to-do list).
