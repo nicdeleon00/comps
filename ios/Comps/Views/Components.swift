@@ -28,6 +28,10 @@ struct CardImage: View {
         .aspectRatio(63.0 / 88.0, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
+        // VoiceOver reads the card's name, not "image" or the placeholder letter.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(.isImage)
         // Decoded at the size it's shown (not full size), so 1,000+ cards scroll without
         // filling memory. A bigger bucket only replaces the image once it's ready.
         .onGeometryChange(for: Int?.self) { [displayScale] geo in
@@ -77,8 +81,11 @@ struct DeltaLabel: View {
             .padding(.horizontal, pill ? 7 : 0)
             .padding(.vertical, pill ? 3 : 0)
             .background(pill ? (up ? Color.up : Color.down).opacity(0.13) : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(up ? "Up" : "Down") \(Fmt.percent(abs(value), signed: false))")
         } else {
             Text("—").font(.footnote).foregroundStyle(.tertiary)
+                .accessibilityLabel("No change yet")
         }
     }
 }
@@ -161,7 +168,7 @@ struct StatTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             Text(value).font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
             if let progress {
@@ -170,6 +177,21 @@ struct StatTile: View {
             if let note { Text(note).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
         }
         .panel(padding: 12, radius: 14)
+    }
+}
+
+/// Side by side, or one under the other at the accessibility text sizes, where a row
+/// of several things no longer fits across the screen.
+struct AdaptiveStack<Content: View>: View {
+    var spacing: CGFloat? = nil
+    @ViewBuilder var content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+            : AnyLayout(HStackLayout(spacing: spacing))
+        layout { content }
     }
 }
 
