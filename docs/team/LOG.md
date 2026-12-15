@@ -4,6 +4,9 @@ Newest first. A few plain-English lines per Manager run: what shipped, what's ne
 
 ## 2026-12-15
 
+- **Work hour done (16:13–17:22 UTC): 29 changes merged.** Shipped: condition prices and Jumbo cards on the website, an account-takeover fix in the app, large-text support in the app, safer share links and extension, database limits, and tighter workflow keys. Designs are done for Jumbo cards, condition prices, CSV, wishlist alerts, binders, sealed products, profit/loss, and a shared design system.
+- Next: condition prices and Jumbo cards in the app (waiting on screenshots), CSV import/export (website draft open), then wishlist alerts on both. The agents are back on their normal schedule.
+
 - New direction from the owner: hands-off, Collectr parity first, pro-level and not AI-looking. The roadmap now leads with CSV, wishlist alerts, binders, sealed products, profit/loss and a widget. UI/UX has four new design tasks (T21–T24), including a shared design system.
 - The team now applies database updates itself (with a backup first). Your to-do list is empty.
 
