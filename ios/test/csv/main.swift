@@ -51,4 +51,60 @@ let parsed = CSV.parse(CompsCSV.file([row]))
 check(parsed.count == 2 && CSV.text(parsed[1][12]) == link, "a whole Comps CSV reads back with the note intact")
 check(CompsCSV.fileName(cards: 412, on: Date(timeIntervalSince1970: 1_765_800_000)).hasSuffix("-412-cards.csv"), "file name counts cards")
 check(CompsCSV.fileName(cards: 1).hasSuffix("-1-card.csv"), "one card")
+// Reading other files (CSVImport). Headers follow the spec's table; see the fixtures folder.
+func readOK(_ text: String) -> (CSVImport.Format, [CSVImport.Row]) {
+    switch CSVImport.read(text) {
+    case .success(let r): return (r.format, r.rows)
+    case .failure(let e): fail("read failed: \(e.rawValue)")
+    }
+}
+func failure(_ text: String) -> CSVImport.Failure? {
+    if case .failure(let e) = CSVImport.read(text) { return e }
+    return nil
+}
+let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("fixtures")
+func fixture(_ name: String) -> String {
+    guard let s = try? String(contentsOf: fixtures.appendingPathComponent(name), encoding: .utf8) else { fail("missing fixture \(name)") }
+    return s
+}
+
+// A Comps CSV round trip: what we write reads back the same.
+let ours = CompsCSV.file([row])
+let (f1, r1) = readOK(ours)
+check(f1 == .comps && r1.count == 1, "our own file is a Comps file")
+check(r1[0].name == "Charizard ex" && r1[0].set == "Obsidian Flames" && r1[0].number == "125" && r1[0].condition == "LP"
+      && r1[0].quantity == 2 && r1[0].paid == 41.5 && r1[0].id == "tcg:512345" && r1[0].notes == link && r1[0].language == "en",
+      "every field reads back, the formula note exactly")
+check(r1[0].myValue == nil, "market prices are never read as your value")
+
+let (f2, r2) = readOK(fixture("tcgplayer.csv"))
+check(f2 == .tcgplayer, "a TCGplayer file is recognised")
+check(r2.count == 3 && r2[0].id == "tcg:512345" && r2[0].quantity == 2 && r2[0].condition == "LP" && r2[0].printing == "Holofoil",
+      "TCGplayer: product id, quantity, condition, printing")
+check(r2[1].language == "ja" && r2[2].language == nil, "Japanese is read; other languages are flagged")
+check(r2.allSatisfy { $0.paid == nil && $0.myValue == nil }, "TCGplayer market prices are ignored")
+
+let (f3, r3) = readOK(fixture("collectr.csv"))
+check(f3 == .collectr, "a Collectr file is recognised")
+check(r3[0].grader == "PSA" && r3[0].grade == "10" && r3[0].condition == "NM", "Collectr: PSA 10 in Grade")
+check(r3[0].paid == 120 && r3[0].myValue == 150 && r3[0].printing == "Reverse Holofoil", "Collectr: cost paid, price override, variance")
+check(r3[1].grader == nil && r3[1].condition == "MP" && r3[1].quantity == 3, "Collectr: raw, Moderately Played, quantity")
+check(r3[2].quantity == nil, "a quantity that isn't 1-999 isn't read")
+check(r3[1].date != nil, "Collectr: date added")
+
+let (f4, r4) = readOK("Card Name,Qty,Condition\nPikachu,1,Mint\nEevee,1,Weird\n")
+check(f4 == .generic && r4.count == 2 && r4[0].condition == "NM" && r4[0].conditionRead, "a plain list with a name column")
+check(!r4[1].conditionRead && r4[1].condition == "NM", "an unknown condition is NM and flagged")
+
+check(failure("") == .unreadable, "an empty file can't be read")
+check(failure("Price,Qty\n1,2\n") == .noName, "no name column: the spec's message")
+check(failure("Name,Set\n") == .empty, "header only: no cards found")
+check(failure(String(repeating: "x", count: CSVImport.maxBytes + 1)) == .tooBig, "over 5 MB is too big")
+check(CSVImport.Failure.tooBig.rawValue == "This file is too big. Split it into files under 5 MB and 10,000 rows.", "exact wording")
+
+check(CSVImport.printingKey("Reverse Holofoil") == "reverseHolofoil" && CSVImport.printingKey("Reverse Holo") == "reverseHolofoil", "printing names")
+check(CSVImport.printingKey("1st Edition Holofoil") == "1stEditionHolofoil" && CSVImport.printingKey("Holo") == "holofoil", "more printing names")
+check(CSVImport.readCondition("Lightly Played").condition == "LP" && CSVImport.readCondition("Poor").condition == "DMG", "condition names")
+check(CSVImport.readGrade("BGS 9.5").grader == "BGS" && CSVImport.readGrade("BGS 9.5").grade == "9.5" && CSVImport.readGrade("Ungraded").grader == nil, "grades")
+check(CSVImport.readQuantity("0") == nil && CSVImport.readQuantity("1000") == nil && CSVImport.readQuantity("2.5") == nil, "bad quantities")
 print("All CSV tests passed")
