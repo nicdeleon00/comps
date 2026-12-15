@@ -10,7 +10,7 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 | T3 | security | done | First full audit of `supabase/schema.sql` (RLS, definer functions, what anon can call) | Findings in `docs/team/SECURITY.md`; small fixes in a PR |
 | T4 | ios | review | Scroll and memory check on Collection, History and Master Sets with 1,000+ cards; fix the worst problem | PR with a measured or clearly reasoned improvement, build green |
 | T5 | web | todo | Fix any failing or warning-heavy step in the latest "Prices & website" and "Nearby stock" runs | Next runs are green, or the PR explains what's left |
-| T6 | uiux | todo | Spec for showing condition prices (NM/LP/MP/HP/DMG) on card pages, web and iOS: only real prices, clear "Near Mint" label when that's all we have | `docs/design/conditions.md` merged |
+| T6 | uiux | review | Spec for showing condition prices (NM/LP/MP/HP/DMG) on card pages, web and iOS: only real prices, clear "Near Mint" label when that's all we have | `docs/design/conditions.md` merged |
 | T7 | security | todo | Review the GitHub workflows for secret handling: secrets never echoed, minimal `permissions:`, no untrusted input in `run:` lines | Findings in `docs/team/SECURITY.md`; small fixes in a PR |
 | T8 | security | todo | Fix S1 from SECURITY.md: cap text lengths in `upsert_holdings` (e.g. notes 2,000, other text 300) and reject `user_data` values over ~256 KB, without table constraints. Touches `holdings`: no column changes, test that existing rows still sync | Schema change + tests merged, `store-test.yml`/schema tests green, OWNER-TODO entry |
 | T9 | web | todo | Build Jumbo cards on the website from `docs/design/jumbo.md` (start once T2 is merged) | Website matches the spec, build green, screenshots in the PR |
