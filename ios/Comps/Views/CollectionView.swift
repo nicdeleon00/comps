@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import Charts
+import UniformTypeIdentifiers
 
 @MainActor
 struct CollectionView: View {
@@ -21,7 +22,10 @@ struct CollectionView: View {
     @State private var exported: SharedFile?
     @State private var exportFailed = false
     @State private var fillingPaid = false
-    @State private var paidToast: String?
+    @State private var picking = false
+    @State private var importing: ImportFile?
+    /// One toast for this screen: "Added 398 cards…" or "Saved what you paid for 6 cards."
+    @State private var toast: String?
     var onScan: () -> Void
 
     enum Filter: String, CaseIterable { case all = "All", raw = "Raw", graded = "Graded" }
@@ -67,6 +71,7 @@ struct CollectionView: View {
                         Text("Scan a stack of cards and watch your collection's value add up.")
                     } actions: {
                         Button("Scan cards", action: onScan).buttonStyle(.borderedProminent)
+                        Button("Import from a file") { picking = true }
                     }
                 } else if layout == .grid {
                     grid
@@ -84,6 +89,7 @@ struct CollectionView: View {
                         .accessibilityLabel("Master Sets")
                     Menu {
                         Button { sharing = true } label: { Label("Share your collection", systemImage: "link") }
+                        Button { picking = true } label: { Label("Import from file", systemImage: "square.and.arrow.down") }
                         if !holdings.isEmpty {
                             Button {
                                 if let url = CSVExport.write(holdings) { exported = SharedFile(url: url) } else { exportFailed = true }
@@ -125,18 +131,30 @@ struct CollectionView: View {
             .sheet(isPresented: $fillingPaid) {
                 PaidFillSheet { n in
                     guard n > 0 else { return }
-                    withAnimation(.snappy) { paidToast = "Saved what you paid for \(n) card\(n == 1 ? "" : "s")." }
-                    Task { try? await Task.sleep(for: .seconds(3)); withAnimation(.easeOut) { paidToast = nil } }
+                    withAnimation(.snappy) { toast = "Saved what you paid for \(n) card\(n == 1 ? "" : "s")." }
+                    Task { try? await Task.sleep(for: .seconds(3)); withAnimation(.easeOut) { toast = nil } }
+                }
+            }
+            .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+                importing = ImportFile.read(result)
+            }
+            .sheet(item: $importing) { file in
+                ImportSheet(text: file.text, failure: file.failure) { added in
+                    guard added > 0 else { return }
+                    withAnimation(.snappy) { toast = "Added \(added.formatted()) card\(added == 1 ? "" : "s"). To undo, use Remove all in History." }
+                    Task { try? await Task.sleep(for: .seconds(4)); withAnimation(.easeOut) { toast = nil } }
                 }
             }
             .overlay(alignment: .bottom) {
-                if let paidToast {
-                    Text(paidToast)
+                if let toast {
+                    Text(toast)
                         .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.center)
                         .padding(.horizontal, 16).padding(.vertical, 10)
-                        .background(.regularMaterial, in: Capsule())
-                        .padding(.bottom, 12)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .padding(.horizontal, 20).padding(.bottom, 12)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .accessibilityAddTraits(.isStaticText)
                 }
             }
         }
