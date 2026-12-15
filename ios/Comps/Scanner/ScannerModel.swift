@@ -668,8 +668,11 @@ final class ScannerModel {
             let h = Holding(cardID: c.card.id, game: c.card.game, name: c.card.name, setName: c.card.setName, number: c.card.number,
                             imageURL: ImageURL.original(c.card.image), variant: item.variant, grader: item.grader, grade: item.grade,
                             condition: item.condition, quantity: item.quantity, unitValue: item.unitValue)
-            h.rawPrice = (c.variants.first { $0.variant == item.variant } ?? c.variants.first)?.price ?? c.card.price
-            h.priceBasis = item.grader == nil ? "raw" : nil
+            let printing = c.variants.first { $0.variant == item.variant } ?? c.variants.first
+            h.rawPrice = printing?.price ?? c.card.price
+            // A played copy with a real price for its condition is valued at that ("LP"…), else at Near Mint ("raw").
+            let cond = item.condition.uppercased()
+            h.priceBasis = item.grader != nil ? nil : cond != "NM" && printing?.cond?[cond] != nil ? cond : "raw"
             h.language = item.language
             context.insert(h)
             merged[key] = h
