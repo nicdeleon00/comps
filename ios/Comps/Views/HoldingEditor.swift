@@ -67,6 +67,9 @@ struct HoldingEditor: View {
 
     /// The card being added, or the right card picked for a holding.
     private var shownCard: CardSummary? { replacement?.card ?? card }
+    /// Jumbo copies are tracked raw (docs/design/jumbo.md): no grader or grade to pick. A grade a
+    /// synced copy already has is kept and shown, never dropped.
+    private var isJumbo: Bool { Jumbo.isJumbo(setName: shownCard?.setName ?? existing?.setName) }
     private var title: String { replacement?.card.name ?? existing?.name ?? card?.name ?? "Card" }
     private var subtitle: String { shownCard?.subtitle ?? existing?.subtitle ?? "" }
     private var imageURL: URL? { shownCard?.imageURL ?? URL(string: existing?.imageURL ?? "") }
@@ -143,8 +146,8 @@ struct HoldingEditor: View {
                     }
                 }
 
-                Section("Condition") {
-                    Toggle("Graded", isOn: $graded.animation(.snappy))
+                Section {
+                    if !isJumbo || graded { Toggle("Graded", isOn: $graded.animation(.snappy)) }
                     if graded {
                         Picker("Grader", selection: $grader) { ForEach(Grader.allCases) { Text($0.rawValue).tag($0.rawValue) } }
                         Picker("Grade", selection: $grade) { ForEach(gradeOptions, id: \.self) { Text($0).tag($0) } }
@@ -152,6 +155,10 @@ struct HoldingEditor: View {
                         Picker("Condition", selection: $condition) { ForEach(CardCondition.allCases) { Text($0.rawValue).tag($0.rawValue) } }
                             .pickerStyle(.segmented)
                     }
+                } header: {
+                    Text("Condition")
+                } footer: {
+                    if isJumbo && !graded { Text("Jumbo cards are tracked raw.") }
                 }
 
                 Section("Details") {
