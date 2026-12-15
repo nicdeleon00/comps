@@ -4,6 +4,9 @@ Newest first. A few plain-English lines per Manager run: what shipped, what's ne
 
 ## 2026-12-15
 
+- Work hour, second half: the website now shows prices by condition and has Jumbo cards. The app's card and Collection screens work at the largest text sizes, and an account-takeover risk in app links is fixed. The designs for Jumbo cards and CSV import/export are done, and the automatic jobs keep their keys tighter.
+- Next: condition prices and Jumbo cards in the app, CSV import/export on both, and a wishlist with price alerts.
+
 - Work hour, first half: 9 changes shipped. Condition prices are now read from the price source where it gives them, card images in the app use less memory, the add-card sheet fits small phones, share links are harder to misuse, and the designs for condition prices plus two screen reviews are in.
 - Chinese card prices: there's no free source of real prices yet, so for now they show no price. Nothing is made up.
 - To stop merge clashes, workers no longer edit the task board themselves.

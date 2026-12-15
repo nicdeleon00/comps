@@ -50,7 +50,7 @@ Its look, names and wording are our own. Never copy Collectr's (or anyone's) bra
    - the task id
    - what changed and why
    - how you tested it
-   - screenshots for anything visible
+   - screenshots for anything visible. Put image files on a side branch `agent/<role>/shots` (never merged) and link them, so `main` stays small.
    - any OWNER-TODO it needs.
 4. **Checks.** CI must pass:
    - "Server & web" runs on every PR.
