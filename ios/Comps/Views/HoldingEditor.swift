@@ -84,6 +84,9 @@ struct HoldingEditor: View {
         return (variants.first { $0.variant == want } ?? variants.first)?.nearMintOnly(for: condition) ?? true
     }
 
+    /// Which price a raw copy is valued at: its condition's real price ("LP"…), or Near Mint ("raw").
+    private var rawBasis: String { condition == "NM" || nearMintOnly ? "raw" : condition }
+
     private var marketEstimate: Double? {
         if let existing, replacement == nil, !printingChanged {
             if !graded { return (variants.first { $0.variant == (existing.variant ?? "") } ?? variants.first)?.price(for: condition) ?? existing.rawPrice ?? existing.unitValue }
@@ -222,7 +225,7 @@ struct HoldingEditor: View {
                 let v = variants.first { $0.variant == variant } ?? variants.first
                 h.rawPrice = v?.price ?? replacement?.card.price ?? h.rawPrice
                 h.unitValue = estimate
-                h.priceBasis = graded ? nil : "raw"
+                h.priceBasis = graded ? nil : rawBasis
             }
             h.variant = variant.isEmpty ? nil : variant
             h.grader = graded ? grader : nil
@@ -232,7 +235,7 @@ struct HoldingEditor: View {
             h.costBasis = paid
             h.acquiredAt = acquired
             h.notes = notes.isEmpty ? nil : notes
-            if !graded, let value = marketEstimate { h.unitValue = value; h.priceBasis = "raw" }
+            if !graded, let value = marketEstimate { h.unitValue = value; h.priceBasis = rawBasis }
             h.language = chinese ? "zh" : nil
             h.customValue = myValue
             if chinese || myValue != nil { h.unitValue = estimate }
@@ -243,7 +246,7 @@ struct HoldingEditor: View {
                             grader: graded ? grader : nil, grade: graded ? grade : nil, condition: graded ? "NM" : condition,
                             quantity: quantity, costBasis: paid, acquiredAt: acquired, notes: notes.isEmpty ? nil : notes, unitValue: estimate)
             h.rawPrice = (variants.first { $0.variant == variant } ?? variants.first)?.price ?? card.price
-            h.priceBasis = graded ? nil : "raw"
+            h.priceBasis = graded ? nil : rawBasis
             h.language = chinese ? "zh" : nil
             h.customValue = myValue
             context.insert(h)

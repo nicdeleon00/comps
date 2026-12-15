@@ -254,6 +254,8 @@ private struct CollectionHeader: View {
     struct Totals {
         var value = 0.0, cost = 0.0, costedValue = 0.0, week = 0.0
         var cards = 0, graded = 0
+        /// Played copies valued at Near Mint because their condition has no price yet.
+        var nearMintPlayed = 0
 
         init(_ holdings: [Holding]) {
             for h in holdings {
@@ -261,6 +263,7 @@ private struct CollectionHeader: View {
                 value += v ?? 0
                 cards += h.quantity
                 if h.isGraded { graded += h.quantity }
+                if NearMintFallback.applies(h) { nearMintPlayed += h.quantity }
                 if let c = h.totalCost { cost += c; costedValue += v ?? 0 }
                 if let v, let c = h.change7d { week += v - v / (1 + c) }
             }
@@ -303,6 +306,13 @@ private struct CollectionHeader: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+            }
+            if t.nearMintPlayed > 0 {
+                Text(t.nearMintPlayed == 1
+                     ? "1 played card is valued at Near Mint. There's no price for its condition yet."
+                     : "\(t.nearMintPlayed) played cards are valued at Near Mint. There's no price for their condition yet.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if series.count > 1 {
                 chart(series).frame(height: 160).padding(.top, 10)
@@ -355,6 +365,15 @@ private struct CollectionHeader: View {
     }
 }
 
+/// A played raw copy valued at the Near Mint price because its own condition has no real
+/// price yet (repricing records the price it used in `priceBasis`: "raw" is Near Mint).
+enum NearMintFallback {
+    static func applies(_ h: Holding) -> Bool {
+        !h.isGraded && h.condition.uppercased() != "NM" && h.customValue == nil && !h.isChinese
+            && h.unitValue != nil && h.priceBasis == "raw"
+    }
+}
+
 struct HoldingRow: View {
     let holding: Holding
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -400,6 +419,10 @@ struct HoldingRow: View {
                 Text(Fmt.signedMoney(gain)).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(gain >= 0 ? Color.up : Color.down)
             } else {
                 DeltaLabel(value: holding.change7d)
+            }
+            if NearMintFallback.applies(holding) {
+                Text("NM price").font(.caption2).foregroundStyle(.secondary)
+                    .accessibilityLabel("Valued at the Near Mint price")
             }
         }
     }
