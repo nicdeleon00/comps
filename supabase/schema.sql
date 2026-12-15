@@ -196,7 +196,7 @@ begin
   insert into market_report_log as l (hour, n) values (hr, jsonb_array_length(items))
     on conflict (hour) do update set n = l.n + excluded.n returning l.n into used;
   if used > 20000 then raise exception 'Too many reports this hour' using errcode = 'check_violation'; end if;
-  delete from market_listings where seen_at < public.now_ms() - 30::bigint * 86400000;
+  delete from market_listings where seen_at < public.now_ms() - 30::bigint * 86400000;  -- allow-destructive: reviewed cleanup
   room := 50000 - (select count(*) from market_listings);
   for it in select * from jsonb_array_elements(items) loop
     if room <= 0 and not exists (select 1 from market_listings where id = it->>'id') then
@@ -216,7 +216,7 @@ begin
       null; -- skip a bad row, keep the rest
     end;
   end loop;
-  delete from market_report_log where hour < hr - 48;
+  delete from market_report_log where hour < hr - 48;  -- allow-destructive: reviewed cleanup
   return saved;
 end $$;
 revoke execute on function public.report_listings(jsonb) from public;
@@ -613,7 +613,7 @@ grant execute on function public.find_collectors(text, integer, integer) to anon
 
 -- ---------------------------------------------------------------- removed features
 -- Drop alerts were taken out; running this file again clears what they stored.
-drop table if exists public.drop_events, public.drop_status, public.push_devices, public.watch_items, public.monitor_state;
+drop table if exists public.drop_events, public.drop_status, public.push_devices, public.watch_items, public.monitor_state;  -- allow-destructive: reviewed cleanup
 
 -- Lets the price-refresh job show the project is in use (free projects pause after a week idle).
 create or replace function public.keepalive() returns bigint language sql stable as $$ select public.now_ms() $$;

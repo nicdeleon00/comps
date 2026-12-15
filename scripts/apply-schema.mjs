@@ -28,6 +28,17 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const sql = readFileSync(root + 'supabase/schema.sql', 'utf8');
 const hash = createHash('sha256').update(sql).digest('hex').slice(0, 16);
 
+// Refuse destructive statements unless the line is marked "-- allow-destructive: <why>"
+// (Security must approve every marker in review).
+const DESTRUCTIVE = /\b(truncate|drop\s+(table|schema|column)|delete\s+from|alter\s+table\s+\S+\s+drop)\b/i;
+const risky = sql.split('\n').map((l, i) => [i + 1, l])
+  .filter(([, l]) => DESTRUCTIVE.test(l.replace(/--.*$/, '')) && !/--\s*allow-destructive\b/.test(l));
+if (risky.length) {
+  console.error('Refusing: schema.sql has destructive lines without an "-- allow-destructive: <why>" marker:\n'
+    + risky.map(([n, l]) => `  line ${n}: ${l.trim()}`).join('\n'));
+  process.exit(3);
+}
+
 async function query(q) {
   const res = await fetch(`https://api.supabase.com/v1/projects/${REF}/database/query`, {
     method: 'POST',
@@ -57,7 +68,13 @@ if (done && !args.has('--force')) {
   process.exit(0);
 }
 
-// 1. Back up every table in public.
+// 1. Back up every table in public, if there's room (the free plan allows 500 MB).
+const [{ mb }] = await query(`select (pg_database_size(current_database()) / 1048576)::int mb`);
+const [{ pub }] = await query(`select coalesce(sum(pg_total_relation_size(format('public.%I', tablename)::regclass)) / 1048576, 0)::int pub from pg_tables where schemaname = 'public'`);
+if (mb + pub > 350) {
+  console.error(`Refusing: the database is ${mb} MB and a backup adds about ${pub} MB, which gets too close to the free 500 MB limit. Free up space first (fewer kept backups or old rows).`);
+  process.exit(4);
+}
 const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12); // YYYYMMDDHHMM
 const tables = (await query(`select tablename from pg_tables where schemaname = 'public' order by 1`)).map(r => r.tablename);
 const copies = tables.map(t => `create table comps_backup."${t}__${stamp}" as table public."${t}";`).join('\n');

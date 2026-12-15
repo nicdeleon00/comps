@@ -40,6 +40,7 @@ Its look, names and wording are our own. Never copy Collectr's (or anyone's) bra
    - additive and idempotent (`if not exists`, `create or replace`)
    - tested in `supabase/test/schema.test.sql`
    - applied to the live database by the Manager right after merging, with `node scripts/apply-schema.mjs` (it backs up every table first, runs the file in one transaction, and checks no rows were lost). Never by hand-written SQL against production. No OWNER-TODO entry.
+   - Nothing in it may destroy data (`truncate`, `delete from`, `drop table/schema/column`, `alter table … drop`) unless that line ends with `-- allow-destructive: <why>`. The apply script refuses unmarked lines, and Security must explicitly approve every new marker.
    - RLS stays on for every table. New RPCs are `security definer` only when needed, with `set search_path` and no user ids in what they return.
 9. **No new social-media or marketplace automation** (no Facebook Marketplace scraping or posting bots).
 10. Don't work around a refused permission, a blocked host or a safety check. Note it in your PR and move on.
