@@ -76,6 +76,13 @@ create or replace function public.clip_money(v numeric) returns numeric
 -- (the same "newest change wins" rule the app and website use). Language and your own
 -- value only change when the device sends them, so an older app version that doesn't
 -- know about them can't erase them. Sizes are capped (see clip_text): nothing is refused.
+-- Binders: which binder a card is in (null = Main). Nullable, no default and no foreign key, so it
+-- can never block a sync; the binder list itself lives in user_data.settings.binders.
+alter table public.holdings add column if not exists binder_id uuid;
+-- A binder id from a device, or null when it isn't a well-formed uuid (never fails a sync batch).
+create or replace function public.binder_uuid(v text) returns uuid language sql immutable set search_path = public as $$
+  select case when v ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then v::uuid end $$;
+
 create or replace function public.upsert_holdings(items jsonb) returns integer
   language plpgsql security invoker set search_path = public as $$
 declare updated integer; inserted integer;
@@ -88,7 +95,10 @@ begin
     created_at = coalesce(h.created_at, (x.e->>'created_at')::bigint), updated_at = (x.e->>'updated_at')::bigint,
     deleted = coalesce((x.e->>'deleted')::boolean, false),
     language = case when x.e ? 'language' then public.clip_text(x.e->>'language', 300) else h.language end,
-    custom_value = case when x.e ? 'custom_value' then public.clip_money((x.e->>'custom_value')::numeric) else h.custom_value end
+    custom_value = case when x.e ? 'custom_value' then public.clip_money((x.e->>'custom_value')::numeric) else h.custom_value end,
+    -- Binders (docs/design/binders.md): only changed when the device sends the key, so an app
+    -- version without binders can't empty them.
+    binder_id = case when x.e ? 'binder_id' then public.binder_uuid(x.e->>'binder_id') else h.binder_id end
   from jsonb_array_elements(items) as x(e)
   where h.id = (x.e->>'id')::uuid
     and (h.updated_at < (x.e->>'updated_at')::bigint
@@ -96,12 +106,12 @@ begin
   get diagnostics updated = row_count;
 
   insert into public.holdings (id, user_id, card_id, name, set_name, number, image, variant, grader, grade,
-                               condition, quantity, cost, acquired_at, notes, created_at, updated_at, deleted, language, custom_value)
+                               condition, quantity, cost, acquired_at, notes, created_at, updated_at, deleted, language, custom_value, binder_id)
   select (x.e->>'id')::uuid, auth.uid(), public.clip_text(x.e->>'card_id', 300), coalesce(public.clip_text(x.e->>'name', 300), 'Card'), public.clip_text(x.e->>'set_name', 300), public.clip_text(x.e->>'number', 300), public.clip_text(x.e->>'image', 1000),
          public.clip_text(x.e->>'variant', 300), public.clip_text(x.e->>'grader', 300), public.clip_text(x.e->>'grade', 300), coalesce(nullif(public.clip_text(x.e->>'condition', 300), ''), 'NM'),
          greatest(1, coalesce((x.e->>'quantity')::integer, 1)), public.clip_money((x.e->>'cost')::numeric), public.clip_text(x.e->>'acquired_at', 300), public.clip_text(x.e->>'notes', 2000),
          (x.e->>'created_at')::bigint, (x.e->>'updated_at')::bigint, coalesce((x.e->>'deleted')::boolean, false),
-         public.clip_text(x.e->>'language', 300), public.clip_money((x.e->>'custom_value')::numeric)
+         public.clip_text(x.e->>'language', 300), public.clip_money((x.e->>'custom_value')::numeric), public.binder_uuid(x.e->>'binder_id')
   from jsonb_array_elements(items) as x(e)
   where not exists (select 1 from public.holdings h where h.id = (x.e->>'id')::uuid)
   on conflict (id) do nothing;
