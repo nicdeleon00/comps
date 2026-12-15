@@ -18,4 +18,4 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 | T11 | web | todo | Chinese card prices: find a free, real price source (or one PPT already gives us) and store it; no estimates | Some Chinese cards show a real price, or the PR shows with evidence there's no free source |
 | T12 | uiux | todo | Spec for CSV import/export: our own file format, plus importing Collectr and TCGplayer exports, on web and iOS | `docs/design/csv.md` merged |
 | T13 | ios | todo | Accessibility pass on the card detail and Collection screens: Dynamic Type at the largest sizes, VoiceOver labels on buttons and prices | PR with before/after screenshots at the largest text size, build green |
-| T14 | security | todo | Fix S5 from SECURITY.md: owners may update only `title`, `show_values`, `show_trade`, `hidden`, `listed` on their share links (column grants) | Schema change + test merged, OWNER-TODO entry |
+| T14 | security | review | Fix S5 from SECURITY.md: owners may update only `title`, `show_values`, `show_trade`, `hidden`, `listed` on their share links (column grants) | Schema change + test merged, OWNER-TODO entry |

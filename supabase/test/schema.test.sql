@@ -362,4 +362,21 @@ end $$;
 reset role;
 delete from public.trade_messages where body = 'backdated?' or body like 'msg %';
 
+-- Share links: owners can change the settings, but not the code, the views or whether it's stopped.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+do $$ declare t text := public.share_collection(); begin
+  update public.collection_shares set title = 'My binder', show_values = false, hidden = '{}', listed = false, updated_at = 1 where token = t;
+  if (select title from public.collection_shares where token = t) <> 'My binder' then raise exception 'owner could not change settings'; end if;
+  begin update public.collection_shares set token = repeat('0', 32) where token = t; raise exception 'owner changed the code';
+  exception when insufficient_privilege then null; end;
+  begin update public.collection_shares set views = 0 where token = t; raise exception 'owner changed views';
+  exception when insufficient_privilege then null; end;
+  begin update public.collection_shares set revoked = false where user_id = auth.uid(); raise exception 'owner un-stopped a link';
+  exception when insufficient_privilege then null; end;
+  begin insert into public.collection_shares (token) values (repeat('1', 32)); raise exception 'owner inserted a link';
+  exception when insufficient_privilege then null; end;
+  perform public.stop_sharing(false);
+end $$;
+reset role;
+
 select 'all schema tests passed' as result;
