@@ -15,6 +15,8 @@ final class Account {
         var expiresAt: Double
         var userID: String
         var email: String
+        /// The account server this session came from. Nil for sessions saved before it was kept.
+        var server: String? = nil
     }
 
     enum Failure: LocalizedError {
@@ -47,7 +49,12 @@ final class Account {
         var url = (j["supabaseUrl"] as? String)?.trimmingCharacters(in: .whitespaces)
         if url?.hasSuffix("/") == true { url = String(url!.dropLast()) }
         let key = (j["supabaseAnonKey"] as? String)?.trimmingCharacters(in: .whitespaces)
-        baseURL = url?.isEmpty == false ? url : nil
+        let newURL = url?.isEmpty == false ? url : nil
+        // A session only works with the account server it came from. If the site now names a
+        // different one, forget the session on this phone (without contacting either server), so
+        // its tokens are never sent anywhere else. The cards on the phone aren't touched.
+        if let s = session, let newURL, newURL != (s.server ?? baseURL) { save(nil) }
+        baseURL = newURL
         anonKey = key?.isEmpty == false ? key : nil
         UserDefaults.standard.set(baseURL, forKey: "account.url")
         UserDefaults.standard.set(anonKey, forKey: "account.anon")
@@ -149,7 +156,8 @@ final class Account {
             throw Failure.server(200, "Account created — confirm your email, then sign in.")
         }
         let expires = (j["expires_at"] as? Double) ?? Date().timeIntervalSince1970 + ((j["expires_in"] as? Double) ?? 3600)
-        save(Session(accessToken: access, refreshToken: refresh, expiresAt: expires, userID: id, email: user["email"] as? String ?? ""))
+        save(Session(accessToken: access, refreshToken: refresh, expiresAt: expires, userID: id, email: user["email"] as? String ?? "",
+                     server: baseURL))
     }
 
     private func save(_ s: Session?) {

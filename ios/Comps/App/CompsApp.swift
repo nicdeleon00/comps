@@ -64,6 +64,8 @@ struct RootView: View {
     @State private var crashed = CrashLog.last != nil
     /// Screenshot mode: a sample scan being checked (see -review).
     @State private var sampleScan: ScanItem?
+    /// A site a comps://connect link asked to switch to, waiting for a yes.
+    @State private var pendingSite: String?
 
     /// The Collection tab, unless screenshot mode asks for another one.
     private static var firstTab: AppTab {
@@ -108,14 +110,27 @@ struct RootView: View {
                 openShared = SharedLink(token: token)
                 return
             }
-            // comps://connect?url=… from the website's Settings page QR code.
-            if let pair = PairingScanner.parse(url.absoluteString) {
-                dataURL = pair.0
-                Task {
-                    await Catalog.shared.ensureLoaded(force: true)
-                    await Portfolio.refreshPrices(context: context)
-                }
+            // comps://connect?url=… from the website's Settings page QR code. Any web page or message
+            // can open such a link, so ask first.
+            if let pair = PairingScanner.parse(url.absoluteString), HostedData.normalize(pair.0) != nil {
+                pendingSite = pair.0
             }
+        }
+        .alert("Switch to another Comps site?", isPresented: Binding(get: { pendingSite != nil }, set: { if !$0 { pendingSite = nil } })) {
+            Button("Switch") {
+                if let site = pendingSite {
+                    dataURL = site
+                    Task {
+                        await Account.shared.loadConfig()
+                        await Catalog.shared.ensureLoaded(force: true)
+                        await Portfolio.refreshPrices(context: context)
+                    }
+                }
+                pendingSite = nil
+            }
+            Button("Cancel", role: .cancel) { pendingSite = nil }
+        } message: {
+            Text("Prices and the card list would come from \(HostedData.normalize(pendingSite ?? "")?.host ?? "another site"). Only switch if you opened this link from your own Comps site. If it uses a different account server, you'll be signed out here. Your cards stay on this phone.")
         }
         .fullScreenCover(item: $openShared) { link in SharedCollectionView(token: link.token) }
         .alert("Couldn’t open your saved cards", isPresented: $storeProblem) {
