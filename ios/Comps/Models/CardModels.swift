@@ -210,6 +210,10 @@ struct VariantDetail: Decodable, Hashable, Identifiable {
     var grades: Grades?
     var volume: Int?
     var grading: GradingResult?
+    /// Real prices by condition (LP, MP, HP, DMG), when known; `price` is Near Mint.
+    var cond: ConditionPrices?
+    /// When the condition prices were fetched (ms), when the server sends it.
+    var condAt: Double?
     var id: String { variant }
 }
 
