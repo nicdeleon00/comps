@@ -222,8 +222,16 @@ async function valued(): Promise<Holding[]> {
   });
 }
 
-async function collection(days: number) {
-  const items = await valued();
+/** Which binder a card counts in: its own when that binder still exists, else Main. */
+function binderOfLocal(h: { binderId?: string | null }) {
+  const own = LS.get<Record<string, any>>('settings', {}).binders;
+  return h.binderId && Array.isArray(own) && own.some((b: any) => b?.id === h.binderId) ? h.binderId : 'main';
+}
+
+async function collection(days: number, binder = 'all') {
+  const all = await valued();
+  // One binder's cards (Main = no binder or an unknown one); totals below are for what's shown.
+  const items = binder === 'all' ? all : all.filter((h) => binderOfLocal(h) === binder);
   const value = items.reduce((s, h) => s + (h.total ?? 0), 0);
   const withCost = items.filter((h) => h.costBasis != null);
   const cost = withCost.reduce((s, h) => s + (h.costBasis ?? 0) * h.quantity, 0);
@@ -233,8 +241,11 @@ async function collection(days: number) {
   // Daily snapshots of this browser's collection, kept locally.
   const today = new Date().toISOString().slice(0, 10);
   const snaps = LS.get<[string, number][]>('snapshots', []).filter((s) => s[0] !== today);
-  if (items.length) snaps.push([today, Math.round(value * 100) / 100]);
-  LS.set('snapshots', snaps.slice(-730));
+  // The daily snapshots are for the whole collection, so only the All view records them.
+  if (binder === 'all') {
+    if (items.length) snaps.push([today, Math.round(value * 100) / 100]);
+    LS.set('snapshots', snaps.slice(-730));
+  }
   const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
   return {
     items,
@@ -242,7 +253,8 @@ async function collection(days: number) {
       value, cost: cost || null, gain: cost ? costedValue - cost : null, gainPct: cost ? (costedValue - cost) / cost : null,
       change7d: change7, change7dPct: value ? change7 / (value - change7) : null,
       count: items.reduce((s, h) => s + h.quantity, 0), unique: items.length, byGame, movers: [],
-      history: snaps.filter((s) => s[0] >= since),
+      // Snapshots are of the whole collection: a binder view has no history of its own yet.
+      history: binder === 'all' ? snaps.filter((s) => s[0] >= since) : [],
     },
   };
 }
@@ -350,7 +362,7 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
     if ((r = m(/^\/api\/cards\/([^/]+)\/size$/))) return otherSize(decodeURIComponent(r[1]));
     if ((r = m(/^\/api\/cards\/([^/]+)$/))) return cardDetail(decodeURIComponent(r[1]));
     if (path === '/api/settings') return { ...localSettings(), static: true };
-    if (path === '/api/collection') return collection(Number(q.days) || 90);
+    if (path === '/api/collection') return collection(Number(q.days) || 90, q.binder || 'all');
     if (path === '/api/watchlist') {
       const { byId, idx } = await catalog();
       return {
@@ -415,6 +427,19 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
     saveHoldings([...added, ...allHoldings()], added.map((h) => h.id));
     return { added: added.reduce((n, h) => n + h.quantity, 0) };
   }
+  // Move every card in one binder to another (null/'main' = Main): used when a binder is deleted.
+  if (path === '/api/collection/move' && method === 'POST') {
+    const to = body.to && body.to !== 'main' ? String(body.to) : null;
+    const now = Date.now();
+    const moved: string[] = [];
+    const list = allHoldings().map((h) => {
+      if (h.deleted || (h.binderId ?? null) !== body.from) return h;
+      moved.push(h.id);
+      return { ...h, binderId: to, updatedAt: now };
+    });
+    saveHoldings(list, moved);
+    return { moved: list.filter((h) => moved.includes(h.id)).reduce((n, h) => n + h.quantity, 0) };
+  }
   if (path === '/api/collection' && method === 'POST') {
     const { byId, idx } = await catalog();
     const row = byId.get(body.cardId);
@@ -426,6 +451,7 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
       condition: body.condition ?? 'NM', quantity: Math.max(1, Number(body.quantity) || 1), costBasis: body.costBasis ?? null,
       acquiredAt: body.acquiredAt ?? null, notes: body.notes ?? null, createdAt: now, updatedAt: now,
       language: body.language ?? null, customValue: body.customValue ?? null,
+      binderId: body.binderId && body.binderId !== 'main' ? String(body.binderId) : null,
     };
     saveHoldings([h, ...allHoldings()], [h.id]);
     return (await valued()).find((x) => x.id === h.id);
