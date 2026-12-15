@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Link, navigate, usePageLocation, setQuery } from '../lib/router';
 import { get } from '../lib/api';
-import { money, ago } from '../lib/format';
+import { money, ago, othersImage } from '../lib/format';
 import { accountsEnabled, currentUser } from '../lib/supabase';
 import type { Card, Holding } from '../lib/types';
 import {
@@ -42,7 +42,7 @@ function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | undefin
   return state;
 }
 
-const cardOf = (c: TradeCard) => ({ id: c.card_id, name: c.name, game: 'pokemon' as const, image: c.image ?? null, set: c.set_name ?? null, number: c.number ?? null });
+const cardOf = (c: TradeCard) => ({ id: c.card_id, name: c.name, game: 'pokemon' as const, image: othersImage(c.card_id, c.image), set: c.set_name ?? null, number: c.number ?? null });
 const fromCatalog = (c: Card): TradeCard => ({ card_id: c.id, name: c.name, set_name: c.set, number: c.number, image: c.image, variant: c.variant ?? null, condition: 'NM', quantity: 1, value: c.price ?? null });
 const fromHolding = (h: Holding): TradeCard => ({
   card_id: h.cardId, name: h.name, set_name: h.setName, number: h.number, image: h.imageUrl ?? h.image, variant: h.variant, grader: h.grader,

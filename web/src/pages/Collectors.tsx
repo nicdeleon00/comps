@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Link } from '../lib/router';
-import { ago } from '../lib/format';
+import { ago, othersImage } from '../lib/format';
 import { findCollectors, collectorName, type Collector } from '../lib/share';
 import { accountsEnabled } from '../lib/supabase';
 import { useAccount } from '../components/Account';
@@ -89,7 +89,7 @@ function CollectorTile({ c }: { c: Collector }) {
       <div class="collector-fan" aria-hidden="true">
         {c.preview.length ? c.preview.map((img, i) => (
           <span class="collector-card" style={{ '--i': i, '--n': c.preview.length }} key={i}>
-            <Thumb size="md" card={{ id: `${c.token}-${i}`, name, game: 'pokemon', image: img }} />
+            <Thumb size="md" card={{ id: `${c.token}-${i}`, name, game: 'pokemon', image: othersImage(null, img) }} />
           </span>
         )) : <span class="collector-avatar big">{name.replace(/^@/, '').slice(0, 1).toUpperCase()}</span>}
       </div>

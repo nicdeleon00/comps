@@ -64,3 +64,15 @@ export const isJumbo = (setName?: string | null) => /\bjumbo\b/i.test(setName ??
 
 export const cardHref = (id: string) => `/card/${encodeURIComponent(id)}`;
 export const cardApi = (id: string) => `/api/cards/${encodeURIComponent(id)}`;
+
+const CARD_IMAGE_HOST = /^https:\/\/tcgplayer-cdn\.tcgplayer\.com\//;
+/**
+ * A picture for a card someone else saved (share links, Collectors, trading). Their stored link is
+ * only used when it's on our card-image host; otherwise it's built from the card id. So nobody can
+ * make visitors' browsers load a server of their choosing (and log their IP).
+ */
+export function othersImage(cardId: string | null | undefined, image: string | null | undefined): string | null {
+  if (image && CARD_IMAGE_HOST.test(image)) return image;
+  const m = /^tcg:(\d{1,12})$/.exec(cardId ?? '');
+  return m ? `https://tcgplayer-cdn.tcgplayer.com/product/${m[1]}_200w.jpg` : null;
+}
