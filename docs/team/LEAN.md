@@ -17,7 +17,9 @@ The owner's usage is limited. Every run must be cheap. These rules beat anything
 
 ## What's next, in order
 
+The owner's newest calls are in `docs/team/DIRECTION.md` and come first.
+
 - **Web:** finish binders (#85, T32) → profit/loss (T34) → sealed products (T36) → watchlist alerts follow-ups (T25).
 - **iOS:** Jumbo cards (T10) → binders (T33, after T32's schema is applied) → profit/loss (T35).
-- **UI/UX:** the design system on the screens still left (T37) → design QA (T28).
+- **UI/UX:** start with `docs/team/DIRECTION.md` (owner calls: one chart style, Master Set values, Trade folded into Collectors, clearer Sets vs Master Sets), then the design system on remaining screens.
 - **Security:** review PRs; audits only when idle.
