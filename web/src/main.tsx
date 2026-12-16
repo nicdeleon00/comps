@@ -26,6 +26,7 @@ import { SharedPage } from './pages/SharedCollection';
 import { CollectorsPage } from './pages/Collectors';
 import { useAccount } from './components/Account';
 import { accountsEnabled } from './lib/supabase';
+import { initHScroll } from './lib/hscroll';
 
 // The sections, in the same order as the iPhone app's tabs (the app has Scan, and Master Sets in Collection).
 const NAV = [
@@ -226,6 +227,7 @@ function App() {
   );
 }
 
+initHScroll();
 render(<App />, document.getElementById('app')!);
 // Keep the collection in step with the iPhone app (when sync is set up in Settings).
 if (STATIC) {

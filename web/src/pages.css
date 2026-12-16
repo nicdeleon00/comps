@@ -240,9 +240,12 @@ code { font: 12.5px var(--mono); background: var(--fill-2); padding: 1px 5px; bo
   .toolbar .chip { flex: none; }
 }
 
-.scroll-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-bottom: 2px; mask-image: linear-gradient(to right, #000 92%, transparent); }
+.scroll-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-bottom: 2px; }
 .scroll-chips::-webkit-scrollbar { display: none; }
 .scroll-chips .chip { flex: none; }
+/* Horizontal rows: fade only the side that has more (lib/hscroll.ts sets --fade-l/--fade-r), grab cursor for drag. */
+.scroll-chips, .seg.scroll, .tr-suggest-row, .toolbar .chips { --fade-l: 0; --fade-r: 0; mask-image: linear-gradient(to right, transparent, #000 calc(var(--fade-l) * 28px), #000 calc(100% - var(--fade-r) * 28px), transparent); -webkit-mask-image: linear-gradient(to right, transparent, #000 calc(var(--fade-l) * 28px), #000 calc(100% - var(--fade-r) * 28px), transparent); }
+@media (hover: hover) { .scroll-chips, .seg.scroll, .tr-suggest-row, .toolbar .chips { cursor: grab; } }
 
 /* Sets */
 .set-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
