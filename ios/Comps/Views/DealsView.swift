@@ -131,12 +131,15 @@ struct DealsView: View {
     }
 
     private var shownDeals: [Deal] {
-        guard let kind else { return allDeals }
-        return allDeals.filter { $0.kind == kind }
+        // Live listings leave Jumbo cards out: our listing filters drop Jumbo titles, so a match would be the wrong size (docs/design/jumbo.md).
+        let xs = allDeals.filter { $0.kind != "listing" || !Jumbo.isJumbo(setName: $0.card.setName) }
+        guard let kind else { return xs }
+        return xs.filter { $0.kind == kind }
     }
 
     private var shownSpreads: [Spread] {
-        let xs = allSpreads.filter { $0.profit > 0 }
+        // No honest graded price exists for Jumbo cards, so they stay out of Raw to Graded.
+        let xs = allSpreads.filter { $0.profit > 0 && !Jumbo.isJumbo(setName: $0.card.setName) }
         switch sort {
         case "roi": return xs.sorted { $0.roi > $1.roi }
         case "multiple": return xs.sorted { $0.multiple > $1.multiple }
