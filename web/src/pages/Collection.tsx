@@ -14,13 +14,15 @@ import { downloadBackup } from '../lib/backup';
 import { ImportSheet } from '../components/ImportSheet';
 import { BinderChips, BinderSheet } from '../components/Binders';
 import { useBinders, lastBinder } from '../lib/binders';
+import { PaidSheet } from '../components/PaidSheet';
+import { profitOf, missingPaid } from '../lib/profit';
 import { Header } from './shared';
 import { useAccount } from '../components/Account';
 import { accountsEnabled } from '../lib/supabase';
 
 type Res = { items: Holding[]; summary: CollectionSummary };
 const GAMES: Game[] = ['pokemon', 'mtg', 'yugioh', 'sports', 'other'];
-type Sort = 'value' | 'gain' | 'recent' | 'name' | 'number';
+type Sort = 'value' | 'profit' | 'recent' | 'name' | 'number';
 type Layout = 'list' | 'grid';
 /** Rows drawn at first and added each time the end of the list comes into view (a big collection stays quick). */
 const PAGE = 80;
@@ -82,7 +84,9 @@ export function CollectionPage() {
   const [sheet, setSheet] = useState<null | { cardId: string; holding?: Holding }>(null);
   const [sharing, setSharing] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [paidOpen, setPaidOpen] = useState(false);
   const s = data?.summary;
+  const pl = useMemo(() => profitOf(data?.items ?? []), [data]);
   // Played copies valued at the Near Mint price because there's no real price for their condition yet.
   const nmFallbackCount = useMemo(() => (data?.items ?? []).reduce((n, h) => n + (onNmFallback(h) ? h.quantity : 0), 0), [data]);
 
@@ -93,7 +97,7 @@ export function CollectionPage() {
     const gain = (h: Holding) => (h.costBasis != null && h.value != null ? (h.value - h.costBasis) * h.quantity : -Infinity);
     const words = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean);
     if (words.length) xs = xs.filter((h) => matches(h, words));
-    const by = { value: (a: Holding, b: Holding) => (b.total ?? 0) - (a.total ?? 0), gain: (a: Holding, b: Holding) => gain(b) - gain(a), recent: (a: Holding, b: Holding) => b.createdAt - a.createdAt, name: (a: Holding, b: Holding) => a.name.localeCompare(b.name), number: numberOrder }[sort];
+    const by = { value: (a: Holding, b: Holding) => (b.total ?? 0) - (a.total ?? 0), profit: (a: Holding, b: Holding) => gain(b) - gain(a), recent: (a: Holding, b: Holding) => b.createdAt - a.createdAt, name: (a: Holding, b: Holding) => a.name.localeCompare(b.name), number: numberOrder }[sort];
     return [...xs].sort(by);
   }, [data, filter, sort, query]);
 
@@ -183,11 +187,15 @@ export function CollectionPage() {
                   <div class="stat-tile"><b class="num">{graded.toLocaleString()}</b><span>Graded</span></div>
                 </div>
               )}
-              {s.gain != null && !scrub && (
-                <div class="gain-line" title="Across cards with a purchase price">
-                  <span class="muted">Paid {money(s.cost)}</span>
-                  <span class={s.gain >= 0 ? 'up' : 'down'} data-strong>{signedMoney(s.gain)} ({pct(s.gainPct, { digits: 0 })})</span><span class="muted">all time</span>
+              {!scrub && (pl.covered > 0 ? (
+                <div class="gain-line">
+                  <span class={pl.profit >= 0 ? 'up' : 'down'} data-strong>{signedMoney(pl.profit)} {pl.profit >= 0 ? 'profit' : 'loss'} ({pct(pl.pct, { digits: Math.abs(pl.pct ?? 0) >= 0.1 ? 0 : 1 })})</span><span class="muted">on {money(pl.paid)} paid</span>
                 </div>
+              ) : null)}
+              {!scrub && pl.covered < pl.copies && (
+                <button class="link-btn paid-note" onClick={() => setPaidOpen(true)}>
+                  {pl.covered > 0 ? `Based on ${pl.covered.toLocaleString()} of ${pl.copies.toLocaleString()} cards. Add what you paid →` : 'Add what you paid to see your profit →'}
+                </button>
               )}
             </div>
             <div class="chart-block">
@@ -219,7 +227,7 @@ export function CollectionPage() {
             <span class="spacer" />
             <select class="select" value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as Sort)} aria-label="Sort">
               <option value="value">Value</option>
-              <option value="gain">Gain</option>
+              <option value="profit">Profit</option>
               <option value="recent">Recent</option>
               <option value="name">Name</option>
               <option value="number">Set &amp; number</option>
@@ -267,7 +275,7 @@ export function CollectionPage() {
                   </Link>
                   <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} />
                   <div class="row-right h-gain">
-                    {gain != null ? <><div class={`row-value ${gain >= 0 ? 'up' : 'down'}`}>{signedMoney(gain)}</div><div class="row-meta">paid {money(h.costBasis! * h.quantity)}</div></> : <div class="row-meta">—</div>}
+                    {gain != null ? <><div class={`row-value ${gain >= 0 ? 'up' : 'down'}`}>{signedMoney(gain)}</div><div class="row-meta">paid {money(h.costBasis! * h.quantity)}</div></> : h.costBasis == null ? <button class="btn sm add-paid" onClick={() => setSheet({ cardId: h.cardId, holding: h })}>Add paid</button> : <div class="row-meta">—</div>}
                   </div>
                   <div class="row-right">
                     <div class="row-value">{money(h.total)}</div>
@@ -286,6 +294,7 @@ export function CollectionPage() {
         </>
       )}
 
+      {paidOpen && <PaidSheet items={missingPaid(data?.items ?? [])} onClose={() => setPaidOpen(false)} />}
       {sheet && <HoldingSheet cardId={sheet.cardId} holding={sheet.holding} onClose={() => setSheet(null)} />}
       {sharing && <ShareSheet onClose={() => setSharing(false)} />}
       {selecting && <div class="sel-spacer" aria-hidden="true" style={{ height: 96 }} />}
