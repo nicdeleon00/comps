@@ -165,7 +165,7 @@ export function MasterSetPage({ id }: { id: string }) {
     <div class="page">
       <Header title={set?.[0] ?? ' '}>
         {set && <>
-          <Link href="/mastersets" style={{ color: 'var(--accent)' }}>Master Sets</Link>
+          <Link href="/mastersets" class="link">Master Sets</Link>
           <span class="faint">·</span><span>{set[2]}</span>
           <span class="faint">·</span><span>{set[3]?.slice(0, 4) ?? 'Undated'}</span>
           <span class="faint">·</span><span>{num(slots.length)} cards · {num(slots.reduce((n, s) => n + s.printings.length, 0))} printings</span>

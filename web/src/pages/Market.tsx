@@ -74,7 +74,7 @@ export function MarketPage() {
             <Link class="more" href="/deals">All deals<IconChevron size={14} /></Link>
           </div>
           <div class="tiles">{data.deals.slice(0, 4).map((d, i) => <DealTile d={d} i={i} />)}</div>
-          <ul class="list" style={{ marginTop: 14 }}>
+          <ul class="list gap-top">
             {data.deals.slice(4, 6).map((d) => (
               <li class="mini-deal">
                 <Link href={cardHref(d.card.id)} prefetchUrl={cardApi(d.card.id)} class="row" onClick={() => setHero(d.card.id)}>
@@ -117,7 +117,7 @@ export function MarketPage() {
             </div>
             <p class="section-note">Cards where a graded copy sells for far more than a raw one, after grading and selling fees.</p>
             {data.spreads.length ? data.spreads.slice(0, 5).map((sp, i) => <SpreadRow s={sp} i={i} />)
-              : <p class="muted" style={{ fontSize: 14 }}>{(s?.providers.graded?.on)
+              : <p class="note">{(s?.providers.graded?.on)
                 ? `Learning graded prices — ${s?.providers.graded?.cards ?? 0} cards so far, about 50 more a day.`
                 : 'Graded prices aren’t available yet.'}</p>}
           </section>
@@ -128,7 +128,7 @@ export function MarketPage() {
             </div>
             <p class="section-note">Biggest seven-day price changes among cards with solid data.</p>
             {(moverTab === 'up' ? data.gainers : data.losers).slice(0, 6).map((c, i) => <CardRow c={c} i={i} key={moverTab + c.id} />)}
-            {!(moverTab === 'up' ? data.gainers : data.losers).length && <p class="muted" style={{ fontSize: 14 }}>Movers appear after a few days of price history.</p>}
+            {!(moverTab === 'up' ? data.gainers : data.losers).length && <p class="note">Movers appear after a few days of price history.</p>}
           </section>
         </div>
       )}

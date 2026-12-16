@@ -60,8 +60,8 @@ export function GradingPage() {
       </div>
       <div class="toolbar">
         <span class="spacer" />
-        <div class="input-wrap" style={{ width: 128 }}>
-          <span class="prefix" style={{ fontSize: 13 }}>$</span>
+        <div class="input-wrap deal-min">
+          <span class="prefix">$</span>
           <input class="input sm num" inputMode="decimal" placeholder="Max raw" value={draft} onInput={(e) => setDraft((e.target as HTMLInputElement).value.replace(/[^0-9.]/g, ''))} aria-label="Maximum raw price" />
         </div>
         <select class="select" value={minVolume} onChange={(e) => setQuery({ minVolume: (e.target as HTMLSelectElement).value })} aria-label="Liquidity">
@@ -96,7 +96,7 @@ export function GradingPage() {
         {items.map((s, i) => <SpreadRow s={s} i={i} key={s.card.id + s.variant} />)}
       </div>
       {data && items.length < data.total && (
-        <div style={{ textAlign: 'center', marginTop: 20 }}>
+        <div class="list-more">
           <button class="btn" onClick={async () => { const r = await get<Res>(`${url}&offset=${items.length}`); setMore((m) => [...m, ...r.items]); }}>Show more ({data.total - items.length})</button>
         </div>
       )}
