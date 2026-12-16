@@ -30,21 +30,18 @@ struct DealsView: View {
         }
     }
 
-    private var content: some View {
-        List {
-            Section {
+    /// Kept outside the List: a horizontal chip bar inside a List row fights the list's own vertical scroll.
+    private var controls: some View {
+        VStack(spacing: 8) {
                 Picker("View", selection: $tab) { ForEach(Pane.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                     .pickerStyle(.segmented)
-                    .listRowSeparator(.hidden)
                 if tab == .undervalued {
                     let n = Watchlist.shared.items.count
                     ChipBar(options: [(Optional(Self.watchingKind), n > 0 ? "Watching (\(n))" : "Watching")] + kinds, selection: $kind)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+
                 } else if tab == .marketplace {
                     ChipBar(options: [(true, "Under value"), (false, "All priced")], selection: $marketDealsOnly)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+
                 } else {
                     Picker("Sort", selection: $sort) {
                         Text("Profit").tag("profit")
@@ -53,10 +50,14 @@ struct DealsView: View {
                         Text("Break-even").tag("breakEven")
                     }
                     .pickerStyle(.segmented)
-                    .listRowSeparator(.hidden)
                 }
-            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .background(.bar)
+    }
 
+    private var content: some View {
+        List {
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.footnote)
             }
@@ -99,6 +100,7 @@ struct DealsView: View {
             }
         }
         .listStyle(.plain)
+        .safeAreaInset(edge: .top, spacing: 0) { controls }
         .overlay { if loading && isEmpty { ProgressView() } }
         .refreshable { await load() }
         .task(id: tab.rawValue) { await load() }

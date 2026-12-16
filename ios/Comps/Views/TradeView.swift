@@ -673,20 +673,15 @@ struct OfferComposer: View {
                     Button { pickingAny = "get" } label: { Label("Any card", systemImage: "plus") }
                     let suggestions = their.filter { c in !get.contains { $0.same(c) } }.prefix(24)
                     if !suggestions.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(Array(suggestions), id: \.key) { c in
-                                    Button { withAnimation(.snappy) { var one = c; one.quantity = 1; get.append(one) } } label: {
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            CardImage(url: c.imageURL, name: c.name, game: .pokemon, corner: 4).frame(width: 64)
-                                            Text(c.name).font(.caption2).lineLimit(1).frame(width: 64, alignment: .leading)
-                                            Text(Fmt.money(c.value)).font(.caption2).foregroundStyle(.secondary).monospacedDigit()
-                                        }
-                                    }
-                                    .buttonStyle(.plain)
+                        // Plain rows, not a horizontal strip: a sideways scroller inside a List row can swallow the drag.
+                        ForEach(Array(suggestions), id: \.key) { c in
+                            Button { withAnimation(.snappy) { var one = c; one.quantity = 1; get.append(one) } } label: {
+                                HStack {
+                                    TradeCardRow(card: c)
+                                    Image(systemName: "plus.circle.fill").font(.title3).foregroundStyle(Color.accentColor)
                                 }
                             }
-                            .padding(.vertical, 4)
+                            .buttonStyle(.plain)
                         }
                     }
                 } header: {
