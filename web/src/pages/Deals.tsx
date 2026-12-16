@@ -72,8 +72,8 @@ export function DealsPage() {
       </div>
       <div class="toolbar">
         <span class="spacer" />
-        <div class="input-wrap" style={{ width: 130 }}>
-          <span class="prefix" style={{ fontSize: 13 }}>$</span>
+        <div class="input-wrap deal-min">
+          <span class="prefix">$</span>
           <input class="input sm num" inputMode="decimal" placeholder="Max price" value={maxDraft} onInput={(e) => setMaxDraft((e.target as HTMLInputElement).value.replace(/[^0-9.]/g, ''))} aria-label="Maximum price" />
         </div>
         <select class="select" value={sort} onChange={(e) => setQuery({ sort: (e.target as HTMLSelectElement).value })} aria-label="Sort">
@@ -96,7 +96,7 @@ export function DealsPage() {
         {items.map((d, i) => <DealRow d={d} i={i} key={d.id} />)}
       </div>
       {data && items.length < data.total && (
-        <div style={{ textAlign: 'center', marginTop: 20 }}>
+        <div class="list-more">
           <button class="btn" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : `Show more (${data.total - items.length})`}</button>
         </div>
       )}
