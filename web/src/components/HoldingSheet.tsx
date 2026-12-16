@@ -85,23 +85,23 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
     <Sheet title={holding ? 'Edit holding' : 'Add to collection'} onClose={onClose}
       footer={(close) => (
         <>
-          {holding && <button class="btn" style={{ color: 'var(--down)', marginRight: 'auto' }} onClick={() => remove(close)}>Remove</button>}
+          {holding && <button class="btn danger push-left" onClick={() => remove(close)}>Remove</button>}
           <button class="btn" onClick={close}>Cancel</button>
           <button class="btn primary" disabled={saving || !data} onClick={() => save(close)}>{holding ? 'Save' : 'Add'}</button>
         </>
       )}>
       <div class="sheet-body">
         {data && (
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 18 }}>
+          <div class="hs-card">
             <Thumb card={data.card} size="md" banner={lang === 'zh' ? 'Chinese' : undefined} />
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600, fontSize: 16 }} class="ellipsis">{data.card.name}</div>
-              <div class="muted" style={{ fontSize: 13 }}>{data.card.set}{data.card.number ? ` · #${data.card.number}` : ''}</div>
-              <div style={{ marginTop: 6, fontSize: 13 }}>
-                <span class="muted">{mine !== '' ? 'Your value ' : nmOnly ? 'Near Mint price ' : 'Est. value '}</span><b class="num">{lang === 'zh' && mine === '' ? 'No price' : money(unit)}</b>{qty > 1 && <span class="muted"> × {qty} = <b class="num" style={{ color: 'var(--label)' }}>{money(unit != null ? unit * qty : null)}</b></span>}
+            <div class="hs-card-main">
+              <div class="hs-card-name ellipsis">{data.card.name}</div>
+              <div class="hs-card-sub">{data.card.set}{data.card.number ? ` · #${data.card.number}` : ''}</div>
+              <div class="hs-card-value">
+                <span class="muted">{mine !== '' ? 'Your value ' : nmOnly ? 'Near Mint price ' : 'Est. value '}</span><b class="num">{lang === 'zh' && mine === '' ? 'No price' : money(unit)}</b>{qty > 1 && <span class="muted"> × {qty} = <b class="num strong">{money(unit != null ? unit * qty : null)}</b></span>}
               </div>
               {holding && (
-                <button class="btn sm" style={{ marginTop: 8 }}
+                <button class="btn sm hs-swap"
                   onClick={() => openPalette({ placeholder: 'Find the right card', onPick: (c) => { setCardId(c.id); setVariant(null); } })}>
                   {swapped ? 'Pick a different card' : 'Wrong card? Change it'}
                 </button>
@@ -110,7 +110,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
           </div>
         )}
         {swapped && holding && (
-          <div class="muted" style={{ fontSize: 13, margin: '-8px 0 16px' }}>
+          <div class="hs-hint hs-was">
             Was {holding.name}{holding.setName ? ` · ${holding.setName}` : ''}{holding.number ? ` #${holding.number}` : ''}. Saves as this card, in the same place in History.
           </div>
         )}
@@ -124,13 +124,13 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
             <Segmented value={lang} options={[{ value: 'card', label: 'As listed' }, { value: 'zh', label: 'Chinese' }]} onChange={setLang} />
           </Field>
           {lang === 'zh' && (
-            <div class="muted" style={{ fontSize: 13, marginTop: -8 }}>
+            <div class="hs-hint hs-pull">
               Chinese cards have no market price here. It's shown with a CHINESE banner, valued at what you put in Your value (or not at all), and it doesn't count toward master sets.
             </div>
           )}
           {/* Jumbo cards are tracked raw (no honest graded prices); a grade already saved is kept and shown. */}
           {jumboRawOnly ? (
-            <div class="muted" style={{ fontSize: 13 }}>Jumbo cards are tracked raw.</div>
+            <div class="hs-hint">Jumbo cards are tracked raw.</div>
           ) : (
             <Field label="Condition">
               <Segmented value={graded} options={[{ value: 'raw', label: 'Raw' }, { value: 'graded', label: 'Graded' }]} onChange={setGraded} />
@@ -139,14 +139,14 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
           {graded === 'raw' ? (
             <Segmented value={cond} options={CONDITIONS.map((c) => ({ value: c, label: c }))} onChange={setCond} />
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div class="hs-pair">
               <Field label="Grader">
-                <select class="select" style={{ height: 38 }} value={grader} onChange={(e) => setGrader((e.target as HTMLSelectElement).value)}>
+                <select class="select" value={grader} onChange={(e) => setGrader((e.target as HTMLSelectElement).value)}>
                   {GRADERS.map((g) => <option value={g}>{g}</option>)}
                 </select>
               </Field>
               <Field label="Grade">
-                <select class="select" style={{ height: 38 }} value={grade} onChange={(e) => setGrade((e.target as HTMLSelectElement).value)}>
+                <select class="select" value={grade} onChange={(e) => setGrade((e.target as HTMLSelectElement).value)}>
                   {GRADES.map((g) => <option value={g}>{g}</option>)}
                 </select>
               </Field>
