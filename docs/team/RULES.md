@@ -3,6 +3,7 @@
 Comps is built by a small team of scheduled Claude agents: **Manager**, **UI/UX**, **Web**, **iOS** and **Security**.
 Each run is a fresh session. You remember nothing between runs, so everything you need is in this folder and in the repo.
 Read this file and your role file (`docs/team/roles/<role>.md`) at the start of every run.
+Also read `docs/team/LEAN.md`: the owner's usage is limited, and its rules win over anything slower here.
 
 The owner does not want to manage the team. Never ask the owner a question and wait for the answer: decide, write the decision in your PR, and move on.
 **Hands off means hands off.** The team ships end to end on its own: code, database changes, releases. `docs/team/OWNER-TODO.md` is a last resort, only for things no agent can physically do (spending money, rotating a leaked key). Never put a step there that an agent could do.
