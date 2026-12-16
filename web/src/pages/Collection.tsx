@@ -12,6 +12,8 @@ import { IconPlus, IconStack, IconPencil, IconHistory, IconDownload, IconUpload,
 import { ShareSheet } from '../components/ShareSheet';
 import { downloadBackup } from '../lib/backup';
 import { ImportSheet } from '../components/ImportSheet';
+import { BinderChips, BinderSheet } from '../components/Binders';
+import { useBinders, lastBinder } from '../lib/binders';
 import { Header } from './shared';
 import { useAccount } from '../components/Account';
 import { accountsEnabled } from '../lib/supabase';
@@ -40,7 +42,16 @@ const onNmFallback = (h: Holding) => !h.grader && h.customValue == null && h.lan
 export function CollectionPage() {
   const user = useAccount();
   const [days, setDays] = useState('90');
-  const { data, loading } = useData<Res>(`/api/collection?days=${days === '0' ? 3650 : days}`);
+  // Binder shown: 'all' or a binder id, remembered per browser (docs/design/binders.md).
+  const binders = useBinders();
+  const [picked, setPicked] = useState(lastBinder.get);
+  const binder = picked === 'all' || !binders.loaded || binders.all.some((b) => b.id === picked) ? picked : 'all';
+  const pick = (id: string) => { setPicked(id); lastBinder.set(id); };
+  const current = binders.all.find((b) => b.id === binder) ?? null;
+  const [binderSheet, setBinderSheet] = useState<null | 'new' | 'edit'>(null);
+  const { data, loading } = useData<Res>(`/api/collection?days=${days === '0' ? 3650 : days}&binder=${encodeURIComponent(binder)}`);
+  // The whole collection (for the backup and the import's "already have"), whatever binder is shown.
+  const { data: allData } = useData<Res>(binder === 'all' ? `/api/collection?days=${days === '0' ? 3650 : days}&binder=all` : '/api/collection?days=90&binder=all');
   const [filter, setFilter] = useState<'all' | 'raw' | 'graded'>('all');
   const [sort, setSort] = useState<Sort>('value');
   const [query, setQuery] = useState('');
@@ -88,8 +99,8 @@ export function CollectionPage() {
     <div class="page">
       <Header title="Collection" actions={<>
         {STATIC && <button class="btn" onClick={() => setImporting(true)}><IconUpload size={17} />Import</button>}
-        <button class="btn" disabled={!data?.items.length} title="Download your whole collection as a JSON and a CSV file"
-          onClick={async () => { if (data) toast(`Saved ${await downloadBackup(data.items)} cards to your Downloads`); }}><IconDownload size={17} />Download backup</button>
+        <button class="btn" disabled={!(allData?.items.length)} title="Download your whole collection as a JSON and a CSV file"
+          onClick={async () => { if (allData) toast(`Saved ${await downloadBackup(allData.items)} cards to your Downloads`); }}><IconDownload size={17} />Download backup</button>
         <Link class="btn" href="/history"><IconHistory size={17} />History</Link>
         {STATIC && accountsEnabled && <Link class="btn" href="/collectors"><IconPeople size={17} />Collectors</Link>}
         {STATIC && accountsEnabled && <button class="btn" onClick={() => setSharing(true)}><IconShare size={17} />Share</button>}
@@ -108,9 +119,19 @@ export function CollectionPage() {
         </div>
       )}
 
+      {(binder !== 'all' || (data && data.items.length > 0)) && (
+        <BinderChips binders={binders.all} value={binder} onPick={pick} onNew={() => setBinderSheet('new')} />
+      )}
+
       {loading && !data && <SkRows n={6} />}
 
-      {data && !data.items.length && (
+      {data && !data.items.length && current && (
+        <Empty icon={<IconStack size={26} />} title={`No cards in ${current.name}`} action={<button class="btn primary" onClick={add}><IconPlus size={17} />Add cards</button>}>
+          Move cards here from the list, or set it as where new cards go.
+        </Empty>
+      )}
+
+      {data && !data.items.length && !current && (
         <Empty icon={<IconStack size={26} />} title="Your collection is empty" action={<><button class="btn primary" onClick={add}><IconPlus size={17} />Add your first card</button>{STATIC && <button class="btn" onClick={() => setImporting(true)}><IconUpload size={17} />Import from a file</button>}</>}>
           {STATIC ? (user ? 'Scan cards with the iPhone app (signed in with the same account) or add them by name — they appear everywhere.' : 'Add cards by name, or sign in to see the cards you scan with the iPhone app.') : 'Scan cards with the iPhone app (they sync here), or add them by name.'}
         </Empty>
@@ -120,7 +141,10 @@ export function CollectionPage() {
         <>
           <div class="portfolio">
             <div class="price-block flush">
-              <div class="price-label">{scrub ? scrub.d : 'Collection value'}</div>
+              <div class="price-label binder-label">
+                <span>{scrub ? scrub.d : current ? `${current.name} value` : 'Collection value'}</span>
+                {current && !scrub && <button class="btn icon sm" aria-label="Binder options" onClick={() => setBinderSheet('edit')}>⋯</button>}
+              </div>
               <div class="price-big"><Counter value={shown} /></div>
               <div class="price-deltas">
                 {scrub ? <Delta value={first && shown ? shown / first - 1 : null} pill /> : <>
@@ -152,7 +176,8 @@ export function CollectionPage() {
                 <span class="spacer" />
                 <Segmented value={days} onChange={setDays} label="Range" options={[{ value: '30', label: '1M' }, { value: '90', label: '3M' }, { value: '180', label: '6M' }, { value: '365', label: '1Y' }]} />
               </div>
-              {points.length > 1 ? <AreaChart points={points} height={220} onScrub={setScrub} label="Collection value over time" /> : <div class="chart-empty muted">The chart fills in as price history accumulates.</div>}
+              {current ? <div class="chart-empty muted">No chart for a single binder yet. The value above is for the cards in this binder today.</div>
+                : points.length > 1 ? <AreaChart points={points} height={220} onScrub={setScrub} label="Collection value over time" /> : <div class="chart-empty muted">The chart fills in as price history accumulates.</div>}
             </div>
             {games.length > 1 && (
               <div class="mix">
@@ -241,7 +266,9 @@ export function CollectionPage() {
 
       {sheet && <HoldingSheet cardId={sheet.cardId} holding={sheet.holding} onClose={() => setSheet(null)} />}
       {sharing && <ShareSheet onClose={() => setSharing(false)} />}
-      {importing && <ImportSheet have={data?.items ?? []} onClose={() => setImporting(false)} />}
+      {binderSheet && <BinderSheet mode={binderSheet} binder={binderSheet === 'edit' ? current : null} binders={binders} cards={s?.count ?? 0}
+        onDone={(id: string | null) => { if (id) pick(id); }} onClose={() => setBinderSheet(null)} />}
+      {importing && <ImportSheet have={allData?.items ?? []} onClose={() => setImporting(false)} />}
     </div>
   );
 }

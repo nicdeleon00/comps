@@ -5,6 +5,7 @@ import type { CardDetail, Holding, Grades } from '../lib/types';
 import { Sheet, Segmented, Field, MoneyInput, toast } from './ui';
 import { Thumb } from './Thumb';
 import { openPalette } from './Palette';
+import { useBinders, binderOf, lastBinder, MAIN } from '../lib/binders';
 
 const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC'];
 const GRADES = ['10', '9.5', '9', '8.5', '8', '7', '6', '5'];
@@ -41,6 +42,9 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
   const [lang, setLang] = useState<'card' | 'zh'>(holding?.language === 'zh' ? 'zh' : 'card');
   const [mine, setMine] = useState(holding?.customValue != null ? String(holding.customValue) : '');
   const [saving, setSaving] = useState(false);
+  // Binder: the card's own, or for a new card the binder you last viewed (Main from All).
+  const binders = useBinders();
+  const [binder, setBinder] = useState<string>(() => (holding ? binderOf(holding.binderId, binders.own) : lastBinder.get() !== 'all' ? lastBinder.get() : MAIN));
 
   const v = useMemo(() => {
     if (!data) return null;
@@ -61,6 +65,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
       cardId, ...card, variant: v?.variant ?? variant, grader: graded === 'graded' ? grader : null, grade: graded === 'graded' ? grade : null,
       condition: graded === 'graded' ? 'NM' : cond, quantity: qty, costBasis: cost === '' ? null : Number(cost), acquiredAt: date, notes: notes || null,
       language: lang === 'zh' ? 'zh' : null, customValue: mine === '' ? null : Number(mine),
+      binderId: binders.all.some((b) => b.id === binder) && binder !== MAIN ? binder : null,
     };
     try {
       if (holding) await patch(`/api/collection/${holding.id}`, body);
@@ -166,6 +171,13 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
           <Field label={lang === 'zh' ? 'Your value (each)' : 'Your value (each, optional: replaces the market price)'}>
             <MoneyInput value={mine} onValue={setMine} placeholder={lang === 'zh' ? 'None' : market != null ? market.toFixed(2) : '0.00'} />
           </Field>
+          {binders.all.length > 1 && (
+            <Field label="Binder">
+              <select class="select" style={{ height: 38 }} value={binder} onChange={(e) => setBinder((e.target as HTMLSelectElement).value)}>
+                {binders.all.map((b) => <option value={b.id}>{b.name}</option>)}
+              </select>
+            </Field>
+          )}
           <Field label="Notes">
             <input class="input" value={notes} placeholder="Cert number, where you bought it…" onInput={(e) => setNotes((e.target as HTMLInputElement).value)} />
           </Field>

@@ -110,6 +110,8 @@ export interface Holding {
   language?: string | null;
   /** Your own value for one copy, used instead of the market price. */
   customValue?: number | null;
+  /** Binder id (null or unknown = Main; docs/design/binders.md). */
+  binderId?: string | null;
   total: number | null;
   change7d: number | null;
   variantResolved: string | null;
