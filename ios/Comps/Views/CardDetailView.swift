@@ -18,6 +18,8 @@ struct CardDetailView: View {
     @State private var editing = false
     @State private var adding = false
     @State private var watching = false
+    /// The same card in the other size (regular ↔ Jumbo), when there is one.
+    @State private var otherSize: CardSummary?
     /// The big price grows with the text size setting instead of staying at 44 pt.
     @ScaledMetric(relativeTo: .largeTitle) private var priceSize: CGFloat = 44
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -90,6 +92,7 @@ struct CardDetailView: View {
                 }
 
                 if card != nil { priceBlock.padding(.horizontal).padding(.top, 22) }
+                if let other = otherSize { sizeLink(other).padding(.horizontal).padding(.top, 6) }
                 if chartData.count > 1 { chart.padding(.horizontal).padding(.top, 8) }
                 if let c = conditionPrices { c.padding(.horizontal).padding(.top, 28) }
                 if let h = holding { holdingCard(h).padding(.horizontal).padding(.top, 24) }
@@ -172,6 +175,11 @@ struct CardDetailView: View {
     private func load() async {
         loading = true
         defer { loading = false }
+        // The other size's line appears when it's found; nothing shows while looking or if it fails.
+        Task {
+            await Catalog.shared.ensureLoaded()
+            otherSize = await Catalog.shared.otherSize(of: cardID)
+        }
         // Full page (history, grades, deals) for cards worth $1+; the catalog covers the rest.
         if let d = (try? await HostedData.current.card(cardID)) ?? nil {
             withAnimation(.snappy) { detail = d }
@@ -185,6 +193,26 @@ struct CardDetailView: View {
     }
 
     // MARK: Sections
+
+    /// "Regular size: Charizard EX · XY Black Star Promos · $4.10 →" on a Jumbo card;
+    /// "Also a Jumbo card · $16.20 →" on a regular one.
+    private func sizeLink(_ other: CardSummary) -> some View {
+        let jumbo = Jumbo.isJumbo(setName: card?.setName)
+        let price = other.price.map { " · \(Fmt.money($0))" } ?? ""
+        let text = jumbo
+            ? "Regular size: \(other.name)\(other.setName.map { " · \($0)" } ?? "")\(price) →"
+            : "Also a Jumbo card\(price) →"
+        return NavigationLink {
+            CardDetailView(cardID: other.id, preview: other)
+        } label: {
+            Text(text)
+                .font(.footnote).foregroundStyle(.secondary)
+                .lineLimit(1).truncationMode(.middle)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
 
     private var priceBlock: some View {
         VStack(alignment: .leading, spacing: 6) {
