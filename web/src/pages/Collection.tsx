@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { useData, STATIC } from '../lib/api';
+import { useData, post, invalidate, STATIC } from '../lib/api';
 import { Link, setHero } from '../lib/router';
 import { money, pct, signedMoney, GAME_LABEL, cardHref, cardApi } from '../lib/format';
 import type { Holding, CollectionSummary, Game } from '../lib/types';
@@ -49,6 +49,25 @@ export function CollectionPage() {
   const pick = (id: string) => { setPicked(id); lastBinder.set(id); };
   const current = binders.all.find((b) => b.id === binder) ?? null;
   const [binderSheet, setBinderSheet] = useState<null | 'new' | 'edit'>(null);
+  // Select mode: tick cards, then Move to… a binder.
+  const [selecting, setSelecting] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [moveAfterCreate, setMoveAfterCreate] = useState(false);
+  const stopSelecting = () => { setSelecting(false); setSel(new Set()); };
+  const moveSelected = async (to: string, created = false) => {
+    const ids = [...sel];
+    const cards = (data?.items ?? []).filter((h) => sel.has(h.id)).reduce((n, h) => n + h.quantity, 0);
+    try {
+      await post('/api/collection/move', { ids, to });
+      invalidate('/api/');
+      const name = created ? 'the new binder' : binders.all.find((b) => b.id === to)?.name ?? 'Main';
+      toast(`Moved ${cards.toLocaleString()} card${cards === 1 ? '' : 's'} to ${name}.`);
+      stopSelecting();
+    } catch {
+      toast("Couldn't move them. Try again when you're online.");
+    }
+  };
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const { data, loading } = useData<Res>(`/api/collection?days=${days === '0' ? 3650 : days}&binder=${encodeURIComponent(binder)}`);
   // The whole collection (for the backup and the import's "already have"), whatever binder is shown.
   const { data: allData } = useData<Res>(binder === 'all' ? `/api/collection?days=${days === '0' ? 3650 : days}&binder=all` : '/api/collection?days=90&binder=all');
@@ -205,6 +224,7 @@ export function CollectionPage() {
               <option value="name">Name</option>
               <option value="number">Set &amp; number</option>
             </select>
+            <button class="btn sm" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : (setSelecting(true), setLayout('list')))}>{selecting ? 'Done' : 'Select'}</button>
             <div class="layout-toggle" role="group" aria-label="Layout">
               <button class="btn icon sm" aria-pressed={layout === 'list'} onClick={() => setLayout('list')} aria-label="List"><IconList size={16} /></button>
               <button class="btn icon sm" aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')} aria-label="Grid"><IconGrid size={16} /></button>
@@ -254,7 +274,9 @@ export function CollectionPage() {
                     <Delta value={h.change7d} />
                     {onNmFallback(h) && <div class="row-meta muted">NM price</div>}
                   </div>
-                  <button class="btn icon sm" onClick={() => setSheet({ cardId: h.cardId, holding: h })} aria-label={`Edit ${h.name}`}><IconPencil size={15} /></button>
+                  {selecting
+                    ? <label class="sel-box"><input type="checkbox" checked={sel.has(h.id)} onChange={() => toggle(h.id)} aria-label={`Select ${h.name}`} /></label>
+                    : <button class="btn icon sm" onClick={() => setSheet({ cardId: h.cardId, holding: h })} aria-label={`Edit ${h.name}`}><IconPencil size={15} /></button>}
                 </div>
               );
             })}
@@ -266,8 +288,26 @@ export function CollectionPage() {
 
       {sheet && <HoldingSheet cardId={sheet.cardId} holding={sheet.holding} onClose={() => setSheet(null)} />}
       {sharing && <ShareSheet onClose={() => setSharing(false)} />}
+      {selecting && <div class="sel-spacer" aria-hidden="true" style={{ height: 96 }} />}
+      {selecting && (
+        <div class="sel-bar" role="region" aria-label="Selected cards">
+          <span class="num">{sel.size} selected</span>
+          <select class="select" value="" disabled={!sel.size} aria-label="Move to"
+            onChange={async (e) => {
+              const to = (e.target as HTMLSelectElement).value;
+              (e.target as HTMLSelectElement).value = '';
+              if (to === '__new') { setMoveAfterCreate(true); setBinderSheet('new'); } else if (to) await moveSelected(to);
+            }}>
+            <option value="">Move to…</option>
+            {binders.all.map((b) => <option value={b.id}>{b.name}</option>)}
+            <option value="__new">New binder…</option>
+          </select>
+          <button class="btn" onClick={stopSelecting}>Cancel</button>
+        </div>
+      )}
       {binderSheet && <BinderSheet mode={binderSheet} binder={binderSheet === 'edit' ? current : null} binders={binders} cards={s?.count ?? 0}
-        onDone={(id: string | null) => { if (id) pick(id); }} onClose={() => setBinderSheet(null)} />}
+        onDone={async (id: string | null) => { if (moveAfterCreate && id) { setMoveAfterCreate(false); await moveSelected(id, true); } else if (id) pick(id); }}
+        onClose={() => { setBinderSheet(null); setMoveAfterCreate(false); }} />}
       {importing && <ImportSheet have={allData?.items ?? []} onClose={() => setImporting(false)} />}
     </div>
   );

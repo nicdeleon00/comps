@@ -776,3 +776,12 @@ button.tr-tile-btn:active { transform: scale(0.97); }
   .scroll-chips, .tr-suggest-row { scrollbar-width: thin; }
   .scroll-chips::-webkit-scrollbar, .tr-suggest-row::-webkit-scrollbar { display: block; height: 6px; }
 }
+
+/* Select mode on Collection: a checkbox where the edit button was, and a bar to move the ticked cards. */
+.sel-box { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.sel-box input { width: 20px; height: 20px; accent-color: var(--accent); }
+.sel-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--bg-elev, var(--bg)); box-shadow: 0 6px 24px rgba(0,0,0,.18), 0 0 0 0.5px var(--sep-strong); font-size: 14px; max-width: calc(100vw - 32px); }
+.sel-bar .select { min-width: 0; }
+@media (max-width: 900px) { .sel-bar { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+.sel-bar .num { white-space: nowrap; }
