@@ -2,6 +2,11 @@
 
 Newest first. A few plain-English lines per Manager run: what shipped, what's next, what's blocked.
 
+## 2026-12-17
+
+- Merge pass (owner asked): 9 changes merged. Sideways rows on the website (Deals eras, Trade cards) now scroll with a mouse wheel and by touch, and the app's Deals bar and offer composer scroll properly. Also binders (select cards and move them), profit and loss on the website, Jumbo cards left out of graded and live deals in the app, "what you paid" on app rows, sealed product rules, and the chart style spec.
+- Two duplicate scroll fixes (#88, #93) were closed. No database changes this time.
+
 ## 2026-12-15
 
 - Evening merge pass (owner asked): 14 more changes merged. Website watchlist price alerts (the alert job, with its database update applied after a backup); in the app, CSV import matching, the wishlist (watch a card, the Watching chip in Deals, the alert settings), profit/loss, Jumbo cleanups, and a chart date fix; plus a design-system page and easier-to-read light text. Left for the next runs: 9 changes that clash with newer code (the authors will update them) and the app's Stock hiding (#74), whose checks haven't passed yet.
