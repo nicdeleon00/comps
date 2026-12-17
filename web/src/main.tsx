@@ -233,3 +233,15 @@ if (STATIC) {
   // Drop alerts were removed; retire the service worker they used (and its push subscription).
   navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
 }
+
+// Sideways rows (era chips, deal types, suggested cards) have hidden scrollbars: let a mouse wheel scroll them.
+const SIDEWAYS = '.scroll-chips, .tr-suggest-row, .seg.scroll, .tiles, .toolbar .chips';
+addEventListener('wheel', (e) => {
+  if (e.deltaX !== 0 || e.ctrlKey || !(e.target instanceof Element)) return;
+  const row = e.target.closest<HTMLElement>(SIDEWAYS);
+  if (!row || row.scrollWidth <= row.clientWidth) return;
+  const max = row.scrollWidth - row.clientWidth;
+  if ((e.deltaY < 0 && row.scrollLeft <= 0) || (e.deltaY > 0 && row.scrollLeft >= max)) return;
+  row.scrollLeft += e.deltaY;
+  e.preventDefault();
+}, { passive: false });
