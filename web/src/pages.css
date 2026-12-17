@@ -785,3 +785,11 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .sel-bar .select { min-width: 0; }
 @media (max-width: 900px) { .sel-bar { bottom: calc(84px + env(safe-area-inset-bottom)); } }
 .sel-bar .num { white-space: nowrap; }
+
+/* Profit and loss (docs/design/profit.md) */
+.paid-note { display: block; margin-top: var(--s-1); padding: var(--s-2) 0; min-height: 44px; font: var(--t-sub); color: var(--accent); background: none; border: 0; text-align: left; cursor: pointer; }
+.accent-text { color: var(--accent); }
+.add-paid { color: var(--accent); min-height: 44px; }
+.paid-row { display: flex; align-items: center; gap: var(--s-3); }
+.paid-input { width: 120px; flex: none; }
+.paid-input .row-meta { margin-top: var(--s-1); text-align: right; }
