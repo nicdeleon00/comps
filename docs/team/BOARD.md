@@ -14,7 +14,7 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 | T7 | security | done | Review the GitHub workflows for secret handling: secrets never echoed, minimal `permissions:`, no untrusted input in `run:` lines | Findings in `docs/team/SECURITY.md`; small fixes in a PR |
 | T8 | security | done | Fix S1 from SECURITY.md: cap text lengths in `upsert_holdings` (e.g. notes 2,000, other text 300) and reject `user_data` values over ~256 KB, without table constraints. Touches `holdings`: no column changes, test that existing rows still sync | Schema change + tests merged, `store-test.yml`/schema tests green, OWNER-TODO entry |
 | T9 | web | done | Build Jumbo cards on the website from `docs/design/jumbo.md` (start once T2 is merged) | Website matches the spec, build green, screenshots in the PR |
-| T10 | ios | review | Build Jumbo cards in the iPhone app from `docs/design/jumbo.md` (start once T2 is merged) | App matches the spec, "iOS app" check green, screenshots in the PR |
+| T10 | ios | done | Build Jumbo cards in the iPhone app from `docs/design/jumbo.md` (start once T2 is merged) | App matches the spec, "iOS app" check green, screenshots in the PR |
 | T11 | web | done | Chinese card prices: find a free, real price source (or one PPT already gives us) and store it; no estimates | Some Chinese cards show a real price, or the PR shows with evidence there's no free source |
 | T12 | uiux | done | Spec for CSV import/export: our own file format, plus importing Collectr and TCGplayer exports, on web and iOS | `docs/design/csv.md` merged |
 | T13 | ios | done | Accessibility pass on the card detail and Collection screens: Dynamic Type at the largest sizes, VoiceOver labels on buttons and prices | PR with before/after screenshots at the largest text size, build green |
@@ -36,9 +36,9 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 | T29 | uiux | todo | Spec: Stock page hides results that are likely not really in stock. Hidden by default, a quiet "Show N hidden" toggle, a one-line reason on each hidden item, and a free way for viewers to report "not actually there" if one exists | `docs/design/stock-reliability.md` merged |
 | T30 | web | todo | Stock reliability: use `server/src/stock/history.js` to score each store+product with real, explainable rules: same count for days and never selling down, flapping in and out every check, a count of 1 that never changes, stores whose "in stock" items keep vanishing within one check, and Best Buy "low stock" that lasts forever. Publish a flag, a score and a reason with each result, send no ntfy alerts for low-reliability results, and hide them on the website per T29 | Tests with sample histories for each rule; "Nearby stock" run green; screenshots |
 | T31 | ios | todo | Stock tab: hide low-reliability results by default, show the reason, and add "Show hidden" (uses T30's data, per T29's spec) | "iOS app" check green; screenshots |
-| T32 | web | review | Binders on the website, from `docs/design/binders.md`. Additive data only: existing cards go in a default binder; back up and test the migration | Schema + tests merged and applied; screenshots |
+| T32 | web | done | Binders on the website, from `docs/design/binders.md`. Additive data only: existing cards go in a default binder; back up and test the migration | Schema + tests merged and applied; screenshots |
 | T33 | ios | todo | Binders in the app, from `docs/design/binders.md` (after T32's schema). SwiftData changes additive only | Build green; screenshots |
-| T34 | web | review | Profit/loss on the website, from `docs/design/profit.md` | Build green; screenshots |
-| T35 | ios | todo | Profit/loss in the app, from `docs/design/profit.md` | Build green; screenshots |
+| T34 | web | done | Profit/loss on the website, from `docs/design/profit.md` | Build green; screenshots |
+| T35 | ios | done | Profit/loss in the app, from `docs/design/profit.md` | Build green; screenshots |
 | T36 | web | todo | Sealed products on the website, from `docs/design/sealed.md` (real prices only) | Build green; screenshots |
 | T37 | uiux | todo | Apply `docs/design/system.md` screen by screen on the website (Collection, card page, Stock, Deals); small PRs | Before/after shots per screen |
