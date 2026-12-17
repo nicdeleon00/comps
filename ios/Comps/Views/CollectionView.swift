@@ -508,6 +508,9 @@ struct HoldingRow: View {
                 .contentTransition(.numericText(value: holding.totalValue ?? 0))
             if let gain = holding.gain {
                 Text(Fmt.signedMoney(gain)).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(gain >= 0 ? Color.up : Color.down)
+                if let paid = holding.totalCost {
+                    Text("paid \(Fmt.money(paid))").font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                }
             } else {
                 DeltaLabel(value: holding.change7d)
             }
