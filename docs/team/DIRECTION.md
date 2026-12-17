@@ -2,6 +2,13 @@
 
 The owner's calls. They outrank the roadmap. UI/UX turns each into a spec (`docs/design/<topic>.md`) first; Web and iOS build from the spec, one small PR at a time. Same look and wording on both platforms.
 
+## 2026-12-17
+
+6. **One map of the app, same on web and iPhone.** The owner wants consistency in where to go and how to do and see things. UI/UX writes `docs/design/navigation.md` FIRST (before items 2-4), and everything else follows it:
+   - Five places, same names and order on the website sidebar and the app tabs: **Collection** (binders, value chart, profit/loss, History, CSV, and a "Watching" filter instead of a separate Watchlist), **Sets** (one place for all sets; "Master set" is a mode on a set), **Market** (Deals, Stock, sealed products, price lookup as sub-tabs), **Collectors** (directory, profiles, trade lists, offers and messages; Trade folds in), and **Scan** (app tab; "Add" on the website).
+   - Shared "how you do things" rules go into `docs/design/system.md`: every card opens the same card page; one chart style (charts.md) everywhere; the same range picker (1M 3M 6M 1Y All); the same add, select and move pattern; the same wording for conditions, Jumbo and "Near Mint only".
+   - Build order: navigation.md, then the shared Chart on both platforms, then Master Set values, then Collectors+Trade, then Sets/Master Sets, then switch the navigation on both platforms in the same release. No data loss anywhere. Deals rework still waits for the owner.
+
 ## 2026-12-16
 
 1. **One chart style everywhere.** Card price history, collection value, binder value, profit/loss and set progress all use the same chart: same axes, line weight, colours, range picker, tooltip/selection readout, empty and loading states, on web and iOS. Spec first, then replace the odd ones out.
