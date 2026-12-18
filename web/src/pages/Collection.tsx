@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useData, post, invalidate, STATIC } from '../lib/api';
 import { Link, setHero } from '../lib/router';
-import { money, pct, signedMoney, GAME_LABEL, cardHref, cardApi } from '../lib/format';
+import { money, pct, signedMoney, shortDate, GAME_LABEL, cardHref, cardApi } from '../lib/format';
 import type { Holding, CollectionSummary, Game } from '../lib/types';
 import { Thumb } from '../components/Thumb';
 import { AreaChart, type Pt } from '../components/Chart';
@@ -172,7 +172,7 @@ export function CollectionPage() {
               <div class="price-deltas">
                 {scrub ? <Delta value={first && shown ? shown / first - 1 : null} pill /> : <>
                   <span class={`delta pill ${s.change7d >= 0 ? 'up' : 'down'}`}>{signedMoney(s.change7d)}</span>
-                  <Delta value={s.change7dPct} /><span class="muted">this week</span>
+                  <Delta value={s.change7dPct} /><span class="muted">{s.change7dSince ? `since ${shortDate(s.change7dSince)}` : 'this week'}</span>
                 </>}
               </div>
               {!scrub && nmFallbackCount > 0 && (

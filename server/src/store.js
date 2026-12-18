@@ -92,6 +92,9 @@ export function valuationOut(v) {
     confidence: v.confidence,
     change7d: v.change_7d,
     change30d: v.change_30d,
+    // Set when the change is measured from a day shorter than the range (prices moved to a new source on that day).
+    change7dSince: v.change_7d_since ?? null,
+    change30dSince: v.change_30d_since ?? null,
     grades: gradesOut(v),
     volume: v.volume,
   };

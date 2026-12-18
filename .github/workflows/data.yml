@@ -52,6 +52,18 @@ jobs:
             echo "No saved database yet — starting fresh."
           fi
 
+      - name: Back up price history before the source switch
+        # Once: keeps a copy of the whole database (every old history row) as it was before prices moved to the Open TCG API.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f data/comps.db ] && ! gh release view data-before-source-switch >/dev/null 2>&1; then
+            gzip -kf data/comps.db
+            gh release create data-before-source-switch --prerelease --title "Price database before the source switch" \
+              --notes "Copy of the price database from before prices moved to the Open TCG API. Don't delete it." data/comps.db.gz
+            rm -f data/comps.db.gz
+          fi
+
       - name: Refresh prices
         # The keys are given to this step only, so other steps (npm installs, the website
         # build) never see them.

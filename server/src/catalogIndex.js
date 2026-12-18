@@ -52,5 +52,9 @@ export function buildIndex(db) {
     pv.sort(byPrinting);
     cards.push([Number(c.id.slice(4)), c.name, String(c.group_id ?? ''), c.number, c.printed_total, c.rarity, pv]);
   }
-  return { v: 1, updatedAt: Date.now(), imageBase: 'https://tcgplayer-cdn.tcgplayer.com/product/', sets, cards };
+  // Changes are measured like for like: when the price source switched less than a week ago, every change7d
+  // is really "since changeSince". Absent once a full week of data from the current source exists.
+  const sw = db.get(`SELECT value FROM settings WHERE key = 'priceSwitchDay'`)?.value ?? null;
+  const changeSince = sw && Date.now() - Date.parse(sw) < 7 * 86400_000 ? sw : undefined;
+  return { v: 1, updatedAt: Date.now(), priceSwitchDay: sw ?? undefined, changeSince, imageBase: 'https://tcgplayer-cdn.tcgplayer.com/product/', sets, cards };
 }

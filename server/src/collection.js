@@ -87,6 +87,7 @@ export function valuedHoldings(db) {
       basis,
       total: value != null ? Math.round(value * h.quantity * 100) / 100 : null,
       change7d: v?.change_7d ?? null,
+      change7dSince: v?.change_7d_since ?? null,
       variantResolved: v?.variant ?? h.variant,
     };
   });
@@ -117,6 +118,9 @@ export function summary(db, { days = 90 } = {}) {
     gain: cost ? r2(costKnown - cost) : null,
     gainPct: cost ? r2((costKnown - cost) / cost) : null,
     change7d: r2(change7),
+    // Latest baseline day among the cards, when the week's change is really "since <day>".
+    change7dSince: items.reduce((m, h) => (h.change7dSince && h.change7dSince > (m ?? '') ? h.change7dSince : m), null),
+    priceSwitchDay: db.get(`SELECT value FROM settings WHERE key = 'priceSwitchDay'`)?.value ?? null,
     change7dPct: value ? Math.round((change7 / (value - change7)) * 10000) / 10000 : null,
     count,
     unique: items.length,

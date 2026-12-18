@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useData, put, del, invalidate } from '../lib/api';
 import { getHero, setHero, Link, goBack } from '../lib/router';
-import { money, pct, multiple, signedMoney, cardApi, cardHref, GRADE_LABEL, longDate, ago, isJumbo } from '../lib/format';
+import { money, pct, multiple, signedMoney, cardApi, cardHref, GRADE_LABEL, longDate, shortDate, ago, isJumbo } from '../lib/format';
 import { gradeEV } from '../lib/grading';
 import type { Card, CardDetail, Grades, VariantDetail } from '../lib/types';
 import { TiltCard } from '../components/Thumb';
@@ -327,8 +327,8 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               <div class="price-big"><Counter value={shown} /></div>
               <div class="price-deltas">
                 {scrub ? <Delta value={rangeChange} pill /> : <>
-                  <Delta value={series === 'raw' ? v.change7d : rangeChange} pill /><span class="muted">{series === 'raw' ? '7 days' : 'in range'}</span>
-                  {series === 'raw' && v.change30d != null && <><Delta value={v.change30d} /><span class="muted">30 days</span></>}
+                  <Delta value={series === 'raw' ? v.change7d : rangeChange} pill /><span class="muted">{series === 'raw' ? (v.change7dSince ? `since ${shortDate(v.change7dSince)}` : '7 days') : 'in range'}</span>
+                  {series === 'raw' && v.change30d != null && <><Delta value={v.change30d} /><span class="muted">{v.change30dSince ? `since ${shortDate(v.change30dSince)}` : '30 days'}</span></>}
                 </>}
               </div>
               {series === 'raw' && <div class="price-meta">{confidenceLabel(v.confidence, v.sources.length)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}{newest(v) ? ` · updated ${ago(newest(v))}` : ''}</div>}

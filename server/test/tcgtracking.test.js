@@ -77,3 +77,23 @@ test('only a short string ETag is stored', async () => {
     assert.equal(Boolean(row), stored);
   }
 });
+
+test('changes are like for like across the source switch', async () => {
+  const { priceSwitchDay } = await import('../src/engine/valuation.js');
+  const db = openDatabase(':memory:');
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  db.run(`INSERT INTO cards (id, game, name, set_name, number) VALUES ('tcg:1','pokemon','A','S','1')`);
+  db.run(`INSERT INTO quotes (card_id, variant, source, currency, data, updated_at) VALUES ('tcg:1','normal','tcgplayer','USD','{"market":11}',0)`);
+  // Old-source history: $10 ten days ago. Source switched 2 days ago: first new point $10.50.
+  db.run(`INSERT INTO history (card_id, variant, day, raw) VALUES ('tcg:1','normal',?,10)`, day(10));
+  db.run(`INSERT INTO settings(key, value) VALUES ('priceSwitchDay', ?)`, day(2));
+  db.run(`INSERT INTO history (card_id, variant, day, raw) VALUES ('tcg:1','normal',?,10.5)`, day(2));
+  assert.equal(priceSwitchDay(db), day(2), 'the switch day is kept once set');
+  rebuildValuations(db, 1.1);
+  const v = db.get(`SELECT raw, change_7d, change_7d_since, change_30d_since FROM valuations`);
+  assert.equal(v.raw, 11);
+  assert.equal(Math.round(v.change_7d * 1000) / 1000, 0.048, 'measured from the first new-source price (10.50), not the old 10.00');
+  assert.equal(v.change_7d_since, day(2));
+  assert.equal(v.change_30d_since, day(2));
+  assert.equal(db.get(`SELECT COUNT(*) n FROM history WHERE day = ?`, day(10)).n, 1, 'old history is kept');
+});

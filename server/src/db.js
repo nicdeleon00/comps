@@ -94,6 +94,8 @@ CREATE TABLE IF NOT EXISTS valuations (
   change_7d REAL,
   change_30d REAL,
   updated_at INTEGER,
+  change_7d_since TEXT,
+  change_30d_since TEXT,
   PRIMARY KEY (card_id, variant)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS valuations_raw ON valuations(raw DESC);
@@ -238,6 +240,10 @@ export function openDatabase(dataDir) {
     PRAGMA busy_timeout = 5000;
   `);
   db.exec(SCHEMA);
+  // Additive columns for databases made before they existed.
+  for (const [table, col, type] of [['valuations', 'change_7d_since', 'TEXT'], ['valuations', 'change_30d_since', 'TEXT']]) {
+    if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+  }
   return wrap(db);
 }
 
