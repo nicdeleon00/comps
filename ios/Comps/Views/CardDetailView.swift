@@ -14,7 +14,8 @@ struct CardDetailView: View {
     @State private var loading = true
     @State private var variant: String?
     @State private var series: Series = .raw
-    @State private var selected: Date?
+    @State private var selected: ChartPoint?
+    @State private var range: ChartRange = ChartRange.remembered("card")
     @State private var editing = false
     @State private var adding = false
     @State private var watching = false
@@ -40,15 +41,22 @@ struct CardDetailView: View {
         return d.history[v.variant] ?? []
     }
 
-    private var chartData: [(date: Date, value: Double)] {
+    private var chartData: [ChartPoint] {
         points.compactMap { p in
             let v: Double? = series == .raw ? p.raw : series == .g9 ? p.g9 : p.psa10
-            return v.map { (date: p.date, value: $0) }
-        }
+            return v.map { ChartPoint(date: p.date, value: $0) }
+        }.sorted { $0.date < $1.date }
+    }
+
+    /// Change from the start of the picked range to the selected day (or the latest one).
+    private var rangeChange: Double? {
+        let shown = range.apply(chartData)
+        guard let a = shown.first?.value, a > 0, let b = (selected ?? shown.last)?.value else { return nil }
+        return b / a - 1
     }
 
     private var headline: Double? {
-        if let selected, let p = chartData.min(by: { abs($0.date.timeIntervalSince(selected)) < abs($1.date.timeIntervalSince(selected)) }) { return p.value }
+        if let selected { return selected.value }
         switch series {
         case .raw: return current?.price ?? direct?.variants.first(where: { $0.variant == variant })?.price ?? card?.price
         case .g9: return current?.grades?.g9
@@ -93,7 +101,8 @@ struct CardDetailView: View {
 
                 if card != nil { priceBlock.padding(.horizontal).padding(.top, 22) }
                 if let other = otherSize { sizeLink(other).padding(.horizontal).padding(.top, 6) }
-                if chartData.count > 1 { chart.padding(.horizontal).padding(.top, 8) }
+                PriceChart(points: chartData, kind: "card", what: "\(series.rawValue) price", selected: $selected, range: $range)
+                    .padding(.horizontal).padding(.top, 8)
                 if let c = conditionPrices { c.padding(.horizontal).padding(.top, 28) }
                 if let h = holding { holdingCard(h).padding(.horizontal).padding(.top, 24) }
                 if let v = current, let g = v.grades, !g.ladder.isEmpty {
@@ -216,7 +225,7 @@ struct CardDetailView: View {
 
     private var priceBlock: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(selected.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? (series == .raw ? "Market value, raw · Near Mint" : "\(series.rawValue) value"))
+            Text(selected.map { $0.date.formatted(date: .abbreviated, time: .omitted) } ?? (series == .raw ? "Market value, raw · Near Mint" : "\(series.rawValue) value"))
                 .font(.subheadline).foregroundStyle(.secondary)
             Text(Fmt.money(headline))
                 .font(.system(size: priceSize, weight: .bold))
@@ -226,8 +235,8 @@ struct CardDetailView: View {
                 .animation(.snappy, value: headline ?? 0)
             AdaptiveStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    DeltaLabel(value: current?.change7d ?? card?.change7d, pill: true)
-                    Text("7 days").font(.footnote).foregroundStyle(.secondary)
+                    DeltaLabel(value: rangeChange ?? current?.change7d ?? card?.change7d, pill: true)
+                    Text(rangeChange != nil ? range.changeLabel : "7 days").font(.footnote).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
                 if let c30 = current?.change30d {
@@ -249,53 +258,6 @@ struct CardDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func longHistory(_ data: [(date: Date, value: Double)]) -> Bool {
-        guard let first = data.first?.date, let last = data.last?.date else { return false }
-        return last.timeIntervalSince(first) > 300 * 86_400
-    }
-
-    private var chart: some View {
-        let data = chartData
-        let up = (data.last?.value ?? 0) >= (data.first?.value ?? 0)
-        let tint = up ? Color.up : Color.down
-        let lo = data.map(\.value).min() ?? 0
-        let hi = data.map(\.value).max() ?? 1
-        let pad = max((hi - lo) * 0.12, 0.5)
-        return Chart {
-            ForEach(data, id: \.date) { p in
-                AreaMark(x: .value("Day", p.date), yStart: .value("Low", lo - pad), yEnd: .value("Price", p.value))
-                    .foregroundStyle(LinearGradient(colors: [tint.opacity(0.2), tint.opacity(0)], startPoint: .top, endPoint: .bottom))
-                LineMark(x: .value("Day", p.date), y: .value("Price", p.value))
-                    .foregroundStyle(tint)
-                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-            }
-            if let selected { RuleMark(x: .value("Selected", selected)).foregroundStyle(.secondary.opacity(0.5)) }
-        }
-        .chartYScale(domain: (lo - pad)...(hi + pad))
-        .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
-                AxisGridLine().foregroundStyle(.quaternary)
-                AxisValueLabel { if let d = v.as(Double.self) { Text(Fmt.money(d)).font(.caption2) } }
-            }
-        }
-        .chartXAxis {
-            // Over a long history the marks land on Jan 1 of each year, so "Jan 1" showed twice:
-            // past ~10 months the labels say month and year instead ("Jan 2025").
-            if longHistory(data) {
-                AxisMarks(values: .automatic(desiredCount: 3)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).year()) }
-            } else {
-                AxisMarks(values: .automatic(desiredCount: 3)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).day()) }
-            }
-        }
-        .chartXSelection(value: $selected)
-        .sensoryFeedback(.selection, trigger: selected)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(series.rawValue) price history")
-        .accessibilityValue("From \(Fmt.money(data.first?.value)) to \(Fmt.money(data.last?.value))")
-        .frame(height: 200)
-        .animation(.smooth, value: series)
     }
 
     private func holdingCard(_ h: Holding) -> some View {
