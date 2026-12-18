@@ -43,7 +43,7 @@ What's good: every public table is copied into the private `comps_backup` schema
 - `SharedCollection.tsx`, `Collectors.tsx` (previews) and the trade pages put the stored `image` straight into `<img src>`, so anyone who opens a share link or Collectors loads the owner's chosen URL.
 - Concrete fix (Web): on pages that show other people's cards, build the picture from `card_id` (`tcg:<id>` → `https://tcgplayer-cdn.tcgplayer.com/product/<id>_200w.jpg`, as `server/src/providers/tcgcsv.js` does) and ignore the stored URL. iOS should do the same in `SharedCollectionView` and trading.
 
-**W2 (workflows) matters more than it looked: medium**
+**W2 (workflows) matters more than it looked: medium** (updater side fixed in PR `agent/security/updater-trust`: file types and sizes capped, no downgrades, and an update that asks for new sites or permissions needs an explicit click)
 - The extension's updater (`extension/update.js`) installs whatever version the GitHub Pages site publishes. It runs on people's Facebook pages, with permission to write. The updater itself is careful: it asks once, checks file names (no `..`), checks the manifest name and version, and writes the manifest last.
 - But any step in "Prices & website" that can push `gh-pages` (see W2) can change the extension code people install. Fixing W2 protects extension users too.
 
