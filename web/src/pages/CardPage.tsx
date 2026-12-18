@@ -292,9 +292,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               {d.links.ebaySold && <a href={d.links.ebaySold} target="_blank" rel="noopener noreferrer">eBay sold<IconExternal size={14} /></a>}
               {d.links.ebayGraded && <a href={d.links.ebayGraded} target="_blank" rel="noopener noreferrer">Graded on eBay<IconExternal size={14} /></a>}
               {d.links.tcgplayer && <a href={d.links.tcgplayer} target="_blank" rel="noopener noreferrer">TCGplayer<IconExternal size={14} /></a>}
-              {d.links.cardmarket && <a href={d.links.cardmarket} target="_blank" rel="noopener noreferrer">Cardmarket<IconExternal size={14} /></a>}
               {d.links.scryfall && <a href={d.links.scryfall} target="_blank" rel="noopener noreferrer">Scryfall<IconExternal size={14} /></a>}
-              {d.links.pricecharting && <a href={d.links.pricecharting} target="_blank" rel="noopener noreferrer">PriceCharting<IconExternal size={14} /></a>}
             </nav>
           )}
         </aside>

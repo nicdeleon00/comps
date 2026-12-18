@@ -4,9 +4,7 @@ import { gradeEV, ERA_RATES, eraOf } from '../src/engine/grading.js';
 import { classifyListing, parseGrade } from '../src/engine/listings.js';
 import { valuate, holdingValue, gradeKey } from '../src/engine/valuation.js';
 import { scoreSignal } from '../src/engine/signals.js';
-import { parseProductName, mapRow } from '../src/providers/pricecharting.js';
 import { mapProduct, mapPricing, prepareSets, cleanSetName, seriesFor, variantKey, isJumboSet } from '../src/providers/catalog.js';
-import { matchSets, quotesFromCard } from '../src/providers/tcgdex.js';
 import { parseCSV, similarity, money } from '../src/lib/util.js';
 import { byPrinting } from '../src/export.js';
 
@@ -79,15 +77,17 @@ test('listing filter: "120 HP" is not a condition', () => {
   assert.equal(classifyListing('Charizard 120 HP 4/102 Base Set Holo', charizard, 'holofoil').ok, true);
 });
 
-test('valuation: rejects an outlier source and weights the rest', () => {
+test('valuation: the price is the Open TCG API market price, nothing blended in', () => {
   const v = valuate([
     { source: 'tcgplayer', data: { market: 100, low: 70 } },
     { source: 'cardmarket', data: { trend: 90 } },
     { source: 'pricecharting', data: { ungraded: 400 } },
-  ], 1.1, null);
-  // 400 is > 2.5x the median (99), so it's dropped.
-  assert.ok(v.raw > 99 && v.raw < 100.5, String(v.raw));
+  ]);
+  assert.equal(v.raw, 100);
   assert.equal(v.raw_low, 70);
+  assert.equal(v.sources, 1);
+  assert.equal(v.psa10, null);
+  assert.equal(valuate([{ source: 'cardmarket', data: { trend: 90 } }]).raw, null);
 });
 
 test('holding value uses grade, then condition', () => {
@@ -109,16 +109,7 @@ test('signal score is monotonic in discount', () => {
   assert.ok(b > a);
 });
 
-test('PriceCharting product names', () => {
-  assert.deepEqual(parseProductName('Charizard [1st Edition] #4'), { base: 'Charizard', tags: ['1st Edition'], number: '4' });
-  assert.deepEqual(parseProductName('Luka Doncic [Silver Prizm] #280'), { base: 'Luka Doncic', tags: ['Silver Prizm'], number: '280' });
-  const m = mapRow({ id: '12', 'product-name': 'Pikachu #58', 'console-name': 'Pokemon Base Set', 'loose-price': '$7.50', 'graded-price': '$58.00', 'manual-only-price': '$420.00', 'sales-volume': '210' }, 'pokemon-cards');
-  assert.equal(m.card.id, 'pc:12');
-  assert.equal(m.card.setName, 'Base Set');
-  assert.deepEqual([m.quote.data.ungraded, m.quote.data.g9, m.quote.data.psa10, m.quote.data.volume], [7.5, 58, 420, 210]);
-});
-
-// Shapes below are copied from live Open TCG API / TCGdex responses.
+// Shapes below are copied from live Open TCG API responses.
 test('Open TCG API groups: set names and eras', () => {
   assert.equal(cleanSetName('SWSH07: Evolving Skies'), 'Evolving Skies');
   assert.equal(cleanSetName('SV: Scarlet & Violet 151'), 'Scarlet & Violet 151');
@@ -180,21 +171,6 @@ test('Open TCG API products and prices', () => {
   assert.deepEqual([q.cardId, q.variant, q.data.market, q.data.low], ['tcg:42346', 'holofoil', 75.55, 43.5]);
   assert.equal(variantKey('1st Edition Holofoil'), '1stEditionHolofoil');
   assert.equal(variantKey('Reverse Holofoil'), 'reverseHolofoil');
-});
-
-test('TCGdex: set matching and Cardmarket prices by TCGplayer product id', () => {
-  const m = matchSets([{ id: '23237', name: 'Scarlet & Violet 151', total: '165' }, { id: '604', name: 'Base Set', total: '102' }],
-    [{ id: 'sv03.5', name: '151', official: 165 }, { id: 'base1', name: 'Base Set', official: 102 }, { id: 'base4', name: 'Base Set 2', official: 130 }]);
-  assert.equal(m.get('23237'), 'sv03.5');
-  assert.equal(m.get('604'), 'base1');
-  const card = { variants_detailed: [
-    { type: 'holo', subtype: 'unlimited', thirdParty: { cardmarket: 273699, tcgplayer: 42382 }, pricing: { cardmarket: { avg: 458.1, low: 99, trend: 490.62, avg1: 470.5, avg7: 398.82, avg30: 460.58, 'trend-holo': 123.63 } } },
-    { type: 'holo', subtype: 'shadowless', thirdParty: { tcgplayer: 106999 }, pricing: { cardmarket: { trend: 3843.13 } } },
-  ] };
-  const qs = quotesFromCard(card, 42382, ['holofoil']);
-  assert.equal(qs.length, 1);
-  assert.deepEqual([qs[0].variant, qs[0].data.trend, qs[0].data.avg7], ['holofoil', 490.62, 398.82]);
-  assert.equal(quotesFromCard(card, 555, ['holofoil']).length, 0);
 });
 
 test('utils', () => {

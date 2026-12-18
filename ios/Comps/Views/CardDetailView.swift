@@ -409,7 +409,7 @@ struct CardDetailView: View {
 
     private func links(_ l: DetailLinks) -> some View {
         VStack(spacing: 0) {
-            ForEach([("eBay sold", l.ebaySold), ("eBay listings", l.ebay), ("Graded on eBay", l.ebayGraded), ("TCGplayer", l.tcgplayer), ("PriceCharting", l.pricecharting)], id: \.0) { item in
+            ForEach([("eBay sold", l.ebaySold), ("eBay listings", l.ebay), ("Graded on eBay", l.ebayGraded), ("TCGplayer", l.tcgplayer)], id: \.0) { item in
                 if let s = item.1, let url = URL(string: s) {
                     Button { openURL(url) } label: {
                         HStack {

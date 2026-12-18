@@ -31,7 +31,7 @@ export interface Card {
   setId?: string | null;
 }
 
-type DealKind = 'listing' | 'dip' | 'momentum' | 'ask' | 'xmarket';
+type DealKind = 'listing' | 'dip' | 'ask';
 
 export interface Deal {
   id: number;

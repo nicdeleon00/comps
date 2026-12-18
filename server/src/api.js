@@ -16,7 +16,7 @@ export const VARIANT_LABEL = {
   normal: 'Normal', holofoil: 'Holo', reverseHolofoil: 'Reverse Holo', '1stEditionHolofoil': '1st Edition Holo',
   '1stEditionNormal': '1st Edition', unlimitedHolofoil: 'Unlimited Holo', nonfoil: 'Non-foil', foil: 'Foil', etched: 'Etched', default: '',
 };
-const SOURCE_LABEL = { tcgplayer: 'TCGplayer', cardmarket: 'Cardmarket (EU)', pricecharting: 'PriceCharting' };
+const SOURCE_LABEL = { tcgplayer: 'Open TCG API' };
 
 // Rarity buckets used by filters, over TCGplayer's rarity names.
 const RARITY_SQL = {
@@ -156,7 +156,6 @@ function cardDetail(db, settings, id) {
   if (!row) return null;
   const vals = db.all('SELECT * FROM valuations WHERE card_id = ? ORDER BY raw DESC', id);
   const quotes = groupBy(db.all('SELECT * FROM quotes WHERE card_id = ?', id), (q) => q.variant);
-  const links = db.all('SELECT * FROM links WHERE card_id = ?', id);
   const costs = settings.grading();
   const rates = ratesFor(db, id, row.release_date);
   const fx = settings.get().fxEurUsd;
@@ -165,11 +164,6 @@ function cardDetail(db, settings, id) {
       .filter((q) => q.source !== 'tcgtracking') // condition prices only: shown through `cond`, not as a price source
       .map((q) => ({ source: q.source, label: SOURCE_LABEL[q.source] ?? q.source, currency: q.currency, metrics: safeJSON(q.data, {}), updatedAt: q.updated_at }))
       ;
-    const link = links.find((l) => l.variant === v.variant);
-    if (link) {
-      const pq = db.get(`SELECT * FROM quotes WHERE card_id = ? AND source = 'pricecharting'`, link.pc_id);
-      if (pq) qs.push({ source: 'pricecharting', label: 'PriceCharting', currency: 'USD', metrics: safeJSON(pq.data, {}), updatedAt: pq.updated_at, linked: link.pc_id, linkConfidence: link.confidence });
-    }
     const tt = safeJSON((quotes.get(v.variant) ?? []).find((q) => q.source === 'tcgtracking')?.data, {});
     const pptCond = mergeCond(tt.cond);
     return {
@@ -217,7 +211,6 @@ function cardDetail(db, settings, id) {
       ebayGraded: ebaySearchUrl(`${q} PSA`, true),
       ebaySold: ebaySoldUrl(q),
       tcgplayer: ext.tcgplayer ?? null,
-      pricecharting: ext.pricecharting ?? (links[0] ? `https://www.pricecharting.com/game/${links[0].pc_id.slice(3)}` : null),
     },
   };
 }
@@ -299,9 +292,6 @@ function status(db, settings, jobs) {
     demo: s._demo,
     providers: {
       pokemon: { on: true },
-      europe: { on: true },
-      pricecharting: { on: Boolean(s.pricechartingToken) },
-      graded: { on: Boolean(s.pricechartingToken), cards: db.get(`SELECT COUNT(*) n FROM valuations WHERE psa10 IS NOT NULL`).n },
       ebay: { on: ebayConfigured(s) },
     },
     fx: { eurUsd: s.fxEurUsd, source: s._fxSource },
