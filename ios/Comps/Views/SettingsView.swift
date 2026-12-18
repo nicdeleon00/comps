@@ -6,41 +6,16 @@ import Vision
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @AppStorage(Pref.dataURL) private var dataURL = ""
     @AppStorage(Pref.haptics) private var haptics = true
     @AppStorage(Pref.scanSound) private var sound = false
     @AppStorage(Pref.scanCondition) private var scanCondition = "NM"
     @AppStorage(Pref.autoAccept) private var autoAccept = 0.8
 
-    @State private var status: HostedStatus?
-    @State private var catalogCount = 0
-    @State private var japaneseCount = 0
-    @State private var catalogDate: Date?
-    @State private var updating = false
-    @State private var error: String?
-    @State private var showPairing = false
     @State private var path: [SettingsRoute] = []
 
     var body: some View {
         NavigationStack(path: $path) {
             Form {
-                Section {
-                    LabeledContent("Cards", value: catalogCount > 0 ? (catalogCount - japaneseCount).formatted() : "Not downloaded")
-                    LabeledContent("Japanese cards", value: japaneseCount > 0 ? japaneseCount.formatted() : "Downloading…")
-                    LabeledContent("Prices from", value: catalogDate.map { $0.formatted(.relative(presentation: .named)) } ?? "—")
-                    Button {
-                        Task { await update() }
-                    } label: {
-                        HStack { Text("Update prices now"); if updating { Spacer(); ProgressView() } }
-                    }
-                    .disabled(updating)
-                    if let error { Text(error).font(.footnote).foregroundStyle(Color.down) }
-                } header: {
-                    Text("Prices")
-                } footer: {
-                    Text("Prices update several times a day. The app keeps a copy of every English and Japanese Pokémon card, so scanning and values work offline.")
-                }
-
                 AccountSection()
 
                 PriceAlertsSection()
@@ -56,28 +31,16 @@ struct SettingsView: View {
                     Toggle("Haptics", isOn: $haptics)
                     Toggle("Shutter sound", isOn: $sound)
                 } header: {
-                    Text("Scanning")
+                    Text("Collection and CSV")
                 } footer: {
-                    Text("Scans below the auto-accept confidence are marked for review instead of being added blindly.")
+                    Text("Import and export CSV from the menu on Collection.")
                 }
 
-                Section {
-                    DisclosureGroup("Advanced") {
-                        TextField(HostedData.defaultURL, text: $dataURL)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .onSubmit { Task { await update() } }
-                        Button { showPairing = true } label: { Label("Scan site code", systemImage: "qrcode.viewfinder") }
-                    }
-                } footer: {
-                    Text("Only needed if the price site moves. Leave the address blank to use the usual one.")
-                }
-
-                Section {
+                Section("About and data sources") {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
-                    Text("Prices from TCGplayer and Cardmarket. Card images © their owners.")
+                    Text("Prices from the Open TCG API (TCGplayer market prices). Card images belong to their owners.")
                         .font(.footnote).foregroundStyle(.secondary)
+                    Link("Open TCG API", destination: URL(string: "https://openapi.tcgtracking.com/")!)
                 }
             }
             .navigationTitle("Settings")
@@ -88,45 +51,13 @@ struct SettingsView: View {
                 case .signIn: SignInView()
                 }
             }
-            .task { await refreshInfo() }
             .task {
                 // Screenshot mode opens Sign in the way a tap would.
                 guard Screenshots.flag("-signin"), !Account.shared.isSignedIn else { return }
                 try? await Task.sleep(for: .seconds(3))
                 path.append(.signIn)
             }
-            .sheet(isPresented: $showPairing) {
-                PairingScanner { code in
-                    showPairing = false
-                    switch code {
-                    case .site(let url):
-                        dataURL = url
-                        Task { await update() }
-                    }
-                }
-            }
         }
-    }
-
-    private func refreshInfo() async {
-        catalogCount = await Catalog.shared.count
-        japaneseCount = await Catalog.shared.japaneseCount
-        catalogDate = await Catalog.shared.updatedAt
-        status = try? await HostedData.current.status()
-    }
-
-    private func update() async {
-        updating = true
-        defer { updating = false }
-        error = nil
-        do {
-            status = try await HostedData.current.status()
-        } catch {
-            self.error = "Couldn't reach the price site: \(error.localizedDescription)"
-        }
-        await Catalog.shared.ensureLoaded(force: true)
-        await Portfolio.refreshPrices(context: context)
-        await refreshInfo()
     }
 }
 
