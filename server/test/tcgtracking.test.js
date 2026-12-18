@@ -56,3 +56,22 @@ test('an API outage never throws', async () => {
   const db = setup();
   assert.equal(await refreshTcgtracking(db, {}, () => {}, { fetchImpl: async () => { throw new Error('down'); }, pause: 0 }), 0);
 });
+
+test('overlong variant names are skipped', () => {
+  const long = 'x'.repeat(41);
+  const m = conditionsFromSkus({ products: { 7: { a: { cnd: 'LP', var: long, mkt: 1 }, b: { cnd: 'LP', var: 'Normal', mkt: 2 } } } });
+  assert.equal(m.size, 1);
+  assert.deepEqual(m.get('7|normal'), { LP: 2 });
+});
+
+test('only a short string ETag is stored', async () => {
+  for (const [etag, stored] of [['"abc"', true], ['e'.repeat(201), false]]) {
+    const db = setup();
+    const f = async (url) => url.endsWith('/sets')
+      ? new Response(JSON.stringify({ sets: [{ id: 23651, sku_count: 5 }] }), { status: 200 })
+      : new Response(JSON.stringify(sample), { status: 200, headers: { etag } });
+    await refreshTcgtracking(db, {}, () => {}, { fetchImpl: f, pause: 0 });
+    const row = db.get(`SELECT value FROM settings WHERE key LIKE '_tcgtrackingEtag:%'`);
+    assert.equal(Boolean(row), stored);
+  }
+});

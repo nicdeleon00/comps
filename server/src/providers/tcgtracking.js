@@ -14,6 +14,8 @@ import { UA } from '../lib/http.js';
 const BASE = process.env.TCGTRACKING_BASE ?? 'https://openapi.tcgtracking.com/v1';
 const POKEMON = 3;
 export const SOURCE = 'tcgtracking';
+const MAX_VARIANT = 40;
+const MAX_ETAG = 200;
 const PLAYED = ['LP', 'MP', 'HP', 'DMG'];
 
 const price = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null);
@@ -29,7 +31,9 @@ export function conditionsFromSkus(body) {
       if (!r || (r.lng && r.lng !== 'EN') || !PLAYED.includes(r.cnd)) continue;
       const p = price(r.mkt);
       if (p == null || !r.var) continue;
-      const key = `${pid}|${variantKey(r.var)}`;
+      const vk = variantKey(r.var);
+      if (!vk || vk.length > MAX_VARIANT) continue;
+      const key = `${pid}|${vk}`;
       (out.get(key) ?? out.set(key, {}).get(key))[r.cnd] = p;
     }
   }
@@ -70,7 +74,7 @@ async function get(db, url, fetchImpl, withEtag) {
   if (!res.ok) throw new Error(`${res.status} for ${url.slice(BASE.length)}`);
   const body = await res.json();
   const etag = res.headers.get('etag');
-  if (withEtag && etag) db.run(`INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, etagKey(url), JSON.stringify({ etag }));
+  if (withEtag && typeof etag === 'string' && etag.length > 0 && etag.length <= MAX_ETAG) db.run(`INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, etagKey(url), JSON.stringify({ etag }));
   return { body };
 }
 
