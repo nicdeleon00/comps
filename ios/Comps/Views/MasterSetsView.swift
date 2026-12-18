@@ -104,7 +104,10 @@ struct MasterSetRow: View {
                 .frame(width: 38)
                 .cardShadow(corner: 3)
             VStack(alignment: .leading, spacing: 3) {
-                Text(set.name).font(.subheadline.weight(.semibold)).lineLimit(2)
+                HStack(spacing: 6) {
+                    Text(set.name).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    if Jumbo.isJumbo(setName: set.name) { JumboLabel() }
+                }
                 if started {
                     Text("\(progress.owned) of \(progress.total) · \(progress.isComplete ? "Complete" : "\(Fmt.money(progress.toComplete)) to go")")
                         .font(.caption).foregroundStyle(.secondary).monospacedDigit()
@@ -189,7 +192,7 @@ struct MasterSetDetailView: View {
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 18) {
                     ForEach(shown) { s in
-                        Button { selected = s } label: { SlotTile(slot: s, owned: owned, mode: mode) }
+                        Button { selected = s } label: { SlotTile(slot: s, owned: owned, mode: mode, jumbo: Jumbo.isJumbo(setName: set.name)) }
                             .buttonStyle(.plain)
                             .pressable()
                     }
@@ -274,6 +277,7 @@ struct SlotTile: View {
     let slot: MSSlot
     let owned: [String: Int]
     let mode: MSMode
+    var jumbo = false
 
     var body: some View {
         let any = slot.printings.contains { MasterSet.have($0, owned) > 0 }
@@ -292,7 +296,10 @@ struct SlotTile: View {
                             .padding(5)
                     }
                 }
-            Text(slot.name).font(.caption.weight(.semibold)).lineLimit(1)
+            HStack(spacing: 4) {
+                Text(slot.name).font(.caption.weight(.semibold)).lineLimit(1)
+                if jumbo { JumboLabel() }
+            }
             HStack {
                 Text("#\(slot.number)").foregroundStyle(.secondary)
                 Spacer(minLength: 4)
