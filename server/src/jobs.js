@@ -5,6 +5,7 @@ import { refreshTcgcsv } from './providers/tcgcsv.js';
 import { refreshTcgdex } from './providers/tcgdex.js';
 import { refreshPriceCharting } from './providers/pricecharting.js';
 import { refreshGraded } from './providers/ppt.js';
+import { refreshTcgtracking } from './providers/tcgtracking.js';
 import { backfillHistory } from './providers/history.js';
 import { refreshFx } from './providers/fx.js';
 import { ebayConfigured } from './providers/ebay.js';
@@ -49,6 +50,7 @@ export function createJobs(db, settings) {
     const s = settings.get();
     await step('fx', () => refreshFx(s, settings));
     await step('pokemon', (p) => refreshTcgcsv(db, s, p));
+    await step('conditions', (p) => refreshTcgtracking(db, s, p));
     if (s.pricechartingToken) await step('pricecharting', (p) => refreshPriceCharting(db, s, p));
     // Value first so the graded and EU steps know which cards matter most.
     await step('valuations', () => recompute());
