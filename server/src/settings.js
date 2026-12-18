@@ -13,7 +13,7 @@ const DEFAULTS = {
   euMaxCards: 900,
   // Daily history is kept for card printings worth at least this much.
   historyMinUsd: 1,
-  refreshHours: 12,
+  refreshHours: 3,
   listingsHours: 3,
   // Grading economics, editable in Settings.
   gradingFee: 25,
