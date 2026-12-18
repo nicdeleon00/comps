@@ -6,7 +6,7 @@ name: Prices & website
 # secrets: EBAY_CLIENT_ID + EBAY_CLIENT_SECRET (live listing scanner).
 on:
   schedule:
-    - cron: "23 */6 * * *"
+    - cron: "23 */3 * * *"
   workflow_dispatch:
     inputs:
       force:
