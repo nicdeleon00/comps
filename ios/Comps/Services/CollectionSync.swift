@@ -26,14 +26,16 @@ struct SyncItem: Codable, Equatable {
     var language: String?
     /// Your own value for one copy.
     var customValue: Double?
+    /// The binder's id; nil is Main.
+    var binderId: String?
 
     init(id: String, cardId: String, name: String, set: String?, number: String?, image: String?, variant: String?, grader: String?,
          grade: String?, condition: String, quantity: Int, cost: Double?, acquiredAt: String?, notes: String?, createdAt: Double?,
-         updatedAt: Double, deleted: Bool?, language: String? = nil, customValue: Double? = nil) {
+         updatedAt: Double, deleted: Bool?, language: String? = nil, customValue: Double? = nil, binderId: String? = nil) {
         self.id = id; self.cardId = cardId; self.name = name; self.set = set; self.number = number; self.image = image
         self.variant = variant; self.grader = grader; self.grade = grade; self.condition = condition; self.quantity = quantity
         self.cost = cost; self.acquiredAt = acquiredAt; self.notes = notes; self.createdAt = createdAt; self.updatedAt = updatedAt
-        self.deleted = deleted; self.language = language; self.customValue = customValue
+        self.deleted = deleted; self.language = language; self.customValue = customValue; self.binderId = binderId
     }
 
     /// Lenient: a field the other side left out shouldn't sink the whole file.
@@ -58,6 +60,7 @@ struct SyncItem: Codable, Equatable {
         deleted = try? c.decodeIfPresent(Bool.self, forKey: .deleted)
         language = try? c.decodeIfPresent(String.self, forKey: .language)
         customValue = try? c.decodeIfPresent(Double.self, forKey: .customValue)
+        binderId = try? c.decodeIfPresent(String.self, forKey: .binderId)
     }
 
     var isDeleted: Bool { deleted ?? false }
@@ -126,7 +129,7 @@ extension Holding {
         SyncItem(id: id.uuidString.lowercased(), cardId: cardID, name: name, set: setName, number: number, image: imageURL, variant: variant,
                  grader: grader, grade: grade, condition: condition, quantity: quantity, cost: costBasis, acquiredAt: acquiredAt.map(SyncDates.string),
                  notes: notes, createdAt: createdAt.millis.rounded(), updatedAt: updatedAt.millis.rounded(), deleted: isTombstoned ? true : nil,
-                 language: language, customValue: customValue)
+                 language: language, customValue: customValue, binderId: binderID?.uuidString.lowercased())
     }
 
     func apply(_ i: SyncItem) {
@@ -148,6 +151,7 @@ extension Holding {
         isTombstoned = i.isDeleted
         language = i.language
         customValue = i.customValue
+        binderID = i.binderId.flatMap(UUID.init(uuidString:))
         if language != nil || customValue != nil { unitValue = Holding.value(market: unitValue, language: language, custom: customValue) }
     }
 }

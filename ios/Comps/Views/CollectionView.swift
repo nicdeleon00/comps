@@ -26,6 +26,11 @@ struct CollectionView: View {
     @State private var importing: ImportFile?
     /// One toast for this screen: "Added 398 cards…" or "Saved what you paid for 6 cards."
     @State private var toast: String?
+    /// "all" or a binder id, remembered (docs/design/binders.md).
+    @AppStorage("collection.binder") private var binderRaw = "all"
+    @State private var binderSheet: BinderSheetMode?
+    @State private var deleting: Binder?
+    private var watch: Watchlist { .shared }
     var onScan: () -> Void
 
     enum Filter: String, CaseIterable { case all = "All", raw = "Raw", graded = "Graded" }
@@ -44,9 +49,21 @@ struct CollectionView: View {
         return words.allSatisfy { hay.contains($0) }
     }
 
+    /// The binder being viewed; nil is All. A binder that no longer exists falls back to All.
+    private var binder: Binder? {
+        guard binderRaw != "all", let id = UUID(uuidString: binderRaw) else { return nil }
+        return watch.allBinders.first { $0.id == id }
+    }
+
+    /// The cards in the binder being viewed (everything when All).
+    private var scoped: [Holding] {
+        guard let b = binder else { return holdings }
+        return holdings.filter { watch.binder(of: $0) == b.id }
+    }
+
     private var visible: [Holding] {
         let words = query.lowercased().split(separator: " ").map(String.init)
-        let list = holdings.filter { (filter == .all || (filter == .graded) == $0.isGraded) && (words.isEmpty || matches($0, words)) }
+        let list = scoped.filter { (filter == .all || (filter == .graded) == $0.isGraded) && (words.isEmpty || matches($0, words)) }
         switch sort {
         case .value: return list.sorted { ($0.totalValue ?? 0) > ($1.totalValue ?? 0) }
         case .gain: return list.sorted { ($0.gain ?? -.infinity) > ($1.gain ?? -.infinity) }
@@ -124,6 +141,14 @@ struct CollectionView: View {
             }
             .refreshable { await refresh() }
             .sheet(item: $editing) { h in HoldingEditor(holding: h) }
+            .sheet(item: $binderSheet) { mode in
+                BinderSheet(mode: mode) { created in if let created { binderRaw = created.id.uuidString } }
+            }
+            .confirmationDialog(deleting.map { "Delete \"\($0.name)\"? Its \(holdings.filter { h in watch.binder(of: h) == $0.id }.count) cards move to Main." } ?? "",
+                                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+                Button("Delete binder", role: .destructive) { if let b = deleting { delete(b) }; deleting = nil }
+                Button("Cancel", role: .cancel) { deleting = nil }
+            }
             .fullScreenCover(isPresented: $showMasterSets) { MasterSetsView(inSheet: true) }
             .sheet(isPresented: $sharing) { ShareSheetView() }
             .sheet(item: $exported) { file in ActivitySheet(items: [file.url]).ignoresSafeArea() }
@@ -214,7 +239,37 @@ struct CollectionView: View {
 
     @ViewBuilder private func menu(_ h: Holding) -> some View {
         Button { editing = h } label: { Label("Edit", systemImage: "pencil") }
+        Menu {
+            ForEach(watch.allBinders) { b in
+                Button { move([h], to: b) } label: {
+                    if watch.binder(of: h) == b.id { Label(b.name, systemImage: "checkmark") } else { Text(b.name) }
+                }
+            }
+        } label: { Label("Move to…", systemImage: "folder") }
         Button(role: .destructive) { withAnimation { Portfolio.remove(h, context: context) } } label: { Label("Delete", systemImage: "trash") }
+    }
+
+    private func flash(_ text: String) {
+        withAnimation(.snappy) { toast = text }
+        Task { try? await Task.sleep(for: .seconds(3)); withAnimation(.easeOut) { toast = nil } }
+    }
+
+    /// Moving never touches prices or quantities, only the binder (and `updatedAt`, so it syncs).
+    private func move(_ cards: [Holding], to b: Binder) {
+        for h in cards { h.binderID = b.isMain ? nil : b.id; h.touch() }
+        try? context.save()
+        CollectionSync.shared.syncSoon(context)
+        flash("Moved \(cards.count) card\(cards.count == 1 ? "" : "s") to \(b.name).")
+    }
+
+    private func delete(_ b: Binder) {
+        let inside = holdings.filter { watch.binder(of: $0) == b.id }
+        for h in inside { h.binderID = nil; h.touch() }
+        try? context.save()
+        watch.removeBinder(b.id)
+        binderRaw = "all"
+        CollectionSync.shared.syncSoon(context)
+        flash("Deleted \(b.name). \(inside.count) card\(inside.count == 1 ? "" : "s") moved to Main.")
     }
 
     /// Filter, sort and list/grid in one row above the cards, as on the website.
@@ -262,7 +317,12 @@ struct CollectionView: View {
             }
             .animation(.snappy, value: value)
         } else {
-            CollectionHeader(holdings: holdings, snapshots: snapshots) { fillingPaid = true }
+            BinderChips(binders: watch.allBinders, selected: binder?.id,
+                        pick: { binderRaw = $0?.uuidString ?? "all" },
+                        add: { binderSheet = .new },
+                        rename: { binderSheet = .rename($0) },
+                        remove: { deleting = $0 })
+            CollectionHeader(holdings: scoped, snapshots: binder == nil ? snapshots : [], binderName: binder?.name) { fillingPaid = true }
         }
     }
 
@@ -279,6 +339,8 @@ struct CollectionView: View {
 private struct CollectionHeader: View {
     let holdings: [Holding]
     let snapshots: [ValueSnapshot]
+    /// Set when a binder is selected: the label and chart note change (there's no past history per binder).
+    var binderName: String? = nil
     /// Opens "What you paid".
     var onAddPaid: () -> Void = {}
     @State private var range: Span = .threeMonths
@@ -339,7 +401,7 @@ private struct CollectionHeader: View {
         let series = snapshots.map { Point(date: $0.date, value: $0.value) }.filter { $0.date >= cutoff }
         let shown = selected.flatMap { d in series.min(by: { abs($0.date.timeIntervalSince(d)) < abs($1.date.timeIntervalSince(d)) }) }
         VStack(alignment: .leading, spacing: 6) {
-            Text(shown.map { $0.date.formatted(date: .abbreviated, time: .omitted) } ?? "Collection value")
+            Text(shown.map { $0.date.formatted(date: .abbreviated, time: .omitted) } ?? (binderName.map { "\($0) value" } ?? "Collection value"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text(Fmt.money(shown?.value ?? t.value))
