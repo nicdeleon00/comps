@@ -19,8 +19,6 @@ Everything runs on GitHub. There's no server to host and nothing to keep running
 - **Deals** — cards priced under what they're worth, ranked by discount, dollar upside and confidence:
   - **Dips:** down against their 30-day median.
   - **Low asks:** TCGplayer listings 20–40% under market.
-  - **Cross-market:** modern cards cheaper on Cardmarket than in the US.
-  - **Momentum:** rising in Europe before the US price follows.
   - **Live listings:** eBay Buy It Now under fair value (optional key, below).
   - **Marketplace:** Facebook Marketplace listings found by the extension (yours and everyone else's), each with what it's worth and a **Buy** link.
 - **Raw to Graded** — cards that are cheap raw but sell for a multiple graded. Shows the expected profit after grading and selling fees, and the **break-even gem rate**: the share of PSA 10s you need to not lose money. Gem rates start from era defaults (WotC, EX–HGSS, BW/XY, Sun & Moon, modern) and you can set your own per card.
@@ -125,7 +123,7 @@ Every 6 hours a GitHub Action ([`data.yml`](.github/workflows/data.yml)) does th
 
 Other workflows rebuild the iPhone app ([`ios.yml`](.github/workflows/ios.yml)) and run the tests ([`server.yml`](.github/workflows/server.yml)).
 
-**Fair value** starts from TCGplayer's market price. Cardmarket and PriceCharting only count when they broadly agree (within −35% / +50%), so a mismatched printing can't drag it.
+**Fair value** is the Open TCG API's market price, as given. Nothing else is blended in. There are no graded prices because the API has none.
 
 **Deal score (0–100)** is half discount depth, a quarter dollar upside (log scale) and a quarter confidence, weighted by signal type. Live listings are filtered hard: proxies, lots, wrong language, wrong printing, damaged copies and unknown graders are thrown out, and the collector number must match. Cardmarket signals only apply to 2017+ sets, where its printings line up reliably with TCGplayer's.
 
@@ -148,7 +146,6 @@ The app and the extension point at this site by default. In the app, scan the co
 | Secret | Cost | Adds |
 |---|---|---|
 | `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | free ([eBay developers](https://developer.ebay.com/my/keys), production keyset) | Live eBay listings, the strongest "underpriced" signal. |
-| `PRICECHARTING_TOKEN` | paid | Graded prices for every card at once. Not needed. |
 
 **Accounts and shared Marketplace deals** run on a free [Supabase](https://supabase.com) project:
 

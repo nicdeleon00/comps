@@ -144,8 +144,6 @@ struct Deal: Decodable, Hashable, Identifiable {
         switch kind {
         case "listing": return data.title.map { "eBay: \($0)" } ?? "eBay Buy It Now"
         case "ask": return "Lowest TCGplayer ask is \(Fmt.percent(discount, signed: false)) under market"
-        case "xmarket": return "Cheaper on Cardmarket, before shipping and import"
-        case "momentum": return "EU average climbing; US price hasn't followed"
         case "dip": return "Down \(Fmt.percent(discount, signed: false)) from its 30-day median"
         default: return kindLabel
         }

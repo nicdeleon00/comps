@@ -3,74 +3,35 @@
 
 import { median, clamp, day, daysAgo, safeJSON, groupBy } from '../lib/util.js';
 
-// How much we trust each source as an estimate of US raw near-mint value.
-const WEIGHTS = { tcgplayer: 1, pricecharting: 0.9, cardmarket: 0.4 };
-
-/** Pure: quotes (for one card variant) + fx -> valuation fields. */
-export function valuate(quotes, fx, linkedPc) {
-  const by = Object.fromEntries(quotes.map((q) => [q.source, q]));
-  const cand = [];
-  const tp = by.tcgplayer?.data;
-  if (tp) {
-    const v = tp.market ?? tp.mid;
-    if (v > 0) cand.push({ src: 'tcgplayer', v, w: tp.market ? WEIGHTS.tcgplayer : 0.5 });
-  }
-  const cm = by.cardmarket?.data;
-  const cmv = cm ? cm.trend ?? cm.avgSell : null;
-  if (cmv > 0) cand.push({ src: 'cardmarket', v: cmv * fx, w: WEIGHTS.cardmarket });
-  const pc = (linkedPc ?? by.pricecharting)?.data;
-  if (pc?.ungraded > 0) cand.push({ src: 'pricecharting', v: pc.ungraded, w: WEIGHTS.pricecharting });
-
-  let raw = null;
+/** Pure: one card variant's Open TCG API quote (stored as source 'tcgplayer') -> valuation fields.
+ *  The price is the API's market price as given; a market price plus a low ask rates higher than a lone mid. */
+export function valuate(quotes) {
+  const tp = quotes.find((q) => q.source === 'tcgplayer')?.data;
+  const v = tp ? (tp.market ?? tp.mid) : null;
+  const raw = v > 0 ? v : null;
   let confidence = 0;
-  if (cand.length) {
-    // Anchor on the US market (TCGplayer, else PriceCharting); other sources only
-    // count when they broadly agree, so a mismatched EU printing can't drag it.
-    const anchor = cand.find((c) => c.src === 'tcgplayer') ?? cand.find((c) => c.src === 'pricecharting') ?? null;
-    const m = anchor ? anchor.v : median(cand.map((c) => c.v));
-    const kept = cand.filter((c) => c === anchor || (c.v <= m * 1.5 && c.v >= m * 0.65));
-    const W = kept.reduce((s, c) => s + c.w, 0);
-    raw = kept.reduce((s, c) => s + c.v * c.w, 0) / W;
-    // Confidence: number/quality of agreeing sources and how tightly they agree.
-    const spread = kept.length > 1 ? (Math.max(...kept.map((c) => c.v)) - Math.min(...kept.map((c) => c.v))) / raw : 0.3;
-    const breadth = clamp(W / 1.8);
-    confidence = clamp(0.3 + 0.45 * breadth + 0.25 * (1 - clamp(spread)));
-    if (pc?.volume != null) confidence = clamp(confidence * (pc.volume >= 12 ? 1 : 0.75 + pc.volume / 48));
+  if (raw) {
+    confidence = 0.6 + (tp.market ? 0.25 : 0) + (tp.low > 0 ? 0.1 : 0);
+    confidence = clamp(confidence);
   }
-
-  // Graded prices: only PriceCharting (when connected). The Open TCG API has none, so none are shown otherwise.
-  const graded = (k) => pc?.[k] ?? null;
-  const out = {
+  return {
     raw: r2(raw),
-    raw_low: r2(tp?.low ?? (cm?.low ? cm.low * fx : null)),
+    raw_low: r2(tp?.low),
     confidence: Math.round(confidence * 100) / 100,
-    sources: cand.length,
-    g7: graded('g7'),
-    g8: graded('g8'),
-    g9: graded('g9'),
-    g95: graded('g95'),
-    psa10: graded('psa10'),
-    bgs10: graded('bgs10'),
-    cgc10: graded('cgc10'),
-    sgc10: graded('sgc10'),
-    volume: pc?.volume ?? null,
-    // Cardmarket's rolling averages give a trend even before we have history.
-    cm_change_7d: cm?.avg7 && cm?.avg30 ? cm.avg7 / cm.avg30 - 1 : null,
+    sources: raw ? 1 : 0,
+    // The Open TCG API has no graded prices, so none are shown.
+    g7: null, g8: null, g9: null, g95: null, psa10: null, bgs10: null, cgc10: null, sgc10: null,
+    volume: null,
   };
-  return out;
 }
 
 const r2 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
 
 /** Rebuilds the valuations table and appends today's history point. */
 export function rebuildValuations(db, fx, { historyMinUsd = 0 } = {}) {
-  const quotes = db.all("SELECT card_id, variant, source, currency, data FROM quotes WHERE source != 'tcgtracking'").map((q) => ({ ...q, data: safeJSON(q.data, {}) }));
-  const pcQuotes = new Map(quotes.filter((q) => q.source === 'pricecharting').map((q) => [q.card_id, q]));
-  const links = new Map(db.all('SELECT * FROM links').map((l) => [`${l.card_id}|${l.variant}`, l.pc_id]));
+  // The Open TCG API is the only price source (it is stored as source 'tcgplayer').
+  const quotes = db.all("SELECT card_id, variant, source, currency, data FROM quotes WHERE source = 'tcgplayer'").map((q) => ({ ...q, data: safeJSON(q.data, {}) }));
   const groups = groupBy(quotes, (q) => `${q.card_id}|${q.variant}`);
-
-  // Ensure linked variants exist even if only PriceCharting knows them.
-  for (const [key, pcId] of links) if (!groups.has(key) && pcQuotes.has(pcId)) groups.set(key, []);
 
   const today = day();
   const d7 = daysAgo(7);
@@ -107,16 +68,15 @@ export function rebuildValuations(db, fx, { historyMinUsd = 0 } = {}) {
       ON CONFLICT(card_id, variant, day) DO UPDATE SET raw = excluded.raw, g9 = excluded.g9, psa10 = excluded.psa10`;
     for (const [key, qs] of groups) {
       const [cardId, variant] = splitKey(key);
-      const pcId = links.get(key);
-      const v = valuate(qs, fx, pcId ? pcQuotes.get(pcId) : null);
-      if (v.raw == null && v.psa10 == null) continue;
+      const v = valuate(qs);
+      if (v.raw == null) continue;
       const c7 = base(rows7, key, d7);
       const c30 = base(rows30, key, d30);
       const change7 = c7.raw > 0 && v.raw ? v.raw / c7.raw - 1 : null;
       const change30 = c30.raw > 0 && v.raw ? v.raw / c30.raw - 1 : null;
       db.run(ins, cardId, variant, v.raw, v.raw_low, v.confidence, v.sources, v.g7, v.g8, v.g9, v.g95, v.psa10, v.bgs10, v.cgc10, v.sgc10, v.volume,
         r4(change7), r4(change30), t, change7 == null ? null : c7.since, change30 == null ? null : c30.since);
-      if ((v.raw ?? 0) >= historyMinUsd || v.psa10) db.run(hist, cardId, variant, today, v.raw, v.g9, v.psa10);
+      if ((v.raw ?? 0) >= historyMinUsd) db.run(hist, cardId, variant, today, v.raw, v.g9, v.psa10);
       n++;
     }
   });

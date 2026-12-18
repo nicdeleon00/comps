@@ -2,15 +2,10 @@
 // Settings screen (stored in SQLite) are used.
 
 const DEFAULTS = {
-  pricechartingToken: '',
   ebayClientId: '',
   ebayClientSecret: '',
   ebayMarketplace: 'EBAY_US',
   ebayDailyBudget: 4000,
-  pricechartingCategories: 'pokemon-cards',
-  // Cardmarket (EU) prices are fetched for cards worth at least this much.
-  euMinUsd: 15,
-  euMaxCards: 900,
   // Daily history is kept for card printings worth at least this much.
   historyMinUsd: 1,
   refreshHours: 12,
@@ -24,15 +19,13 @@ const DEFAULTS = {
 };
 
 const ENV = {
-  pricechartingToken: 'PRICECHARTING_TOKEN',
   ebayClientId: 'EBAY_CLIENT_ID',
   ebayClientSecret: 'EBAY_CLIENT_SECRET',
   ebayMarketplace: 'EBAY_MARKETPLACE',
-  pricechartingCategories: 'PRICECHARTING_CATEGORIES',
   refreshHours: 'REFRESH_HOURS',
 };
 
-const SECRET_KEYS = new Set(['pricechartingToken', 'ebayClientId', 'ebayClientSecret']);
+const SECRET_KEYS = new Set(['ebayClientId', 'ebayClientSecret']);
 
 export function createSettings(db) {
   const read = () => {

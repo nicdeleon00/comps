@@ -15,8 +15,6 @@ const KINDS = [
   { value: 'listing', label: 'Live listings' },
   { value: 'dip', label: 'Dips' },
   { value: 'ask', label: 'Low asks' },
-  { value: 'momentum', label: 'Momentum' },
-  { value: 'xmarket', label: 'Cross-market' },
 ];
 
 export function DealsPage() {

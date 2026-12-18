@@ -246,6 +246,10 @@ export function openDatabase(dataDir) {
   for (const [table, col, type] of [['valuations', 'change_7d_since', 'TEXT'], ['valuations', 'change_30d_since', 'TEXT']]) {
     if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
   }
+  // Open TCG API only: drop rows left by the retired price sources (Cardmarket via TCGdex, PriceCharting).
+  db.exec(`DELETE FROM quotes WHERE source IN ('cardmarket', 'pricecharting');
+    DELETE FROM tcgdex_map;
+    DELETE FROM links;`);
   return wrap(db);
 }
 

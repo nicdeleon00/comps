@@ -3,7 +3,7 @@ name: Prices & website
 # Refreshes Pokémon prices, finds deals and grading spreads, and publishes the
 # website to GitHub Pages. Price history lives in the "data" release so it
 # survives between runs. Prices come from the free Open TCG API (no key). Optional
-# secrets: PRICECHARTING_TOKEN (paid graded prices), EBAY_CLIENT_ID + EBAY_CLIENT_SECRET (live listing scanner).
+# secrets: EBAY_CLIENT_ID + EBAY_CLIENT_SECRET (live listing scanner).
 on:
   schedule:
     - cron: "23 */6 * * *"
@@ -68,7 +68,6 @@ jobs:
         # The keys are given to this step only, so other steps (npm installs, the website
         # build) never see them.
         env:
-          PRICECHARTING_TOKEN: ${{ secrets.PRICECHARTING_TOKEN }}
           EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
         run: |

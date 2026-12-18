@@ -73,7 +73,6 @@ export function seedDemo(db, settings) {
   const jitter = (v, pct) => Math.round(v * (1 + (r() * 2 - 1) * pct) * 100) / 100;
   const cards = [];
   const quotes = [];
-  const links = [];
   const histories = []; // [cardId, variant, endRaw, endG9, endG10, drift]
   const fx = 1.08;
   const now = Date.now();
@@ -86,25 +85,12 @@ export function seedDemo(db, settings) {
     cards.push({ id: cid, game: 'pokemon', name, setName: set.name, setCode: set.code, number, printedTotal: total, rarity, releaseDate: set.released,
       image: `${CDN}/${pid}_200w.jpg`, imageLarge: `${CDN}/${pid}_400w.jpg`,
       ext: { groupId: gid, series: set.series, baseName, productId: pid, tcgplayer: `https://www.tcgplayer.com/product/${pid}` } });
-    // Some cards get a lowball ask, some a hot EU market, some a lagging US price.
-    const lowAsk = i % 5 === 1 ? 0.58 + r() * 0.1 : 0.82 + r() * 0.12;
+    // Some cards get a lowball ask.
+    const lowAsk = i % 5 === 1 ? 0.64 + r() * 0.1 : 0.82 + r() * 0.12;
     quotes.push({ cardId: cid, variant, source: 'tcgplayer', data: { market: raw, low: Math.round(raw * lowAsk * 100) / 100, mid: jitter(raw * 1.08, 0.03), high: jitter(raw * 2.2, 0.2) } });
     if (variant === 'holofoil' && rarity === 'Holo Rare') {
       quotes.push({ cardId: cid, variant: 'reverseHolofoil', source: 'tcgplayer', data: { market: jitter(raw * 0.4, 0.1), low: jitter(raw * 0.3, 0.1) } });
     }
-    const euRatio = i % 7 === 3 ? 0.55 : i % 6 === 2 ? 1.35 : 0.92 + r() * 0.12;
-    const trend = Math.round((raw * euRatio / fx) * 100) / 100;
-    const accel = i % 6 === 2 ? 1.32 : 0.95 + r() * 0.1;
-    if (raw >= 15) quotes.push({ cardId: cid, variant, source: 'cardmarket', currency: 'EUR', data: { trend, avgSell: jitter(trend, 0.04), low: jitter(trend * 0.7, 0.05), avg30: Math.round((trend / accel) * 100) / 100, avg7: trend, avg1: jitter(trend * 1.02, 0.01) } });
-    const pcId = `pc:demo-${i}`;
-    const vintage = set.released < '2004';
-    cards.push({ id: pcId, game: 'pokemon', name: baseName, setName: set.name, setCode: `Pokemon ${set.name}`, number, releaseDate: set.released, ext: { category: 'pokemon-cards' } });
-    quotes.push({ cardId: pcId, variant: 'default', source: 'pricecharting', data: {
-      // Vintage raw copies are rarely mint, so mid grades still beat raw; modern 7s/8s sell under raw.
-      ungraded: jitter(raw, 0.05), g7: jitter(vintage ? Math.max(raw * 1.08, g9 * 0.3) : raw * 0.72, 0.05),
-      g8: jitter(vintage ? Math.max(raw * 1.3, g9 * 0.5) : raw * 0.9, 0.05), g9, g95: jitter(g9 * 1.35, 0.05), psa10: g10,
-      bgs10: jitter(g10 * 1.25, 0.1), cgc10: jitter(g10 * 0.62, 0.08), sgc10: jitter(g10 * 0.7, 0.08), volume: Math.round(8 + r() * 200) } });
-    links.push([cid, variant, pcId]);
     const drift = i % 8 === 0 ? 0.18 : i % 9 === 4 ? -0.3 : (r() - 0.45) * 0.25;
     histories.push([cid, variant, raw, g9, g10, drift]);
   });
@@ -119,8 +105,6 @@ export function seedDemo(db, settings) {
   });
 
   db.tx(() => {
-    for (const [cid, variant, pc] of links) db.run('INSERT OR REPLACE INTO links (card_id, variant, pc_id, confidence) VALUES (?,?,?,?)', cid, variant, pc, 0.95);
-
     // 180 days of history: a random walk that ends at today's value.
     const ins = 'INSERT OR REPLACE INTO history (card_id, variant, day, raw, g9, psa10) VALUES (?,?,?,?,?,?)';
     for (const [cid, variant, raw, g9, g10, drift] of histories) {
