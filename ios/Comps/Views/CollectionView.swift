@@ -281,35 +281,11 @@ private struct CollectionHeader: View {
     let snapshots: [ValueSnapshot]
     /// Opens "What you paid".
     var onAddPaid: () -> Void = {}
-    @State private var range: Span = .threeMonths
-    @State private var selected: Date?
+    @State private var range: ChartRange = ChartRange.remembered("collection")
+    @State private var selected: ChartPoint?
     /// The big value grows with the text size setting instead of staying at 42 pt.
     @ScaledMetric(relativeTo: .largeTitle) private var valueSize: CGFloat = 42
     @Environment(\.dynamicTypeSize) private var typeSize
-
-    enum Span: String, CaseIterable {
-        case month = "1M", threeMonths = "3M", sixMonths = "6M", year = "1Y"
-        /// For VoiceOver: "3M" is read as "3 meters".
-        var spoken: String {
-            switch self {
-            case .month: return "last month"
-            case .threeMonths: return "last 3 months"
-            case .sixMonths: return "last 6 months"
-            case .year: return "last year"
-            }
-        }
-
-        var days: Int {
-            switch self {
-            case .month: return 30
-            case .threeMonths: return 90
-            case .sixMonths: return 180
-            case .year: return 365
-            }
-        }
-    }
-
-    struct Point { let date: Date; let value: Double }
 
     struct Totals {
         var value = 0.0, cost = 0.0, costedValue = 0.0, week = 0.0
@@ -335,9 +311,8 @@ private struct CollectionHeader: View {
 
     var body: some View {
         let t = Totals(holdings)
-        let cutoff = Calendar.current.date(byAdding: .day, value: -range.days, to: .now) ?? .distantPast
-        let series = snapshots.map { Point(date: $0.date, value: $0.value) }.filter { $0.date >= cutoff }
-        let shown = selected.flatMap { d in series.min(by: { abs($0.date.timeIntervalSince(d)) < abs($1.date.timeIntervalSince(d)) }) }
+        let all = snapshots.map { ChartPoint(date: $0.date, value: $0.value) }.sorted { $0.date < $1.date }
+        let shown = selected
         VStack(alignment: .leading, spacing: 6) {
             Text(shown.map { $0.date.formatted(date: .abbreviated, time: .omitted) } ?? "Collection value")
                 .font(.subheadline)
@@ -368,12 +343,8 @@ private struct CollectionHeader: View {
                     .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if series.count > 1 {
-                chart(series).frame(height: 160).padding(.top, 10)
-                Picker("Range", selection: $range) { ForEach(Span.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-                    .pickerStyle(.segmented)
-                    .padding(.top, 4)
-            }
+            PriceChart(points: all, kind: "collection", what: "Collection value", selected: $selected, range: $range)
+                .padding(.top, 10)
             AdaptiveStack(spacing: 10) {
                 StatTile(title: "Cards", value: t.cards.formatted())
                 StatTile(title: "Unique", value: holdings.count.formatted())
@@ -417,41 +388,6 @@ private struct CollectionHeader: View {
                 .lineLimit(1)
             Text("on \(Fmt.money(paid)) paid").font(.footnote).foregroundStyle(.secondary).lineLimit(1)
         }
-    }
-
-    private func chart(_ series: [Point]) -> some View {
-        let up = (series.last?.value ?? 0) >= (series.first?.value ?? 0)
-        let tint = up ? Color.up : Color.down
-        let lo = series.map(\.value).min() ?? 0
-        let hi = series.map(\.value).max() ?? 1
-        let pad = max((hi - lo) * 0.15, 1)
-        return Chart {
-            ForEach(series, id: \.date) { p in
-                AreaMark(x: .value("Day", p.date), yStart: .value("Low", lo - pad), yEnd: .value("Value", p.value))
-                    .foregroundStyle(LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.0)], startPoint: .top, endPoint: .bottom))
-                    .interpolationMethod(.monotone)
-                LineMark(x: .value("Day", p.date), y: .value("Value", p.value))
-                    .foregroundStyle(tint)
-                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                    .interpolationMethod(.monotone)
-            }
-            if let selected {
-                RuleMark(x: .value("Selected", selected)).foregroundStyle(.secondary.opacity(0.5)).lineStyle(StrokeStyle(lineWidth: 1))
-            }
-        }
-        .chartYScale(domain: (lo - pad)...(hi + pad))
-        .chartXAxis(.hidden)
-        .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
-                AxisGridLine().foregroundStyle(.quaternary)
-                AxisValueLabel { if let d = v.as(Double.self) { Text(Fmt.money(d)).font(.caption2) } }
-            }
-        }
-        .chartXSelection(value: $selected)
-        .sensoryFeedback(.selection, trigger: selected)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Collection value, \(range.spoken)")
-        .accessibilityValue("From \(Fmt.money(series.first?.value)) to \(Fmt.money(series.last?.value))")
     }
 }
 
