@@ -5,6 +5,7 @@
 //   data/sets/<groupId>.json      every card in a set, priced
 //   data/cards/<shard>.json       full card detail (history, grading, signals) for cards worth ≥ $1
 //   data/index.json               compact catalog for search, scanning and pricing on the phone
+//   data/sealed.json              sealed products: [id, name, type, setId, market, lowestAsk, image]
 //   data/index-ja.json            the same for Japanese cards
 
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -12,6 +13,7 @@ import { join } from 'node:path';
 import { setImageMode } from './store.js';
 import { safeJSON, log } from './lib/util.js';
 import { buildIndex, byPrinting } from './catalogIndex.js';
+import { sealedIndex } from './sealed.js';
 import { buildJapaneseIndex } from './japan.js';
 
 const SHARDS = 128;
@@ -74,6 +76,7 @@ export async function exportStatic({ db, api, outDir, minDetailUsd = 1 }) {
   const index = buildIndex(db);
   const cards = index.cards;
   write(outDir, 'index.json', index);
+  write(outDir, 'sealed.json', sealedIndex(db));
   // Japanese cards, in their own file (see japan.js).
   const japan = buildJapaneseIndex(db);
   if (japan.cards.length) write(outDir, 'index-ja.json', japan);

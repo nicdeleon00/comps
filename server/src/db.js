@@ -196,6 +196,18 @@ CREATE TABLE IF NOT EXISTS gem_rates (
   p10 REAL, p9 REAL, p8 REAL
 );
 
+CREATE TABLE IF NOT EXISTS sealed (
+  id TEXT PRIMARY KEY,
+  group_id TEXT,
+  name TEXT,
+  type TEXT,
+  image TEXT,
+  market REAL,
+  low REAL,
+  updated_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS sealed_group ON sealed(group_id);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
