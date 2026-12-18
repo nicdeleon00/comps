@@ -793,3 +793,5 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .paid-row { display: flex; align-items: center; gap: var(--s-3); }
 .paid-input { width: 120px; flex: none; }
 .paid-input .row-meta { margin-top: var(--s-1); text-align: right; }
+.chart-state { width: 100%; }
+.chart-state .sub { font: var(--t-sub); margin-top: var(--s-1); }
