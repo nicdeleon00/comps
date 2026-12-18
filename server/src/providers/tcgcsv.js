@@ -5,6 +5,7 @@
 import { getJSON } from '../lib/http.js';
 import { upsertCards, upsertQuotes } from '../store.js';
 import { log } from '../lib/util.js';
+import { sealedRows, upsertSealed, updateSealedPrices } from '../sealed.js';
 
 const BASE = process.env.TCGCSV_BASE ?? 'https://tcgcsv.com/tcgplayer';
 const POKEMON_CATEGORY = 3;
@@ -163,10 +164,12 @@ export async function refreshTcgcsv(db, settings, onProgress = () => {}) {
         const products = await getJSON(`${BASE}/${POKEMON_CATEGORY}/${g.groupId}/products`, { minInterval: 50, timeout: 30_000, retries: 3 });
         const cards = (products.results ?? []).map((p) => mapProduct(p, g)).filter(Boolean);
         upsertCards(db, cards);
+        upsertSealed(db, sealedRows(products.results, g));
         cardsTotal += cards.length;
       }
       const prices = await getJSON(`${BASE}/${POKEMON_CATEGORY}/${g.groupId}/prices`, { minInterval: 50, timeout: 30_000, retries: 3 });
       const quotes = (prices.results ?? []).map(mapPrice).filter(Boolean);
+      updateSealedPrices(db, g.groupId, prices.results);
       // Only keep prices for products that are cards (sealed product is skipped).
       const ids = new Set(db.all('SELECT id FROM cards WHERE group_id = ?', g.groupId).map((r) => r.id));
       const kept = quotes.filter((q) => ids.has(q.cardId));

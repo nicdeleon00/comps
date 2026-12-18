@@ -34,3 +34,15 @@ test('search aliases', () => {
   assert.equal(sealedTypeAlias('bb'), 'Booster Box');
   assert.equal(sealedTypeAlias('charizard'), null);
 });
+
+test('sealed products are stored with real market prices only', async () => {
+  const { openDatabase } = await import('../src/db.js');
+  const { sealedRows, upsertSealed, updateSealedPrices, sealedIndex } = await import('../src/sealed.js');
+  const db = openDatabase(':memory:');
+  const prod = (id, name, number) => ({ productId: id, name, extendedData: number ? [{ name: 'Number', value: number }] : [] });
+  const rows = sealedRows([prod(1, 'Surging Sparks Elite Trainer Box'), prod(2, 'Pikachu ex', '238/191'), prod(3, 'Surging Sparks Sleeves'), prod(4, 'Surging Sparks Build & Battle Box Display')], { groupId: 23651 });
+  assert.deepEqual(rows.map((r) => [r.id, r.type]), [['tcg:1', 'Elite Trainer Box'], ['tcg:4', 'Build & Battle']]);
+  upsertSealed(db, rows);
+  updateSealedPrices(db, 23651, [{ productId: 1, marketPrice: 131.59, lowPrice: 114.99 }, { productId: 4, marketPrice: null, lowPrice: 635 }, { productId: 2, marketPrice: 9 }]);
+  assert.deepEqual(sealedIndex(db).items.map((i) => [i[0], i[4], i[5]]), [[4, null, 635], [1, 131.59, 114.99]]);
+});
