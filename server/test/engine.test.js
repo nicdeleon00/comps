@@ -5,7 +5,7 @@ import { classifyListing, parseGrade } from '../src/engine/listings.js';
 import { valuate, holdingValue, gradeKey } from '../src/engine/valuation.js';
 import { scoreSignal } from '../src/engine/signals.js';
 import { parseProductName, mapRow } from '../src/providers/pricecharting.js';
-import { mapProduct, mapPrice, prepareGroups, cleanSetName, seriesFor, variantKey, isJumboSet } from '../src/providers/tcgcsv.js';
+import { mapProduct, mapPricing, prepareSets, cleanSetName, seriesFor, variantKey, isJumboSet } from '../src/providers/catalog.js';
 import { matchSets, quotesFromCard } from '../src/providers/tcgdex.js';
 import { parseCSV, similarity, money } from '../src/lib/util.js';
 import { byPrinting } from '../src/export.js';
@@ -118,8 +118,8 @@ test('PriceCharting product names', () => {
   assert.deepEqual([m.quote.data.ungraded, m.quote.data.g9, m.quote.data.psa10, m.quote.data.volume], [7.5, 58, 420, 210]);
 });
 
-// Shapes below are copied from live TCGCSV / TCGdex responses.
-test('TCGCSV groups: set names and eras', () => {
+// Shapes below are copied from live Open TCG API / TCGdex responses.
+test('Open TCG API groups: set names and eras', () => {
   assert.equal(cleanSetName('SWSH07: Evolving Skies'), 'Evolving Skies');
   assert.equal(cleanSetName('SV: Scarlet & Violet 151'), 'Scarlet & Violet 151');
   assert.equal(cleanSetName('SM - Cosmic Eclipse'), 'Cosmic Eclipse');
@@ -131,14 +131,14 @@ test('TCGCSV groups: set names and eras', () => {
   assert.equal(seriesFor('Team Rocket', '2000-04-24'), 'Wizards of the Coast');
   assert.equal(seriesFor('McDonald\'s Promos 2019', '2019-10-01'), 'Sun & Moon');
   // Placeholder dates shared by many groups are ignored.
-  const gs = prepareGroups(Array.from({ length: 7 }, (_, i) => ({ groupId: i, name: `POP Series ${i}`, publishedOn: '2026-11-01T00:00:00' })));
+  const gs = prepareSets(Array.from({ length: 7 }, (_, i) => ({ id: i, name: `POP Series ${i}`, published_on: '2026-11-01' })));
   assert.equal(gs[0].released, null);
   assert.equal(gs[0].series, 'POP');
 });
 
 test('Jumbo cards: clean names, where they came from, and numberless ones kept', () => {
-  const jumbo = prepareGroups([{ groupId: 1528, name: 'Jumbo Cards', publishedOn: '2011-01-01T00:00:00' }])[0];
-  const one = (name, number) => mapProduct({ productId: 9, name, extendedData: number ? [{ name: 'Number', value: number }] : [] }, jumbo);
+  const jumbo = prepareSets([{ id: 1528, name: 'Jumbo Cards', published_on: '2011-01-01' }])[0];
+  const one = (name, number) => mapProduct({ id: 9, name, number: number ?? null }, jumbo);
   // The six names from docs/design/jumbo.md.
   const cases = [
     ['Charizard EX - XY17 (XY Black Star Promos)', 'XY17', 'Charizard EX', 'XY Black Star Promos'],
@@ -159,25 +159,24 @@ test('Jumbo cards: clean names, where they came from, and numberless ones kept',
   assert.equal(one('Mabosstiff ex - Jumbo Card', '086').name, 'Mabosstiff ex');
   assert.deepEqual([one('Grovyle - 004 (e-League) [Winner]', '004').name, one('Grovyle - 004 (e-League) [Winner]', '004').ext.origin], ['Grovyle', 'e-League Winner']);
   // Outside Jumbo sets nothing changes: numberless products are still dropped, qualifiers kept.
-  const reg = prepareGroups([{ groupId: 1, name: 'XY Black Star Promos', publishedOn: '2014-01-01T00:00:00' }])[0];
-  assert.equal(mapProduct({ productId: 2, name: 'Shadow Lugia (Nintendo World Promo)', extendedData: [] }, reg), null);
-  assert.equal(mapProduct({ productId: 3, name: 'Pikachu (Cosmos Holo)', extendedData: [{ name: 'Number', value: 'XY1' }] }, reg).name, 'Pikachu (Cosmos Holo)');
+  const reg = prepareSets([{ id: 1, name: 'XY Black Star Promos', published_on: '2014-01-01' }])[0];
+  assert.equal(mapProduct({ id: 2, name: 'Shadow Lugia (Nintendo World Promo)', number: null }, reg), null);
+  assert.equal(mapProduct({ id: 3, name: 'Pikachu (Cosmos Holo)', number: 'XY1' }, reg).name, 'Pikachu (Cosmos Holo)');
   assert.ok(isJumboSet('Jumbo Cards') && !isJumboSet('Jumbled Promos'));
 });
 
-test('TCGCSV products and prices', () => {
-  const group = prepareGroups([{ groupId: 23237, name: 'SV: Scarlet & Violet 151', abbreviation: 'MEW', publishedOn: '2023-09-22T00:00:00' }])[0];
-  const card = mapProduct({ productId: 502552, name: 'Bulbasaur - 001/165', imageUrl: 'https://tcgplayer-cdn.tcgplayer.com/product/502552_200w.jpg', url: 'https://www.tcgplayer.com/product/502552',
-    extendedData: [{ name: 'Number', value: '001/165' }, { name: 'Rarity', value: 'Common' }] }, group);
+test('Open TCG API products and prices', () => {
+  const group = prepareSets([{ id: 23237, name: 'SV: Scarlet & Violet 151', abbreviation: 'MEW', published_on: '2023-09-22' }])[0];
+  const card = mapProduct({ id: 502552, name: 'Bulbasaur - 001/165', number: '001/165', rarity: 'Common' }, group);
   assert.equal(card.id, 'tcg:502552');
   assert.equal(card.name, 'Bulbasaur');
   assert.deepEqual([card.number, card.printedTotal, card.setName, card.ext.series], ['001', '165', 'Scarlet & Violet 151', 'Scarlet & Violet']);
   assert.equal(card.imageLarge, 'https://tcgplayer-cdn.tcgplayer.com/product/502552_400w.jpg');
-  const alt = mapProduct({ productId: 246688, name: 'Leafeon V (Alternate Full Art)', extendedData: [{ name: 'Number', value: '167/203' }] }, group);
+  const alt = mapProduct({ id: 246688, name: 'Leafeon V (Alternate Full Art)', number: '167/203' }, group);
   assert.equal(alt.name, 'Leafeon V (Alternate Full Art)');
   assert.equal(alt.ext.baseName, 'Leafeon V');
-  assert.equal(mapProduct({ productId: 1, name: 'Evolving Skies Booster Box', extendedData: [] }, group), null);
-  const q = mapPrice({ productId: 42346, lowPrice: 43.5, midPrice: 55.0, highPrice: 1499.99, marketPrice: 75.55, directLowPrice: null, subTypeName: 'Holofoil' });
+  assert.equal(mapProduct({ id: 1, name: 'Evolving Skies Booster Box', number: null }, group), null);
+  const [q] = mapPricing({ prices: { 42346: { tcg: { Holofoil: { low: 43.5, market: 75.55 } } }, 1: { tcg: { Normal: { low: 1 } } } } }, new Set(['tcg:42346', 'tcg:1']));
   assert.deepEqual([q.cardId, q.variant, q.data.market, q.data.low], ['tcg:42346', 'holofoil', 75.55, 43.5]);
   assert.equal(variantKey('1st Edition Holofoil'), '1stEditionHolofoil');
   assert.equal(variantKey('Reverse Holofoil'), 'reverseHolofoil');
@@ -212,144 +211,6 @@ test('catalog lists the regular printing first, not the priciest', () => {
   assert.deepEqual(order([['reverseHolofoil', 0.4], ['holofoil', 0.24]]), ['holofoil', 'reverseHolofoil']);
   assert.deepEqual(order([['1stEditionHolofoil', 9000], ['unlimitedHolofoil', 400]]), ['unlimitedHolofoil', '1stEditionHolofoil']);
   assert.deepEqual(order([['1stEditionNormal', 30], ['normal', 2]]), ['normal', '1stEditionNormal']);
-});
-
-test('graded prices: free lookups are budgeted, remembered and prioritised', async () => {
-  const { openDatabase } = await import('../src/db.js');
-  const { refreshGraded, gradedFrom, pickCards, ttlDays } = await import('../src/providers/ppt.js');
-  const { valuate } = await import('../src/engine/valuation.js');
-  const db = openDatabase(':memory:');
-  const now = Date.UTC(2026, 10, 4, 12);
-  // Three cards worth grading, one too cheap, one pricey rarity (looked up after the sweet spot);
-  // the 1st-edition printing must not be chosen over the regular one.
-  for (const [id, variant, raw] of [['tcg:1', 'holofoil', 400], ['tcg:1', '1stEditionHolofoil', 9000], ['tcg:2', 'normal', 60], ['tcg:3', 'holofoil', 25], ['tcg:4', 'normal', 0.5], ['tcg:5', 'holofoil', 3000]]) {
-    db.run('INSERT INTO valuations (card_id, variant, raw, confidence, sources, updated_at) VALUES (?,?,?,?,?,?)', id, variant, raw, 1, 1, now);
-  }
-  const shapes = {
-    1: { data: [{ name: 'A', ebay: { salesByGrade: { psa10: { count: 40, smartMarketPrice: { price: 1500, confidence: 'high' } }, psa9: { medianPrice: 600 } }, salesVelocityWeekly: 3 } }] },
-    2: { data: { name: 'B', ebay: { salesByGrade: { 'PSA 10': { averagePrice: 210 }, 'BGS 9.5': { marketPrice7Day: 150 } } } } },
-    3: { data: [{ name: 'C', ebay: {} }] },
-  };
-  const calls = [];
-  const fake = async (url, init) => {
-    const pid = new URL(url).searchParams.get('tcgPlayerId');
-    calls.push(pid);
-    assert.equal(init.headers.Authorization, 'Bearer k');
-    return new Response(JSON.stringify(shapes[pid]), { status: 200, headers: { 'x-ratelimit-cost': '3' } });
-  };
-  const settings = { pptApiKey: 'k', pptDailyCredits: 6, pptMinUsd: 2, pptMaxUsd: 5000 };
-  // Budget of 6 credits = 2 cards: the most valuable never-seen ones, at their regular printing.
-  assert.equal(await refreshGraded(db, settings, () => {}, { fetchImpl: fake, now, pause: 0 }), 2);
-  assert.deepEqual(calls, ['1', '2']);
-  const q1 = JSON.parse(db.get(`SELECT data FROM quotes WHERE card_id = 'tcg:1' AND source = 'ppt'`).data);
-  assert.equal(db.get(`SELECT variant FROM quotes WHERE card_id = 'tcg:1' AND source = 'ppt'`).variant, 'holofoil');
-  assert.deepEqual([q1.psa10, q1.g9, q1.volume], [1500, 600, 12]);
-  // The layout of the first answer is kept (names only), so runs with no credits left can still show it.
-  const kept = JSON.parse(db.get(`SELECT value FROM settings WHERE key = '_pptShape'`).value);
-  assert.equal(kept.day, '2026-11-04');
-  assert.equal(kept.cond, false);
-  assert.ok(!JSON.stringify(kept).includes('1500'), 'no prices in the saved layout');
-  // Same day: budget spent, nothing more is asked.
-  assert.equal(await refreshGraded(db, settings, () => {}, { fetchImpl: fake, now: now + 3600e3, pause: 0 }), 0);
-  assert.equal(calls.length, 2);
-  // Next day: the cards never looked up (sweet spot before the pricey rarity); "no graded sales" is remembered too.
-  await refreshGraded(db, settings, () => {}, { fetchImpl: fake, now: now + 86400e3, pause: 0 });
-  assert.deepEqual(calls, ['1', '2', '3', '5']);
-  assert.equal(JSON.parse(db.get(`SELECT data FROM quotes WHERE card_id = 'tcg:3'`).data).found, false);
-  // A paid plan's credits don't fit in one run: it stops at the time limit, so the job can save.
-  {
-    const db2 = openDatabase(':memory:');
-    for (let i = 1; i <= 6; i++) db2.run('INSERT INTO valuations (card_id, variant, raw, confidence, sources, updated_at) VALUES (?,?,?,?,?,?)', `tcg:${i}`, 'normal', 50 + i, 1, 1, now);
-    let t = 0;
-    const asked = [];
-    const slow = async (url) => { asked.push(url); t += 10 * 60_000; return new Response(JSON.stringify({ data: [{ ebay: {} }] }), { status: 200 }); };
-    await refreshGraded(db2, { ...settings, pptDailyCredits: 20000, pptMaxMinutes: 25 }, () => {}, { fetchImpl: slow, now, pause: 0, clock: () => t });
-    assert.equal(asked.length, 3, 'stops once 25 minutes have passed');
-  }
-  assert.equal(pickCards(db, { limit: 10, minUsd: 2, maxUsd: 5000, now: now + 2 * 86400e3 }).length, 0, 'nothing is re-asked within weeks');
-  assert.deepEqual(pickCards(db, { limit: 10, minUsd: 2, maxUsd: 5000, now: now + (ttlDays(400, true) + 1) * 86400e3 }).map((c) => c.card_id), ['tcg:1'], 'pricey cards are re-checked first when stale');
-  // Other response shapes, and valuation picking the graded prices up.
-  assert.deepEqual(gradedFrom(shapes[2].data), { psa10: 210, g95: 150, volume: null });
-  const v = valuate([{ source: 'tcgplayer', data: { market: 400 } }, { source: 'ppt', data: q1 }], 1.1);
-  assert.deepEqual([v.psa10, v.g9], [1500, 600]);
-});
-
-test('history backfill: samples days sensibly, imports kept printings once, never overwrites recorded points', async () => {
-  const { openDatabase } = await import('../src/db.js');
-  const { backfillHistory, wantedDays, FIRST_DAY } = await import('../src/providers/history.js');
-  const { compactHistory } = await import('../src/engine/valuation.js');
-  const now = Date.UTC(2026, 10, 4, 12);
-  const days = wantedDays(now);
-  assert.equal(days[0], '2026-11-03', 'newest first, starting yesterday');
-  assert.ok(days.slice(0, 90).every((d, i) => i === 0 || d < days[i - 1]), 'daily for 90 days');
-  assert.ok(days.length > 130 && days.length < 190, `about 150 snapshots (${days.length})`);
-  assert.ok(days.at(-1) >= FIRST_DAY);
-  const old = days.filter((d) => d < '2025-11-04');
-  assert.ok(old.every((d) => new Date(d).getUTCDay() === 1 && Number(d.slice(8)) <= 7), 'older than a year: first Monday of each month');
-
-  const db = openDatabase(':memory:');
-  for (const [id, variant, raw] of [['tcg:1', 'holofoil', 50], ['tcg:2', 'normal', 0.2]]) {
-    db.run('INSERT INTO valuations (card_id, variant, raw, confidence, sources, updated_at) VALUES (?,?,?,?,?,?)', id, variant, raw, 1, 1, now);
-  }
-  db.run(`INSERT INTO history (card_id, variant, day, raw) VALUES ('tcg:1', 'holofoil', '2026-11-03', 49)`); // recorded live
-  const fetched = [];
-  const fetchImpl = async (url) => {
-    fetched.push(url.match(/prices-(.+)\.ppmd\.7z/)[1]);
-    return url.includes('2026-11-01') ? new Response('', { status: 404 }) : new Response('7z bytes');
-  };
-  const extract = (file, day) => [[
-    { productId: 1, subTypeName: 'Holofoil', marketPrice: 40 + Number(day.slice(8)) / 10 },
-    { productId: 2, subTypeName: 'Normal', marketPrice: 0.2 },          // too cheap to keep
-    { productId: 999, subTypeName: 'Normal', marketPrice: 10 },         // not in the catalog
-  ]];
-  const added = await backfillHistory(db, { historyMinUsd: 1 }, () => {}, { fetchImpl, extract, limit: 3, now, pause: 0 });
-  assert.deepEqual(fetched, ['2026-11-03', '2026-11-02', '2026-11-01']);
-  assert.equal(added, 2, 'the missing day is skipped, not counted');
-  const pts = db.all(`SELECT day, raw FROM history WHERE card_id = 'tcg:1' ORDER BY day`);
-  assert.deepEqual(pts.map((p) => [p.day, p.raw]), [['2026-11-02', 40.2], ['2026-11-03', 49]], 'recorded point kept as is');
-  assert.equal(db.get(`SELECT COUNT(*) n FROM history WHERE card_id <> 'tcg:1'`).n, 0);
-  // Next run continues where it left off.
-  await backfillHistory(db, { historyMinUsd: 1 }, () => {}, { fetchImpl, extract, limit: 2, now, pause: 0 });
-  assert.deepEqual(fetched.slice(3), ['2026-10-31', '2026-10-30']);
-  // Compaction keeps the same shape the backfill imports.
-  db.run(`INSERT INTO history (card_id, variant, day, raw) VALUES ('tcg:1','holofoil','2025-03-11',1), ('tcg:1','holofoil','2025-03-03',1), ('tcg:1','holofoil','2026-06-02',1), ('tcg:1','holofoil','2026-06-01',1)`);
-  compactHistory(db, now);
-  const kept = db.all(`SELECT day FROM history WHERE day < '2026-07-01' ORDER BY day`).map((r) => r.day);
-  assert.deepEqual(kept, ['2025-03-03', '2026-06-01'], 'first Monday of the month > 1 year; Mondays within the year');
-});
-
-test('condition prices are read from PokemonPriceTracker, never worked out from Near Mint', async () => {
-  const { conditionsFrom } = await import('../src/providers/ppt.js');
-  // A table of conditions…
-  assert.deepEqual(conditionsFrom({ prices: { market: 10, conditions: { 'Near Mint': { price: 10 }, 'Lightly Played': { price: 8.25 }, Damaged: 2 } } }, 'holofoil'),
-    { NM: 10, LP: 8.25, DMG: 2 });
-  // …by printing, choosing the card's printing…
-  assert.deepEqual(conditionsFrom({ prices: { variants: { Holofoil: { 'Lightly Played': { marketPrice: 30 } }, 'Reverse Holofoil': { 'Lightly Played': { marketPrice: 5 } } } } }, 'reverseHolofoil'),
-    { LP: 5 });
-  // …a list of rows, for the card's printing only…
-  assert.deepEqual(conditionsFrom({ prices: { conditions: [
-    { condition: 'Lightly Played', printing: 'Holofoil', price: 40 },
-    { condition: 'Lightly Played', printing: 'Normal', price: 4 },
-    { condition: 'Heavily Played', printing: 'Normal', market: 2 },
-  ] } }, 'normal'), { LP: 4, HP: 2 });
-  // …TCGplayer-style "Condition Printing" names and short names…
-  assert.deepEqual(conditionsFrom({ prices: { 'Near Mint Holofoil': 20, 'Moderately Played Holofoil': 11, 'Moderately Played Reverse Holofoil': 3 } }, 'holofoil'),
-    { NM: 20, MP: 11 });
-  assert.deepEqual(conditionsFrom({ prices: { conditions: { NM: 9, LP: 7, low: 1 } } }, 'normal'), { NM: 9, LP: 7 });
-  // The documented layout: price history by printing and condition (latest price).
-  const hist = { printingsAvailable: ['Holofoil', 'Reverse Holofoil'], prices: { market: 20, primaryPrinting: 'Holofoil', variants: { Holofoil: { printing: 'Holofoil', marketPrice: 20, conditionUsed: 'Near Mint' } } },
-    priceHistory: { variants: { Holofoil: { 'Near Mint': { latestPrice: 20, history: [] }, 'Lightly Played': { latestPrice: 16.5 }, 'Heavily Played': { latestPrice: 9 } }, 'Reverse Holofoil': { 'Lightly Played': { latestPrice: 4 } } } } };
-  assert.deepEqual(conditionsFrom(hist, 'holofoil'), { NM: 20, LP: 16.5, HP: 9 });
-  assert.deepEqual(conditionsFrom(hist, 'reverseHolofoil'), { LP: 4 });
-  // An all-printings table is never used for a printing it might not be about.
-  const mixed = { printingsAvailable: ['Holofoil', 'Reverse Holofoil'], prices: { primaryPrinting: 'Holofoil' }, priceHistory: { conditions: { 'Lightly Played': { latestPrice: 16 } } } };
-  assert.deepEqual(conditionsFrom(mixed, 'holofoil'), { LP: 16 });
-  assert.equal(conditionsFrom(mixed, 'reverseHolofoil'), null);
-  // The per-printing Near Mint snapshot alone has no condition prices.
-  assert.equal(conditionsFrom({ prices: { variants: { Normal: { printing: 'Normal', marketPrice: 3, lowPrice: 2, conditionUsed: 'Near Mint' } } } }, 'normal'), null);
-  // …and nothing at all when there aren't any (no guessing).
-  assert.equal(conditionsFrom({ prices: { market: 10, low: 8 } }, 'normal'), null);
-  assert.equal(conditionsFrom({}, 'normal'), null);
 });
 
 test('Jumbo cards get no Raw to Graded spread', async () => {

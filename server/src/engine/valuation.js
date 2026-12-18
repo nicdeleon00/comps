@@ -38,9 +38,8 @@ export function valuate(quotes, fx, linkedPc) {
     if (pc?.volume != null) confidence = clamp(confidence * (pc.volume >= 12 ? 1 : 0.75 + pc.volume / 48));
   }
 
-  // Graded prices: PriceCharting when connected, else what PokemonPriceTracker taught us.
-  const pt = by.ppt?.data;
-  const graded = (k) => pc?.[k] ?? pt?.[k] ?? null;
+  // Graded prices: only PriceCharting (when connected). The Open TCG API has none, so none are shown otherwise.
+  const graded = (k) => pc?.[k] ?? null;
   const out = {
     raw: r2(raw),
     raw_low: r2(tp?.low ?? (cm?.low ? cm.low * fx : null)),
@@ -54,7 +53,7 @@ export function valuate(quotes, fx, linkedPc) {
     bgs10: graded('bgs10'),
     cgc10: graded('cgc10'),
     sgc10: graded('sgc10'),
-    volume: pc?.volume ?? pt?.volume ?? null,
+    volume: pc?.volume ?? null,
     // Cardmarket's rolling averages give a trend even before we have history.
     cm_change_7d: cm?.avg7 && cm?.avg30 ? cm.avg7 / cm.avg30 - 1 : null,
   };
@@ -76,19 +75,34 @@ export function rebuildValuations(db, fx, { historyMinUsd = 0 } = {}) {
   const today = day();
   const d7 = daysAgo(7);
   const d30 = daysAgo(30);
-  const past = (d) => new Map(db.all(
-    `SELECT h.card_id || '|' || h.variant AS k, h.raw FROM history h
+  // The day prices switched to the Open TCG API. Older history points came from another source, so a
+  // change is only measured against a point from this source: when the real week-ago (or month-ago)
+  // point is older than the switch, the first point after the switch is the baseline instead, and
+  // `since` says which day that was.
+  const switchDay = priceSwitchDay(db, today);
+  const firstNew = new Map(db.all(
+    `SELECT h.card_id || '|' || h.variant AS k, h.day, h.raw FROM history h
+     JOIN (SELECT card_id, variant, MIN(day) d FROM history WHERE day >= ? AND day < ? AND raw > 0 GROUP BY card_id, variant) x
+       ON x.card_id = h.card_id AND x.variant = h.variant AND x.d = h.day`, switchDay, today).map((r) => [r.k, r]));
+  const pastRows = (d) => new Map(db.all(
+    `SELECT h.card_id || '|' || h.variant AS k, h.raw, h.day FROM history h
      JOIN (SELECT card_id, variant, MAX(day) d FROM history WHERE day <= ? GROUP BY card_id, variant) x
-       ON x.card_id = h.card_id AND x.variant = h.variant AND x.d = h.day`, d).map((r) => [r.k, r.raw]));
-  const at7 = past(d7);
-  const at30 = past(d30);
+       ON x.card_id = h.card_id AND x.variant = h.variant AND x.d = h.day`, d).map((r) => [r.k, r]));
+  const base = (rows, key, d) => {
+    const r = rows.get(key);
+    if (r && r.day >= switchDay) return { raw: r.raw, since: null };
+    const f = firstNew.get(key);
+    return f?.raw > 0 ? { raw: f.raw, since: f.day > d ? f.day : null } : { raw: null, since: null };
+  };
+  const rows7 = pastRows(d7);
+  const rows30 = pastRows(d30);
 
   const t = Date.now();
   let n = 0;
   db.tx(() => {
     db.run('DELETE FROM valuations');
-    const ins = `INSERT INTO valuations (card_id, variant, raw, raw_low, confidence, sources, g7, g8, g9, g95, psa10, bgs10, cgc10, sgc10, volume, change_7d, change_30d, updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
+    const ins = `INSERT INTO valuations (card_id, variant, raw, raw_low, confidence, sources, g7, g8, g9, g95, psa10, bgs10, cgc10, sgc10, volume, change_7d, change_30d, updated_at, change_7d_since, change_30d_since)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
     const hist = `INSERT INTO history (card_id, variant, day, raw, g9, psa10) VALUES (?,?,?,?,?,?)
       ON CONFLICT(card_id, variant, day) DO UPDATE SET raw = excluded.raw, g9 = excluded.g9, psa10 = excluded.psa10`;
     for (const [key, qs] of groups) {
@@ -96,17 +110,25 @@ export function rebuildValuations(db, fx, { historyMinUsd = 0 } = {}) {
       const pcId = links.get(key);
       const v = valuate(qs, fx, pcId ? pcQuotes.get(pcId) : null);
       if (v.raw == null && v.psa10 == null) continue;
-      const c7 = at7.get(key);
-      const c30 = at30.get(key);
-      const change7 = c7 > 0 && v.raw ? v.raw / c7 - 1 : null;
-      const change30 = c30 > 0 && v.raw ? v.raw / c30 - 1 : null;
+      const c7 = base(rows7, key, d7);
+      const c30 = base(rows30, key, d30);
+      const change7 = c7.raw > 0 && v.raw ? v.raw / c7.raw - 1 : null;
+      const change30 = c30.raw > 0 && v.raw ? v.raw / c30.raw - 1 : null;
       db.run(ins, cardId, variant, v.raw, v.raw_low, v.confidence, v.sources, v.g7, v.g8, v.g9, v.g95, v.psa10, v.bgs10, v.cgc10, v.sgc10, v.volume,
-        r4(change7), r4(change30), t);
+        r4(change7), r4(change30), t, change7 == null ? null : c7.since, change30 == null ? null : c30.since);
       if ((v.raw ?? 0) >= historyMinUsd || v.psa10) db.run(hist, cardId, variant, today, v.raw, v.g9, v.psa10);
       n++;
     }
   });
   return n;
+}
+
+/** The day the price source switched to the Open TCG API: set once, then kept (and exported so the UI can say "since Dec 18"). */
+export function priceSwitchDay(db, today = day()) {
+  const row = db.get(`SELECT value FROM settings WHERE key = 'priceSwitchDay'`);
+  if (row?.value) return row.value;
+  db.run(`INSERT INTO settings(key, value) VALUES('priceSwitchDay', ?) ON CONFLICT(key) DO NOTHING`, today);
+  return today;
 }
 
 const r4 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 10000) / 10000);

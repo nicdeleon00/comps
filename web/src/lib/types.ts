@@ -21,6 +21,9 @@ export interface Card {
   confidence?: number | null;
   change7d?: number | null;
   change30d?: number | null;
+  /** Day the change is measured from, when shorter than the range (prices moved to a new source that day). */
+  change7dSince?: string | null;
+  change30dSince?: string | null;
   grades?: Grades | null;
   volume?: number | null;
   spark?: number[];
@@ -124,6 +127,8 @@ export interface CollectionSummary {
   gainPct: number | null;
   change7d: number;
   change7dPct: number | null;
+  /** Set when the week's change is really "since this day". */
+  change7dSince?: string | null;
   count: number;
   unique: number;
   byGame: Partial<Record<Game, number>>;
@@ -146,6 +151,8 @@ export interface VariantDetail {
   confidence: number | null;
   change7d: number | null;
   change30d: number | null;
+  change7dSince?: string | null;
+  change30dSince?: string | null;
   grades: Grades | null;
   /** Real prices by condition (LP, MP, HP, DMG) when known. `price` is Near Mint. */
   cond?: Record<string, number> | null;

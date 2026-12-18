@@ -35,14 +35,12 @@ test('search aliases', () => {
   assert.equal(sealedTypeAlias('charizard'), null);
 });
 
-test('sealed products are stored with real market prices only', async () => {
+test('the sealed export lists only products with a real market price', async () => {
   const { openDatabase } = await import('../src/db.js');
-  const { sealedRows, upsertSealed, updateSealedPrices, sealedIndex } = await import('../src/sealed.js');
+  const { sealedIndex } = await import('../src/sealed.js');
   const db = openDatabase(':memory:');
-  const prod = (id, name, number) => ({ productId: id, name, extendedData: number ? [{ name: 'Number', value: number }] : [] });
-  const rows = sealedRows([prod(1, 'Surging Sparks Elite Trainer Box'), prod(2, 'Pikachu ex', '238/191'), prod(3, 'Surging Sparks Sleeves'), prod(4, 'Surging Sparks Build & Battle Box Display')], { groupId: 23651 });
-  assert.deepEqual(rows.map((r) => [r.id, r.type]), [['tcg:1', 'Elite Trainer Box'], ['tcg:4', 'Build & Battle']]);
-  upsertSealed(db, rows);
-  updateSealedPrices(db, 23651, [{ productId: 1, marketPrice: 131.59, lowPrice: 114.99 }, { productId: 4, marketPrice: null, lowPrice: 635 }, { productId: 2, marketPrice: 9 }]);
-  assert.deepEqual(sealedIndex(db).items.map((i) => [i[0], i[4], i[5]]), [[4, null, 635], [1, 131.59, 114.99]]);
+  for (const [id, name, market, low] of [[1, 'Surging Sparks Elite Trainer Box', 131.59, 114.99], [4, 'Build & Battle Box Display', null, 635]]) {
+    db.run('INSERT INTO sealed (id, name, set_id, type, market, low, image, updated_at) VALUES (?,?,?,?,?,?,?,?)', id, name, '23651', 'Sealed', market, low, null, 1);
+  }
+  assert.deepEqual(sealedIndex(db).items.map((i) => [i[0], i[4], i[5]]), [[1, 131.59, 114.99]]);
 });

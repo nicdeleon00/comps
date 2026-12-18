@@ -5,7 +5,7 @@
 // 10 just to break even?"  The break-even gem rate is the most robust number
 // here because it doesn't depend on our gem-rate assumptions at all.
 
-import { isJumboSet } from '../providers/tcgcsv.js';
+import { isJumboSet } from '../providers/catalog.js';
 import { clamp, yearOf } from '../lib/util.js';
 
 /**

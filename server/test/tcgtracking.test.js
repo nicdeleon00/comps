@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { openDatabase } from '../src/db.js';
-import { upsertCards, upsertQuotes } from '../src/store.js';
+import { rebuildValuations } from '../src/engine/valuation.js';
 import { buildIndex } from '../src/catalogIndex.js';
 import { conditionsFromSkus, mergeCond, refreshTcgtracking, sealedFrom } from '../src/providers/tcgtracking.js';
 
@@ -14,12 +14,12 @@ test('reads real market prices per condition and skips rows without one', () => 
   assert.deepEqual(m.get('589855|normal'), { LP: 0.13 });
   assert.deepEqual(m.get('589855|reverseHolofoil'), { LP: 0.23 });
   assert.equal(m.has('565600|normal'), false, 'no mkt, no entry');
-  for (const c of m.values()) assert.ok(!('NM' in c), 'Near Mint stays with TCGCSV');
+  for (const c of m.values()) assert.ok(!('NM' in c), 'Near Mint comes from /pricing');
 });
 
-test('this source wins; PokemonPriceTracker fills only conditions it lacks', () => {
-  assert.deepEqual(mergeCond({ LP: 5 }, { LP: 9, MP: 4 }), { LP: 5, MP: 4 });
-  assert.equal(mergeCond(undefined, undefined), null);
+test('only real condition prices are kept', () => {
+  assert.deepEqual(mergeCond({ LP: 5, MP: 0, HP: NaN }), { LP: 5 });
+  assert.equal(mergeCond(undefined), null);
 });
 
 test('sealed products need a real market price', () => {
@@ -27,33 +27,38 @@ test('sealed products need a real market price', () => {
   assert.deepEqual(out, [{ id: 1, name: 'Box', market: 120, low: 100, image: null }]);
 });
 
-function setup() {
-  const db = openDatabase(':memory:');
-  db.run(`INSERT INTO sets (id, name, code, series, released, cards) VALUES ('23651', 'S', 'SSP', 'x', '2024-11-08', 2)`);
-  upsertCards(db, [card(589855), card(111)]);
-  db.run(`INSERT INTO valuations (card_id, variant, raw) VALUES ('tcg:589855', 'normal', 0.12)`);
-  return db;
-}
-const reply = (calls) => async (url, init) => {
+const set = JSON.parse(readFileSync(new URL('./fixtures/tcgtracking-set.json', import.meta.url), 'utf8'));
+const reply = (calls, etag = '"abc"') => async (url, init) => {
   calls.push([url, init.headers['If-None-Match']]);
-  if (url.endsWith('/sets')) return new Response(JSON.stringify({ sets: [{ id: 23651, sku_count: 5 }, { id: 999, sku_count: 5 }] }), { status: 200 });
-  return calls.filter((c) => c[0] === url).length > 1 ? new Response(null, { status: 304 }) : new Response(JSON.stringify(sample), { status: 200, headers: { etag: '"abc"' } });
+  const kind = url.split('/').pop();
+  if (calls.filter((c) => c[0] === url).length > 1 && kind !== 'sets') return new Response(null, { status: 304 });
+  return new Response(JSON.stringify(set[kind]), { status: 200, headers: kind === 'sets' ? {} : { etag } });
 };
 
-test('refresh stores conditions, merges with PPT in the index, and uses ETag next time', async () => {
-  const db = setup();
-  upsertQuotes(db, [{ cardId: 'tcg:589855', variant: 'normal', source: 'ppt', data: { cond: { LP: 1, HP: 0.05 }, found: false } }]);
+test('refresh fills catalog, prices, conditions and sealed; uses ETag next time', async () => {
+  const db = openDatabase(':memory:');
   const calls = [];
   const n = await refreshTcgtracking(db, {}, () => {}, { fetchImpl: reply(calls), pause: 0 });
-  assert.ok(n >= 1);
-  assert.equal(calls.filter((c) => c[0].includes('/skus')).length, 1, 'one request per known set');
-  assert.deepEqual(buildIndex(db).cards.find((c) => c[0] === 589855)[6][0][5], { LP: 0.13, HP: 0.05 });
+  assert.equal(n, db.get(`SELECT COUNT(*) n FROM quotes WHERE source = 'tcgplayer'`).n);
+  assert.ok(n >= 6);
+  assert.equal(db.get(`SELECT cards FROM sets WHERE id = '23651'`).cards, 6);
+  assert.equal(db.get(`SELECT id FROM cards WHERE id = 'tcg:589939'`).id, 'tcg:589939', 'same TCGplayer product ids');
+  for (const e of ['cards', 'pricing', 'skus', 'sealed']) assert.equal(calls.filter((c) => c[0].endsWith('/' + e)).length, 1, `one ${e} request per set`);
+  // Sealed: priced products only, no code cards, image from the TCGplayer picture host.
+  const sealed = db.all('SELECT name, type, market, image FROM sealed');
+  assert.ok(sealed.length >= 1 && sealed.every((r) => r.market > 0 && !/code card/i.test(r.name)));
+  assert.ok(sealed.every((r) => r.image === null || r.image.startsWith('https://tcgplayer-cdn.tcgplayer.com/product/')));
+  rebuildValuations(db, 1.1);
+  const row = buildIndex(db).cards.find((c) => c[0] === 589939);
+  assert.ok(row[6][0][1] > 0, 'raw price reaches the index');
+  assert.equal(row[6][0][2], null, 'no graded price');
+  assert.ok(buildIndex(db).cards.some((c) => c[6].some((v) => v[5])), 'conditions reach the index');
   await refreshTcgtracking(db, {}, () => {}, { fetchImpl: reply(calls), pause: 0 });
   assert.equal(calls.at(-1)[1], '"abc"', 'sends If-None-Match');
 });
 
 test('an API outage never throws', async () => {
-  const db = setup();
+  const db = openDatabase(':memory:');
   assert.equal(await refreshTcgtracking(db, {}, () => {}, { fetchImpl: async () => { throw new Error('down'); }, pause: 0 }), 0);
 });
 
@@ -66,12 +71,29 @@ test('overlong variant names are skipped', () => {
 
 test('only a short string ETag is stored', async () => {
   for (const [etag, stored] of [['"abc"', true], ['e'.repeat(201), false]]) {
-    const db = setup();
-    const f = async (url) => url.endsWith('/sets')
-      ? new Response(JSON.stringify({ sets: [{ id: 23651, sku_count: 5 }] }), { status: 200 })
-      : new Response(JSON.stringify(sample), { status: 200, headers: { etag } });
-    await refreshTcgtracking(db, {}, () => {}, { fetchImpl: f, pause: 0 });
+    const db = openDatabase(':memory:');
+    await refreshTcgtracking(db, {}, () => {}, { fetchImpl: reply([], etag), pause: 0 });
     const row = db.get(`SELECT value FROM settings WHERE key LIKE '_tcgtrackingEtag:%'`);
     assert.equal(Boolean(row), stored);
   }
+});
+
+test('changes are like for like across the source switch', async () => {
+  const { priceSwitchDay } = await import('../src/engine/valuation.js');
+  const db = openDatabase(':memory:');
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  db.run(`INSERT INTO cards (id, game, name, set_name, number) VALUES ('tcg:1','pokemon','A','S','1')`);
+  db.run(`INSERT INTO quotes (card_id, variant, source, currency, data, updated_at) VALUES ('tcg:1','normal','tcgplayer','USD','{"market":11}',0)`);
+  // Old-source history: $10 ten days ago. Source switched 2 days ago: first new point $10.50.
+  db.run(`INSERT INTO history (card_id, variant, day, raw) VALUES ('tcg:1','normal',?,10)`, day(10));
+  db.run(`INSERT INTO settings(key, value) VALUES ('priceSwitchDay', ?)`, day(2));
+  db.run(`INSERT INTO history (card_id, variant, day, raw) VALUES ('tcg:1','normal',?,10.5)`, day(2));
+  assert.equal(priceSwitchDay(db), day(2), 'the switch day is kept once set');
+  rebuildValuations(db, 1.1);
+  const v = db.get(`SELECT raw, change_7d, change_7d_since, change_30d_since FROM valuations`);
+  assert.equal(v.raw, 11);
+  assert.equal(Math.round(v.change_7d * 1000) / 1000, 0.048, 'measured from the first new-source price (10.50), not the old 10.00');
+  assert.equal(v.change_7d_since, day(2));
+  assert.equal(v.change_30d_since, day(2));
+  assert.equal(db.get(`SELECT COUNT(*) n FROM history WHERE day = ?`, day(10)).n, 1, 'old history is kept');
 });

@@ -7,7 +7,7 @@ import { KINDS } from './engine/signals.js';
 import { valuedHoldings, summary, upsertHolding, hydrate } from './collection.js';
 import { ebayConfigured, ebaySearchUrl, ebaySoldUrl } from './providers/ebay.js';
 import { mergeCond } from './providers/tcgtracking.js';
-import { SERIES_ORDER, isJumboSet } from './providers/tcgcsv.js';
+import { SERIES_ORDER, isJumboSet } from './providers/catalog.js';
 import { buildIndex } from './catalogIndex.js';
 import { safeJSON, groupBy, daysAgo } from './lib/util.js';
 import { networkInterfaces } from 'node:os';
@@ -16,7 +16,7 @@ export const VARIANT_LABEL = {
   normal: 'Normal', holofoil: 'Holo', reverseHolofoil: 'Reverse Holo', '1stEditionHolofoil': '1st Edition Holo',
   '1stEditionNormal': '1st Edition', unlimitedHolofoil: 'Unlimited Holo', nonfoil: 'Non-foil', foil: 'Foil', etched: 'Etched', default: '',
 };
-const SOURCE_LABEL = { tcgplayer: 'TCGplayer', cardmarket: 'Cardmarket (EU)', pricecharting: 'PriceCharting', ppt: 'PokemonPriceTracker (graded)' };
+const SOURCE_LABEL = { tcgplayer: 'TCGplayer', cardmarket: 'Cardmarket (EU)', pricecharting: 'PriceCharting' };
 
 // Rarity buckets used by filters, over TCGplayer's rarity names.
 const RARITY_SQL = {
@@ -164,24 +164,21 @@ function cardDetail(db, settings, id) {
     const qs = (quotes.get(v.variant) ?? [])
       .filter((q) => q.source !== 'tcgtracking') // condition prices only: shown through `cond`, not as a price source
       .map((q) => ({ source: q.source, label: SOURCE_LABEL[q.source] ?? q.source, currency: q.currency, metrics: safeJSON(q.data, {}), updatedAt: q.updated_at }))
-      // Graded lookups that found no sales are kept (so they aren't repeated) but not shown.
-      .filter((q) => q.source !== 'ppt' || q.metrics.found !== false)
-      .map((q) => (q.source === 'ppt' ? { ...q, metrics: Object.fromEntries(Object.entries(q.metrics).filter(([, x]) => typeof x === 'number' && x > 1e-9 && x < 1e9)) } : q));
+      ;
     const link = links.find((l) => l.variant === v.variant);
     if (link) {
       const pq = db.get(`SELECT * FROM quotes WHERE card_id = ? AND source = 'pricecharting'`, link.pc_id);
       if (pq) qs.push({ source: 'pricecharting', label: 'PriceCharting', currency: 'USD', metrics: safeJSON(pq.data, {}), updatedAt: pq.updated_at, linked: link.pc_id, linkConfidence: link.confidence });
     }
-    const ppt = safeJSON((quotes.get(v.variant) ?? []).find((q) => q.source === 'ppt')?.data, {});
     const tt = safeJSON((quotes.get(v.variant) ?? []).find((q) => q.source === 'tcgtracking')?.data, {});
-    const pptCond = mergeCond(tt.cond, ppt.cond);
+    const pptCond = mergeCond(tt.cond);
     return {
       ...valuationOut(v),
       label: vlabel(v.variant),
       // Real prices by condition (LP, MP, HP, DMG) when known; price is Near Mint.
       cond: pptCond && typeof pptCond === 'object' ? pptCond : null,
       // When those condition prices were fetched (ms), for "TCGplayer · 3d ago".
-      condAt: pptCond ? [tt.fetchedAt, ppt.fetchedAt].find(Number.isFinite) ?? null : null,
+      condAt: pptCond ? Number.isFinite(tt.fetchedAt) ? tt.fetchedAt : null : null,
       sources: qs,
       grading: v.psa10 ? gradeEV(v, costs, rates) : null,
     };
@@ -207,6 +204,7 @@ function cardDetail(db, settings, id) {
     set,
     variants,
     history,
+    priceSwitchDay: db.get(`SELECT value FROM settings WHERE key = 'priceSwitchDay'`)?.value ?? null,
     rates,
     costs,
     fx,
@@ -303,10 +301,11 @@ function status(db, settings, jobs) {
       pokemon: { on: true },
       europe: { on: true },
       pricecharting: { on: Boolean(s.pricechartingToken) },
-      graded: { on: Boolean(s.pptApiKey || s.pricechartingToken), cards: db.get(`SELECT COUNT(*) n FROM valuations WHERE psa10 IS NOT NULL`).n },
+      graded: { on: Boolean(s.pricechartingToken), cards: db.get(`SELECT COUNT(*) n FROM valuations WHERE psa10 IS NOT NULL`).n },
       ebay: { on: ebayConfigured(s) },
     },
     fx: { eurUsd: s.fxEurUsd, source: s._fxSource },
+    priceSource: { name: 'Open TCG API', since: db.get(`SELECT value FROM settings WHERE key = 'priceSwitchDay'`)?.value ?? null },
     counts: counts(db),
     lanUrls: lanUrls(),
     ...jobs.status(),

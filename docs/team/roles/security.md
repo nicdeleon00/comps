@@ -14,7 +14,7 @@ You keep users' data, the owner's keys and the owner's wallet safe. You review e
      - no secrets exposed to PR code
      - third-party actions pinned
      - no `${{ github.event.* }}` placed directly in `run:`
-   - cost: anything that could run up a bill or blow the PPT daily credits or Supabase free-tier limits
+   - cost: anything that could run up a bill or blow the Open TCG API's fair use or Supabase free-tier limits
    - user data: anything that could delete or corrupt a user's cards (SwiftData migrations, sync, `holdings`).
 
    Then comment on the PR:

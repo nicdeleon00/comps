@@ -118,11 +118,9 @@ Optional:
 
 Every 6 hours a GitHub Action ([`data.yml`](.github/workflows/data.yml)) does the following:
 
-1. Downloads prices for every English Pokémon card and printing: TCGplayer via [TCGCSV](https://tcgcsv.com), and Cardmarket via [TCGdex](https://tcgdex.dev) for cards worth $15+.
-2. Fills in prices for lightly, moderately and heavily played and damaged cards from the free [Open TCG API](https://openapi.tcgtracking.com/) (real TCGplayer prices only; one request per set, never fails the run).
-2. Fills in price history from TCGCSV's daily archives.
-3. Looks up graded prices.
-4. Finds deals and grading spreads.
+1. Downloads the catalog and prices (Near Mint and each played condition) for every English and Japanese Pokémon card, plus sealed products, from the free [Open TCG API](https://openapi.tcgtracking.com/) (real TCGplayer prices; one request per set, never fails the run). Cardmarket prices for cards worth $15+ come from [TCGdex](https://tcgdex.dev).
+2. Records today's prices as price history. Prices before the switch to this source are kept and marked.
+3. Finds deals and grading spreads.
 5. Publishes the website to GitHub Pages, along with the data files the app and the extension read.
 
 Other workflows rebuild the iPhone app ([`ios.yml`](.github/workflows/ios.yml)) and run the tests ([`server.yml`](.github/workflows/server.yml)).
@@ -149,7 +147,6 @@ The app and the extension point at this site by default. In the app, scan the co
 
 | Secret | Cost | Adds |
 |---|---|---|
-| `PPT_API_KEY` | free ([PokemonPriceTracker](https://www.pokemonpricetracker.com/pokemon-card-api)) | Graded prices (PSA, CGC, BGS) and prices by condition (LP, MP, HP). The free plan covers about 32 cards a day. Comps looks up the most valuable cards first, remembers every answer and re-checks a card only every few weeks, so coverage grows daily. The $9.99/month API plan (20,000 credits a day) covers about 6,600 cards a day: subscribe on the same account (the key stays the same) and add the Actions **variable** `PPT_DAILY_CREDITS` = `20000`. Each refresh spends at most 25 minutes on it (`PPT_MAX_MINUTES`). |
 | `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | free ([eBay developers](https://developer.ebay.com/my/keys), production keyset) | Live eBay listings, the strongest "underpriced" signal. |
 | `PRICECHARTING_TOKEN` | paid | Graded prices for every card at once. Not needed. |
 

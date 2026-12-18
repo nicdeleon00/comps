@@ -94,9 +94,23 @@ CREATE TABLE IF NOT EXISTS valuations (
   change_7d REAL,
   change_30d REAL,
   updated_at INTEGER,
+  change_7d_since TEXT,
+  change_30d_since TEXT,
   PRIMARY KEY (card_id, variant)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS valuations_raw ON valuations(raw DESC);
+
+CREATE TABLE IF NOT EXISTS sealed (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  set_id TEXT NOT NULL,
+  type TEXT,
+  market REAL,
+  low REAL,
+  image TEXT,
+  updated_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS sealed_set ON sealed(set_id);
 
 CREATE TABLE IF NOT EXISTS history (
   card_id TEXT NOT NULL,
@@ -196,18 +210,6 @@ CREATE TABLE IF NOT EXISTS gem_rates (
   p10 REAL, p9 REAL, p8 REAL
 );
 
-CREATE TABLE IF NOT EXISTS sealed (
-  id TEXT PRIMARY KEY,
-  group_id TEXT,
-  name TEXT,
-  type TEXT,
-  image TEXT,
-  market REAL,
-  low REAL,
-  updated_at INTEGER
-);
-CREATE INDEX IF NOT EXISTS sealed_group ON sealed(group_id);
-
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
@@ -238,6 +240,10 @@ export function openDatabase(dataDir) {
     PRAGMA busy_timeout = 5000;
   `);
   db.exec(SCHEMA);
+  // Additive columns for databases made before they existed.
+  for (const [table, col, type] of [['valuations', 'change_7d_since', 'TEXT'], ['valuations', 'change_30d_since', 'TEXT']]) {
+    if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+  }
   return wrap(db);
 }
 

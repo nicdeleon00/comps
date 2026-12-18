@@ -17,17 +17,17 @@ const PRINTING_RANK = { normal: 0, holofoil: 1, unlimitedHolofoil: 2, reverseHol
 const rank = (v) => PRINTING_RANK[v] ?? (/^1stEdition/i.test(v) ? 52 : 9);
 export const byPrinting = (a, b) => rank(a[0]) - rank(b[0]) || (b[1] ?? 0) - (a[1] ?? 0);
 
-/** Real prices by condition (LP, MP, HP, DMG), by "card|printing": Open TCG API first, PokemonPriceTracker only where it has none. */
+/** Real prices by condition (LP, MP, HP, DMG), by "card|printing": from the Open TCG API. */
 export function conditionPrices(db) {
-  const by = { tcgtracking: new Map(), ppt: new Map() };
-  for (const q of db.all(`SELECT card_id, variant, source, data FROM quotes WHERE source IN ('tcgtracking', 'ppt') AND data LIKE '%"cond"%'`)) {
+  const by = { tcgtracking: new Map() };
+  for (const q of db.all(`SELECT card_id, variant, source, data FROM quotes WHERE source = 'tcgtracking' AND data LIKE '%"cond"%'`)) {
     let d;
     try { d = JSON.parse(q.data); } catch { continue; }
     by[q.source].set(`${q.card_id}|${q.variant}`, d.cond);
   }
   const out = new Map();
-  for (const key of new Set([...by.tcgtracking.keys(), ...by.ppt.keys()])) {
-    const m = mergeCond(by.tcgtracking.get(key), by.ppt.get(key));
+  for (const key of by.tcgtracking.keys()) {
+    const m = mergeCond(by.tcgtracking.get(key));
     if (!m) continue;
     out.set(key, Object.fromEntries(Object.entries(m).map(([k, v]) => [k, r2(v)])));
   }
@@ -52,5 +52,9 @@ export function buildIndex(db) {
     pv.sort(byPrinting);
     cards.push([Number(c.id.slice(4)), c.name, String(c.group_id ?? ''), c.number, c.printed_total, c.rarity, pv]);
   }
-  return { v: 1, updatedAt: Date.now(), imageBase: 'https://tcgplayer-cdn.tcgplayer.com/product/', sets, cards };
+  // Changes are measured like for like: when the price source switched less than a week ago, every change7d
+  // is really "since changeSince". Absent once a full week of data from the current source exists.
+  const sw = db.get(`SELECT value FROM settings WHERE key = 'priceSwitchDay'`)?.value ?? null;
+  const changeSince = sw && Date.now() - Date.parse(sw) < 7 * 86400_000 ? sw : undefined;
+  return { v: 1, updatedAt: Date.now(), priceSwitchDay: sw ?? undefined, changeSince, imageBase: 'https://tcgplayer-cdn.tcgplayer.com/product/', sets, cards };
 }

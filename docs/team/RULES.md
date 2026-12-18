@@ -28,12 +28,12 @@ Its look, names and wording are our own. Never copy Collectr's (or anyone's) bra
    - SwiftData model changes are additive only: new optional properties or properties with defaults. Never rename or remove a stored property.
    - Never tell anyone to delete the app.
    - Don't touch the `holdings` table or the `Holding` model unless the task truly needs it. If it does, back up first and test the migration (`ios/test`, `store-test.yml`).
-2. **Secrets.** Never write, print, log or commit a key, token or password: Supabase service_role/secret keys, the PokemonPriceTracker key, GitHub tokens. The Supabase anon key is public and fine.
+2. **Secrets.** Never write, print, log or commit a key, token or password: Supabase service_role/secret keys, GitHub tokens. The Supabase anon key is public and fine.
    - Keys live in GitHub Actions secrets, which only the owner can set; add the request to OWNER-TODO.
 3. **Privacy.** Never put the owner's email, name or other personal details in code, commits, issues or requests to outside services.
-4. **Money.** The owner pays for exactly ONE Pokémon data API: PokemonPriceTracker (PPT). Everything else must be free: TCGCSV, eBay Browse's free tier, GitHub Actions/Pages, the Supabase free tier, cron-job.org, ntfy.
+4. **Money.** Every data source is free: the Open TCG API, eBay Browse's free tier, GitHub Actions/Pages, the Supabase free tier, cron-job.org, ntfy.
    - Never add a paid service, a paid tier or a trial that turns into a bill.
-   - Stay inside free-tier limits: Supabase 500 MB of database, PPT's daily credit budget (`PPT_DAILY_CREDITS`).
+   - Stay inside free-tier limits: Supabase 500 MB of database, the Open TCG API's fair use (one request per set, cached).
 5. **Honest prices.** Never invent a price. No made-up condition discounts (no "LP = 85% of NM"). If we have no real price for a condition, show the Near Mint price and label it as Near Mint.
 6. **No model names in the repo.** Don't put AI model names or ids in code, comments, docs or PR text, except the commit trailer lines your session tells you to add.
 7. **Main is sacred.** Never push to `main` directly (the Manager merges) and never force-push `main`.

@@ -57,7 +57,7 @@ const costs = (): Costs => {
 /** Printing: [variant, raw (Near Mint), g9, psa10, change7d, real prices by condition when known]. */
 type IndexVariant = [string, number | null, number | null, number | null, number | null, Record<string, number>?];
 type IndexRow = [number, string, string, string | null, string | null, string | null, IndexVariant[]];
-type Index = { updatedAt: number; imageBase: string; sets: Record<string, [string, string | null, string, string | null]>; cards: IndexRow[] };
+type Index = { changeSince?: string; updatedAt: number; imageBase: string; sets: Record<string, [string, string | null, string, string | null]>; cards: IndexRow[] };
 
 let indexMap: Promise<{ idx: Index; byId: Map<string, IndexRow> }> | null = null;
 /** English cards (Master Sets, deals and the market use these). */
@@ -242,6 +242,7 @@ function binderOfLocal(h: { binderId?: string | null }) {
 
 async function collection(days: number, binder = 'all') {
   const all = await valued();
+  const idxSince = (await index()).idx.changeSince ?? null;
   // One binder's cards (Main = no binder or an unknown one); totals below are for what's shown.
   const items = binder === 'all' ? all : all.filter((h) => binderOfLocal(h) === binder);
   const value = items.reduce((s, h) => s + (h.total ?? 0), 0);
@@ -263,7 +264,7 @@ async function collection(days: number, binder = 'all') {
     items,
     summary: {
       value, cost: cost || null, gain: cost ? costedValue - cost : null, gainPct: cost ? (costedValue - cost) / cost : null,
-      change7d: change7, change7dPct: value ? change7 / (value - change7) : null,
+      change7d: change7, change7dPct: value ? change7 / (value - change7) : null, change7dSince: idxSince,
       count: items.reduce((s, h) => s + h.quantity, 0), unique: items.length, byGame, movers: [],
       // Snapshots are of the whole collection: a binder view has no history of its own yet.
       history: binder === 'all' ? snaps.filter((s) => s[0] >= since) : [],
@@ -340,7 +341,7 @@ async function cardDetail(id: string) {
     const card = cardFromRow(r, idx);
     d = {
       card, ext: {}, set: { id: r[2], name: idx.sets[r[2]]?.[0], series: idx.sets[r[2]]?.[2] },
-      variants: r[6].map((v) => ({ variant: v[0], label: v[0], price: v[1], priceLow: null, confidence: null, change7d: v[4], change30d: null, grades: v[2] || v[3] ? { g9: v[2], psa10: v[3] } : null, cond: v[5] ?? null, volume: null, sources: [], grading: null })),
+      variants: r[6].map((v) => ({ variant: v[0], label: v[0], price: v[1], priceLow: null, confidence: null, change7d: v[4], change7dSince: idx.changeSince ?? null, change30d: null, grades: v[2] || v[3] ? { g9: v[2], psa10: v[3] } : null, cond: v[5] ?? null, volume: null, sources: [], grading: null })),
       history: {}, rates: { era: 'modern', custom: false, p10: 0.45, p9: 0.42, p8: 0.1 }, fx: 1, signals: [], listings: [],
       links: { tcgplayer: `https://www.tcgplayer.com/product/${r[0]}`, ebaySold: `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(`${r[1]} ${r[3] ?? ''}${japanese ? ' japanese' : ''}`)}&LH_Sold=1&LH_Complete=1` },
     };

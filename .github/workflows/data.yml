@@ -2,9 +2,8 @@ name: Prices & website
 
 # Refreshes Pokémon prices, finds deals and grading spreads, and publishes the
 # website to GitHub Pages. Price history lives in the "data" release so it
-# survives between runs. Optional secrets: PPT_API_KEY (free graded prices from
-# PokemonPriceTracker, learned ~32 cards a day), PRICECHARTING_TOKEN (paid graded
-# prices), EBAY_CLIENT_ID + EBAY_CLIENT_SECRET (live listing scanner).
+# survives between runs. Prices come from the free Open TCG API (no key). Optional
+# secrets: PRICECHARTING_TOKEN (paid graded prices), EBAY_CLIENT_ID + EBAY_CLIENT_SECRET (live listing scanner).
 on:
   schedule:
     - cron: "23 */6 * * *"
@@ -14,10 +13,6 @@ on:
         description: "Re-download the whole catalog even if it's fresh"
         type: boolean
         default: false
-      backfill:
-        description: "Past days of price history to import this run (from TCGCSV's archives)"
-        type: number
-        default: 20
   push:
     branches: [main]
     paths: ["server/**", "web/**", "extension/**", ".github/workflows/data.yml"]
@@ -35,8 +30,6 @@ jobs:
     timeout-minutes: 50
     env:
       DATA_DIR: ${{ github.workspace }}/data
-      # Graded-price credits a day: 96 for the free plan; 20000 for the $9.99 API plan.
-      PPT_DAILY_CREDITS: ${{ vars.PPT_DAILY_CREDITS }}
     # The write token is given only to the steps that call gh or push (below), and checkout doesn't
     # leave it in .git/config, so npm packages installed by the website build can't push.
     steps:
@@ -59,15 +52,25 @@ jobs:
             echo "No saved database yet — starting fresh."
           fi
 
+      - name: Back up price history before the source switch
+        # Once: keeps a copy of the whole database (every old history row) as it was before prices moved to the Open TCG API.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f data/comps.db ] && ! gh release view data-before-source-switch >/dev/null 2>&1; then
+            gzip -kf data/comps.db
+            gh release create data-before-source-switch --prerelease --title "Price database before the source switch" \
+              --notes "Copy of the price database from before prices moved to the Open TCG API. Don't delete it." data/comps.db.gz
+            rm -f data/comps.db.gz
+          fi
+
       - name: Refresh prices
-        # The price keys are given to this step only, so other steps (npm installs, the website
+        # The keys are given to this step only, so other steps (npm installs, the website
         # build) never see them.
         env:
-          PPT_API_KEY: ${{ secrets.PPT_API_KEY }}
           PRICECHARTING_TOKEN: ${{ secrets.PRICECHARTING_TOKEN }}
           EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
-          HISTORY_BACKFILL: ${{ inputs.backfill || 20 }}
         run: |
           command -v 7z >/dev/null || sudo apt-get install -y -qq p7zip-full >/dev/null
           node --disable-warning=ExperimentalWarning server/src/cli.js refresh ${{ (github.event_name == 'workflow_dispatch' && inputs.force) && '--force' || '' }}

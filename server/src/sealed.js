@@ -39,50 +39,9 @@ export function sealedTypeAlias(word) {
   return null;
 }
 
-/** TCGplayer products of one set that are sealed product (no card number, not an accessory) as table rows. Null price when there is no market price. */
-export function sealedRows(products, group) {
-  const rows = [];
-  for (const p of products ?? []) {
-    const hasNumber = (p.extendedData ?? []).some((e) => e.name === 'Number' && e.value);
-    if (hasNumber || isSealedAccessory(p.name)) continue;
-    rows.push({ id: `tcg:${p.productId}`, groupId: String(group.groupId), name: String(p.name).trim(), type: sealedType(p.name), image: p.imageUrl || `https://tcgplayer-cdn.tcgplayer.com/product/${p.productId}_200w.jpg` });
-  }
-  return rows;
-}
-
-/** Stores a set's sealed products (names and types). */
-export function upsertSealed(db, rows, now = Date.now()) {
-  db.tx(() => {
-    for (const r of rows) {
-      db.run(`INSERT INTO sealed (id, group_id, name, type, image, updated_at) VALUES (?,?,?,?,?,?)
-        ON CONFLICT(id) DO UPDATE SET group_id = excluded.group_id, name = excluded.name, type = excluded.type, image = excluded.image`, r.id, r.groupId, r.name, r.type, r.image, now);
-    }
-  });
-}
-
-/** Today's market and lowest-ask prices for the sealed products we know in a set. Real market price only: no price stays null. */
-export function updateSealedPrices(db, groupId, priceRows, now = Date.now()) {
-  const known = new Set(db.all('SELECT id FROM sealed WHERE group_id = ?', String(groupId)).map((r) => r.id));
-  const best = new Map();
-  for (const r of priceRows ?? []) {
-    const id = `tcg:${r.productId}`;
-    if (!known.has(id)) continue;
-    const market = typeof r.marketPrice === 'number' && r.marketPrice > 0 ? r.marketPrice : null;
-    const low = typeof r.lowPrice === 'number' && r.lowPrice > 0 ? r.lowPrice : null;
-    const cur = best.get(id);
-    if (!cur || (market ?? 0) > (cur.market ?? 0)) best.set(id, { market, low: low ?? cur?.low ?? null });
-  }
-  db.tx(() => {
-    for (const id of known) {
-      const b = best.get(id);
-      db.run('UPDATE sealed SET market = ?, low = ?, updated_at = ? WHERE id = ?', b?.market ?? null, b?.low ?? null, now, id);
-    }
-  });
-}
-
-/** data/sealed.json rows: [productId, name, type, setId, market, lowestAsk, imageUrl]. */
+/** data/sealed.json rows: [productId, name, type, setId, market, lowestAsk, imageUrl]. Only products with a real market price. */
 export function sealedIndex(db) {
-  const items = db.all('SELECT id, name, type, group_id, market, low, image FROM sealed ORDER BY group_id, name')
-    .map((r) => [Number(r.id.slice(4)), r.name, r.type, r.group_id, r.market, r.low, r.image]);
+  const items = db.all('SELECT id, name, type, set_id, market, low, image FROM sealed WHERE market > 0 ORDER BY set_id, name')
+    .map((r) => [r.id, r.name, r.type, r.set_id, r.market, r.low, r.image]);
   return { v: 1, updatedAt: Date.now(), items };
 }
