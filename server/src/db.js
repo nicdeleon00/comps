@@ -239,6 +239,8 @@ export function openDatabase(dataDir) {
     PRAGMA cache_size = -64000;
     PRAGMA busy_timeout = 5000;
   `);
+  // The sealed table was rebuilt on a new key (set_id). Its rows are derived from the source on every refresh, so an older copy is dropped.
+  if (db.prepare(`PRAGMA table_info(sealed)`).all().some((c) => c.name === 'group_id')) db.exec('DROP TABLE sealed');
   db.exec(SCHEMA);
   // Additive columns for databases made before they existed.
   for (const [table, col, type] of [['valuations', 'change_7d_since', 'TEXT'], ['valuations', 'change_30d_since', 'TEXT']]) {
