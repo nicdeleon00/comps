@@ -229,9 +229,6 @@
 .switch input:checked + span::after { transform: translateX(20px); }
 .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.pair { display: flex; gap: 22px; align-items: flex-start; padding: 18px 0; flex-wrap: wrap; }
-.qr { width: 168px; height: 168px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.5px var(--sep-strong); flex: none; }
-.pair-url { font: 600 15px/22px var(--mono); letter-spacing: -0.01em; }
 code { font: 12.5px var(--mono); background: var(--fill-2); padding: 1px 5px; border-radius: 5px; }
 
 @media (max-width: 700px) {
@@ -750,10 +747,6 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 /* Settings (design system pass). */
 .set-note { margin-top: var(--s-1); }
 .inline-form { display: flex; gap: var(--s-2); }
-.set-input { width: 192px; }
-.set-desc { margin-top: var(--s-2); max-width: 380px; }
-.set-gap { margin-top: var(--s-3); }
-.set-foot { font: var(--t-caption); color: var(--label-2); margin-top: var(--s-6); }
 .g-title.cap { text-transform: capitalize; }
 /* Smaller pages (design system pass). */
 .gap-top { margin-top: var(--s-4); }
