@@ -124,6 +124,11 @@ final class ScannerModel {
     /// A short message for the scanner to show ("Skipped a repeat…").
     private(set) var notice: (text: String, id: UUID)?
     var lockedSet: SetOption?
+    /// Where new scans go: the binder last viewed on Collection, or Main (nil).
+    var binderID: UUID? = {
+        let id = UserDefaults.standard.string(forKey: "collection.binder").flatMap(UUID.init(uuidString:))
+        return Watchlist.shared.ownBinders.contains { $0.id == id } ? id : nil
+    }()
     private(set) var layout: BinderLayout = BinderLayout(rawValue: UserDefaults.standard.string(forKey: "scan.binderLayout") ?? "") ?? .nine
 
     // Camera controls. Zoom and a held focus are remembered for each mode, so a stand stays set up.
@@ -674,6 +679,7 @@ final class ScannerModel {
             let cond = item.condition.uppercased()
             h.priceBasis = item.grader != nil ? nil : cond != "NM" && printing?.cond?[cond] != nil ? cond : "raw"
             h.language = item.language
+            h.binderID = binderID
             context.insert(h)
             merged[key] = h
             added += item.quantity
