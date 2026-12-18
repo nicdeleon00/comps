@@ -77,17 +77,37 @@ const newer = (a, b) => {
   return false;
 };
 
-async function install(dir, v) {
+// What an update may contain: a short list of ordinary extension files, nothing big.
+const OK_TYPES = /\.(js|json|html|css|png|svg|woff2?)$/i;
+const MAX_FILES = 60;
+const MAX_FILE = 1_000_000;
+const MAX_TOTAL = 5_000_000;
+
+/** Permissions and sites a manifest asks for, as one set of strings. */
+const grants = (m) => new Set([...(m.permissions ?? []), ...(m.optional_permissions ?? []), ...(m.host_permissions ?? []),
+  ...(m.content_scripts ?? []).flatMap((c) => c.matches ?? [])]);
+/** What the new manifest asks for that this version doesn't have. */
+const added = (m) => [...grants(m)].filter((g) => !grants(chrome.runtime.getManifest()).has(g));
+
+async function install(dir, v, allowMore) {
+  if (v.files.length > MAX_FILES) throw new Error('The update lists too many files. Not installing it.');
   // Download everything first, so a dropped connection never leaves half an update.
   const files = await Promise.all(v.files.map(async (path) => {
-    if (!/^[\w-]+(\.[\w-]+)*(\/[\w-]+(\.[\w-]+)*)*$/.test(path)) throw new Error(`Unexpected file name: ${path}`);
+    if (typeof path !== 'string' || !/^[\w-]+(\.[\w-]+)*(\/[\w-]+(\.[\w-]+)*)*$/.test(path) || !OK_TYPES.test(path)) throw new Error(`Unexpected file name: ${path}`);
     const res = await fetch(new URL(`extension/${path}`, SITE), { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Couldn’t download ${path} (HTTP ${res.status}).`);
-    return [path, await res.arrayBuffer()];
+    const data = await res.arrayBuffer();
+    if (data.byteLength > MAX_FILE) throw new Error(`${path} is too big. Not installing it.`);
+    return [path, data];
   }));
+  if (files.reduce((n, [, d]) => n + d.byteLength, 0) > MAX_TOTAL) throw new Error('The update is too big. Not installing it.');
   const manifest = files.find(([p]) => p === 'manifest.json');
   const m = manifest && JSON.parse(new TextDecoder().decode(manifest[1]));
-  if (m?.name !== NAME || m.version !== v.version) throw new Error('The download didn’t look right. Try again later.');
+  if (m?.name !== NAME || m.version !== v.version || !newer(m.version, mine)) throw new Error('The download didn’t look right. Try again later.');
+  // A new version that wants more access (new sites or permissions) is never installed
+  // without a click that says so; the silent path stops here.
+  const more = added(m);
+  if (more.length && !allowMore) { const e = new Error('needs-ok'); e.more = more; throw e; }
   // The manifest goes last: Chrome only sees the new version once every file is in place.
   files.sort((a, b) => Number(a[0] === 'manifest.json') - Number(b[0] === 'manifest.json'));
   for (const [path, data] of files) {
@@ -107,14 +127,21 @@ function show(...nodes) { $('body').replaceChildren(...nodes); }
 function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
 const error = (e) => el('p', { className: 'err', textContent: e.message || String(e) });
 
-async function updateNow(v) {
+async function updateNow(v, allowMore = false) {
   show(el('p', { textContent: `Installing version ${v.version}…` }));
   try {
     let dir = await getFolder();
     if (!(await permitted(dir, true))) dir = await pickFolder();
-    await install(dir, v);
+    await install(dir, v, allowMore);
   } catch (e) {
     if (e?.name === 'AbortError') return renderUpdate(v);
+    if (e?.message === 'needs-ok') {
+      return show(
+        el('p', { textContent: `Version ${v.version} asks for more access than you have now:` }),
+        el('ul', {}, ...e.more.map((g) => el('li', { textContent: g }))),
+        el('button', { textContent: 'Allow and update', onclick: () => updateNow(v, true) }),
+      );
+    }
     show(error(e), el('button', { textContent: 'Try again', onclick: () => updateNow(v) }));
   }
 }
