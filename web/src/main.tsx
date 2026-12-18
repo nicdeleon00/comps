@@ -10,6 +10,7 @@ import type { Status } from './lib/types';
 import { Mark, IconMarket, IconTag, IconStack, IconStar, IconGear, IconSearch, IconBinder, IconChecklist, IconX, IconBack, IconHistory, IconStore, IconTrade, IconPeople } from './components/icons';
 import { Palette, openPalette, type PaletteOpts } from './components/Palette';
 import { Sheet, Field } from './components/ui';
+import { SealedPage } from './pages/Sealed';
 import { MarketPage, lastRefresh } from './pages/Market';
 import { DealsPage } from './pages/Deals';
 import { GradingPage } from './pages/Grading';
@@ -49,6 +50,7 @@ function route(path: string, panel = false) {
   if (path === '/market') return { title: 'Market', el: <MarketPage /> };
   if (path === '/deals') return { title: 'Deals', el: <DealsPage /> };
   if (path === '/grading') return { title: 'Deals', el: <GradingPage /> };
+  if (path === '/sealed') return { title: 'Sealed', el: <SealedPage /> };
   if (path === '/stock') return { title: 'Stock', el: <StockPage /> };
   const ss = /^\/stock\/store\/([^/]+)$/.exec(path);
   if (ss) return { title: 'Store', el: <StockStorePage id={decodeURIComponent(ss[1])} key={ss[1]} /> };
