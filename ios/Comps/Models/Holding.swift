@@ -33,6 +33,8 @@ final class Holding {
     var language: String? = nil
     /// Your own value for one copy, used instead of the market price.
     var customValue: Double? = nil
+    /// Which binder the card is in. nil (or a binder that no longer exists) means Main.
+    var binderID: UUID? = nil
 
     init(
         id: UUID = UUID(),

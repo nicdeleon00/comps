@@ -54,6 +54,7 @@ export function MarketPage() {
 
       <div class="toolbar quick-links">
         <Link class="btn" href="/sets"><IconBinder size={16} />Browse sets</Link>
+        <Link class="btn" href="/sealed"><IconBinder size={16} />Sealed</Link>
         <Link class="btn" href="/watchlist"><IconStar size={16} />Watchlist</Link>
       </div>
 

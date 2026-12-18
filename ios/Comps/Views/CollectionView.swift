@@ -26,6 +26,11 @@ struct CollectionView: View {
     @State private var importing: ImportFile?
     /// One toast for this screen: "Added 398 cards…" or "Saved what you paid for 6 cards."
     @State private var toast: String?
+    /// "all" or a binder id, remembered (docs/design/binders.md).
+    @AppStorage("collection.binder") private var binderRaw = "all"
+    @State private var binderSheet: BinderSheetMode?
+    @State private var deleting: Binder?
+    private var watch: Watchlist { .shared }
     var onScan: () -> Void
 
     enum Filter: String, CaseIterable { case all = "All", raw = "Raw", graded = "Graded" }
@@ -44,9 +49,21 @@ struct CollectionView: View {
         return words.allSatisfy { hay.contains($0) }
     }
 
+    /// The binder being viewed; nil is All. A binder that no longer exists falls back to All.
+    private var binder: Binder? {
+        guard binderRaw != "all", let id = UUID(uuidString: binderRaw) else { return nil }
+        return watch.allBinders.first { $0.id == id }
+    }
+
+    /// The cards in the binder being viewed (everything when All).
+    private var scoped: [Holding] {
+        guard let b = binder else { return holdings }
+        return holdings.filter { watch.binder(of: $0) == b.id }
+    }
+
     private var visible: [Holding] {
         let words = query.lowercased().split(separator: " ").map(String.init)
-        let list = holdings.filter { (filter == .all || (filter == .graded) == $0.isGraded) && (words.isEmpty || matches($0, words)) }
+        let list = scoped.filter { (filter == .all || (filter == .graded) == $0.isGraded) && (words.isEmpty || matches($0, words)) }
         switch sort {
         case .value: return list.sorted { ($0.totalValue ?? 0) > ($1.totalValue ?? 0) }
         case .gain: return list.sorted { ($0.gain ?? -.infinity) > ($1.gain ?? -.infinity) }
@@ -124,6 +141,14 @@ struct CollectionView: View {
             }
             .refreshable { await refresh() }
             .sheet(item: $editing) { h in HoldingEditor(holding: h) }
+            .sheet(item: $binderSheet) { mode in
+                BinderSheet(mode: mode) { created in if let created { binderRaw = created.id.uuidString } }
+            }
+            .confirmationDialog(deleteTitle,
+                                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+                Button("Delete binder", role: .destructive) { if let b = deleting { delete(b) }; deleting = nil }
+                Button("Cancel", role: .cancel) { deleting = nil }
+            }
             .fullScreenCover(isPresented: $showMasterSets) { MasterSetsView(inSheet: true) }
             .sheet(isPresented: $sharing) { ShareSheetView() }
             .sheet(item: $exported) { file in ActivitySheet(items: [file.url]).ignoresSafeArea() }
@@ -214,7 +239,43 @@ struct CollectionView: View {
 
     @ViewBuilder private func menu(_ h: Holding) -> some View {
         Button { editing = h } label: { Label("Edit", systemImage: "pencil") }
+        Menu {
+            ForEach(watch.allBinders) { b in
+                Button { move([h], to: b) } label: {
+                    if watch.binder(of: h) == b.id { Label(b.name, systemImage: "checkmark") } else { Text(b.name) }
+                }
+            }
+        } label: { Label("Move to…", systemImage: "folder") }
         Button(role: .destructive) { withAnimation { Portfolio.remove(h, context: context) } } label: { Label("Delete", systemImage: "trash") }
+    }
+
+    private var deleteTitle: String {
+        guard let b = deleting else { return "" }
+        let n = holdings.filter { watch.binder(of: $0) == b.id }.count
+        return "Delete \"\(b.name)\"? Its \(n) card\(n == 1 ? "" : "s") move to Main."
+    }
+
+    private func flash(_ text: String) {
+        withAnimation(.snappy) { toast = text }
+        Task { try? await Task.sleep(for: .seconds(3)); withAnimation(.easeOut) { toast = nil } }
+    }
+
+    /// Moving never touches prices or quantities, only the binder (and `updatedAt`, so it syncs).
+    private func move(_ cards: [Holding], to b: Binder) {
+        for h in cards { h.binderID = b.isMain ? nil : b.id; h.touch() }
+        try? context.save()
+        CollectionSync.shared.syncSoon(context)
+        flash("Moved \(cards.count) card\(cards.count == 1 ? "" : "s") to \(b.name).")
+    }
+
+    private func delete(_ b: Binder) {
+        let inside = holdings.filter { watch.binder(of: $0) == b.id }
+        for h in inside { h.binderID = nil; h.touch() }
+        try? context.save()
+        watch.removeBinder(b.id)
+        binderRaw = "all"
+        CollectionSync.shared.syncSoon(context)
+        flash("Deleted \(b.name). \(inside.count) card\(inside.count == 1 ? "" : "s") moved to Main.")
     }
 
     /// Filter, sort and list/grid in one row above the cards, as on the website.
@@ -262,7 +323,12 @@ struct CollectionView: View {
             }
             .animation(.snappy, value: value)
         } else {
-            CollectionHeader(holdings: holdings, snapshots: snapshots) { fillingPaid = true }
+            BinderChips(binders: watch.allBinders, selected: binder?.id,
+                        pick: { binderRaw = $0?.uuidString ?? "all" },
+                        add: { binderSheet = .new },
+                        rename: { binderSheet = .rename($0) },
+                        remove: { deleting = $0 })
+            CollectionHeader(holdings: scoped, snapshots: binder == nil ? snapshots : [], binderName: binder?.name) { fillingPaid = true }
         }
     }
 
@@ -279,37 +345,15 @@ struct CollectionView: View {
 private struct CollectionHeader: View {
     let holdings: [Holding]
     let snapshots: [ValueSnapshot]
+    /// Set when a binder is selected: the label and chart note change (there's no past history per binder).
+    var binderName: String? = nil
     /// Opens "What you paid".
     var onAddPaid: () -> Void = {}
-    @State private var range: Span = .threeMonths
-    @State private var selected: Date?
+    @State private var range: ChartRange = ChartRange.remembered("collection")
+    @State private var selected: ChartPoint?
     /// The big value grows with the text size setting instead of staying at 42 pt.
     @ScaledMetric(relativeTo: .largeTitle) private var valueSize: CGFloat = 42
     @Environment(\.dynamicTypeSize) private var typeSize
-
-    enum Span: String, CaseIterable {
-        case month = "1M", threeMonths = "3M", sixMonths = "6M", year = "1Y"
-        /// For VoiceOver: "3M" is read as "3 meters".
-        var spoken: String {
-            switch self {
-            case .month: return "last month"
-            case .threeMonths: return "last 3 months"
-            case .sixMonths: return "last 6 months"
-            case .year: return "last year"
-            }
-        }
-
-        var days: Int {
-            switch self {
-            case .month: return 30
-            case .threeMonths: return 90
-            case .sixMonths: return 180
-            case .year: return 365
-            }
-        }
-    }
-
-    struct Point { let date: Date; let value: Double }
 
     struct Totals {
         var value = 0.0, cost = 0.0, costedValue = 0.0, week = 0.0
@@ -335,11 +379,10 @@ private struct CollectionHeader: View {
 
     var body: some View {
         let t = Totals(holdings)
-        let cutoff = Calendar.current.date(byAdding: .day, value: -range.days, to: .now) ?? .distantPast
-        let series = snapshots.map { Point(date: $0.date, value: $0.value) }.filter { $0.date >= cutoff }
-        let shown = selected.flatMap { d in series.min(by: { abs($0.date.timeIntervalSince(d)) < abs($1.date.timeIntervalSince(d)) }) }
+        let all = snapshots.map { ChartPoint(date: $0.date, value: $0.value) }.sorted { $0.date < $1.date }
+        let shown = selected
         VStack(alignment: .leading, spacing: 6) {
-            Text(shown.map { $0.date.formatted(date: .abbreviated, time: .omitted) } ?? "Collection value")
+            Text(shown.map { $0.date.formatted(date: .abbreviated, time: .omitted) } ?? (binderName.map { "\($0) value" } ?? "Collection value"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text(Fmt.money(shown?.value ?? t.value))
@@ -368,12 +411,8 @@ private struct CollectionHeader: View {
                     .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if series.count > 1 {
-                chart(series).frame(height: 160).padding(.top, 10)
-                Picker("Range", selection: $range) { ForEach(Span.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-                    .pickerStyle(.segmented)
-                    .padding(.top, 4)
-            }
+            PriceChart(points: all, kind: "collection", what: "Collection value", selected: $selected, range: $range)
+                .padding(.top, 10)
             AdaptiveStack(spacing: 10) {
                 StatTile(title: "Cards", value: t.cards.formatted())
                 StatTile(title: "Unique", value: holdings.count.formatted())
@@ -417,41 +456,6 @@ private struct CollectionHeader: View {
                 .lineLimit(1)
             Text("on \(Fmt.money(paid)) paid").font(.footnote).foregroundStyle(.secondary).lineLimit(1)
         }
-    }
-
-    private func chart(_ series: [Point]) -> some View {
-        let up = (series.last?.value ?? 0) >= (series.first?.value ?? 0)
-        let tint = up ? Color.up : Color.down
-        let lo = series.map(\.value).min() ?? 0
-        let hi = series.map(\.value).max() ?? 1
-        let pad = max((hi - lo) * 0.15, 1)
-        return Chart {
-            ForEach(series, id: \.date) { p in
-                AreaMark(x: .value("Day", p.date), yStart: .value("Low", lo - pad), yEnd: .value("Value", p.value))
-                    .foregroundStyle(LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.0)], startPoint: .top, endPoint: .bottom))
-                    .interpolationMethod(.monotone)
-                LineMark(x: .value("Day", p.date), y: .value("Value", p.value))
-                    .foregroundStyle(tint)
-                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                    .interpolationMethod(.monotone)
-            }
-            if let selected {
-                RuleMark(x: .value("Selected", selected)).foregroundStyle(.secondary.opacity(0.5)).lineStyle(StrokeStyle(lineWidth: 1))
-            }
-        }
-        .chartYScale(domain: (lo - pad)...(hi + pad))
-        .chartXAxis(.hidden)
-        .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
-                AxisGridLine().foregroundStyle(.quaternary)
-                AxisValueLabel { if let d = v.as(Double.self) { Text(Fmt.money(d)).font(.caption2) } }
-            }
-        }
-        .chartXSelection(value: $selected)
-        .sensoryFeedback(.selection, trigger: selected)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Collection value, \(range.spoken)")
-        .accessibilityValue("From \(Fmt.money(series.first?.value)) to \(Fmt.money(series.last?.value))")
     }
 }
 

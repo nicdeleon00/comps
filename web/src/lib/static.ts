@@ -24,6 +24,18 @@ function file<T = any>(name: string): Promise<T> {
   return p;
 }
 
+// ---------------------------------------------------------------- sealed products
+/** [productId, name, type, setId, market, lowestAsk, image]. Market is null when TCGplayer has no market price. */
+export type SealedItem = [number, string, string, string, number | null, number | null, string | null];
+export type SealedDoc = { updatedAt: number; items: SealedItem[] };
+/** Sealed products (sealed.json). Rejects when the file isn't published yet. */
+export const sealedDoc = () => file<SealedDoc>('sealed.json');
+/** Set names for the sealed list, from the card index. */
+export async function sealedSetNames(): Promise<Record<string, string>> {
+  const { idx } = await index();
+  return Object.fromEntries(Object.entries(idx.sets).map(([id, v]) => [id, v[0]]));
+}
+
 // ---------------------------------------------------------------- local store
 const LS = {
   get<T>(k: string, d: T): T {

@@ -165,23 +165,38 @@ private struct ProductChart: View {
         let start = p.points.last { $0.t <= from }?.n ?? 0
         let inside = p.points.filter { $0.t > from }
         let series = [(t: from, n: start)] + inside + [(t: to, n: inside.last?.n ?? start)]
+        let tint = Color.accentColor
         Chart {
             ForEach(Array(series.enumerated()), id: \.offset) { _, pt in
                 LineMark(x: .value("Time", Date(timeIntervalSince1970: pt.t / 1000)), y: .value("On hand", pt.n))
                     .interpolationMethod(.stepEnd)
-                    .foregroundStyle(Color.up)
-                AreaMark(x: .value("Time", Date(timeIntervalSince1970: pt.t / 1000)), y: .value("On hand", pt.n))
-                    .interpolationMethod(.stepEnd)
-                    .foregroundStyle(Color.up.opacity(0.14))
+                    .foregroundStyle(tint)
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             }
             ForEach(p.restocks.filter { $0.t >= from }) { e in
                 PointMark(x: .value("Time", Date(timeIntervalSince1970: e.t / 1000)), y: .value("On hand", e.to))
-                    .foregroundStyle(Color.up)
+                    .foregroundStyle(tint)
                     .symbolSize(28)
             }
+            if let last = series.last {
+                PointMark(x: .value("Time", Date(timeIntervalSince1970: last.t / 1000)), y: .value("On hand", last.n))
+                    .foregroundStyle(tint).symbolSize(70)
+            }
         }
-        .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).day()) } }
-        .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) }
-        .frame(height: 100)
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 3)) { _ in
+                AxisValueLabel(format: .dateTime.month(.abbreviated).day()).font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { _ in
+                AxisGridLine().foregroundStyle(.quaternary)
+                AxisValueLabel().font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("On hand over the period")
+        .accessibilityValue("From \(start) to \(inside.last?.n ?? start)")
+        .frame(height: 120)
     }
 }

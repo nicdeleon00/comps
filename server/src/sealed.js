@@ -38,3 +38,10 @@ export function sealedTypeAlias(word) {
   if (w === 'bb' || w === 'booster box') return 'Booster Box';
   return null;
 }
+
+/** data/sealed.json rows: [productId, name, type, setId, market, lowestAsk, imageUrl]. Only products with a real market price. */
+export function sealedIndex(db) {
+  const items = db.all('SELECT id, name, type, set_id, market, low, image FROM sealed WHERE market > 0 ORDER BY set_id, name')
+    .map((r) => [r.id, r.name, r.type, r.set_id, r.market, r.low, r.image]);
+  return { v: 1, updatedAt: Date.now(), items };
+}
