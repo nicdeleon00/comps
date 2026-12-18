@@ -4,7 +4,7 @@ import SwiftData
 /// Trading with other collectors: the same as the website's Trade section.
 @MainActor
 struct TradeView: View {
-    enum Tab: String, CaseIterable { case traders = "Traders", list = "My list", offers = "Offers" }
+    enum Tab: String, CaseIterable { case traders = "People", list = "My list", offers = "Offers" }
 
     @State private var account = Account.shared
     @State private var profile: Trader?
@@ -19,7 +19,7 @@ struct TradeView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Trade")
+                .navigationTitle("Collectors")
                 .topBarButtons()
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarLeading) {

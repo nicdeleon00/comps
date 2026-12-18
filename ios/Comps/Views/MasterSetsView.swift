@@ -56,7 +56,7 @@ struct MasterSetsView: View {
                     }
                 }
             }
-            .navigationTitle("Master Sets")
+            .navigationTitle("Sets")
             .toolbar { if inSheet { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } } }
             .searchable(text: $query, prompt: "Find a set")
             .navigationDestination(for: MSSetInfo.self) { MasterSetDetailView(set: $0) }
