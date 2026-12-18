@@ -2,6 +2,11 @@
 
 Newest first. A few plain-English lines per Manager run: what shipped, what's next, what's blocked.
 
+## 2026-12-18
+
+- Merge pass (owner asked): 2 changes merged. The one-map-of-the-app design spec (how you move around the app, the same on web and iPhone) and the first part of the shared chart on the website (one chart style, one range picker, one set of empty and error states).
+- No database changes, no app changes. Next: the other website charts switch to the shared chart, then the iPhone app follows the map.
+
 ## 2026-12-17
 
 - Merge pass (owner asked): 9 changes merged. Sideways rows on the website (Deals eras, Trade cards) now scroll with a mouse wheel and by touch, and the app's Deals bar and offer composer scroll properly. Also binders (select cards and move them), profit and loss on the website, Jumbo cards left out of graded and live deals in the app, "what you paid" on app rows, sealed product rules, and the chart style spec.
