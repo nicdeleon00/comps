@@ -52,7 +52,7 @@ struct MSSetInfo: Identifiable, Hashable, Sendable {
 
 enum MSMode: String, CaseIterable, Identifiable {
     case master = "Master set"
-    case base = "One of each"
+    case base = "Cards"
     var id: String { rawValue }
 }
 
@@ -65,8 +65,10 @@ struct MSProgress {
     var toComplete = 0.0
     /// The whole set at raw market prices.
     var full = 0.0
-    /// Missing printings with no price yet (left out of the cost).
+    /// Printings (owned or not) with no price at all. They add $0 to every total.
     var unpriced = 0
+    /// Printings (or cards, in Cards mode) that have a price.
+    var priced: Int { total - unpriced }
     var fraction: Double { total > 0 ? Double(owned) / Double(total) : 0 }
     var isComplete: Bool { total > 0 && owned >= total }
     var percentText: String {
@@ -157,6 +159,27 @@ enum MasterSet {
         return missing.reduce(0, +)
     }
 
+    /// The price of one slot, always (docs/design/masterset-values.md): what the card you own is worth, or
+    /// what it costs to get. nil when nothing in it has a price. `printings` is how many are summed (Master set, missing).
+    static func slotPrice(_ s: MSSlot, _ owned: [String: Int], _ mode: MSMode) -> (price: Double, owned: Bool, printings: Int)? {
+        let mine = s.printings.filter { have($0, owned) > 0 }
+        let missing = s.printings.filter { have($0, owned) == 0 }
+        let done = isDone(s, owned, mode)
+        switch mode {
+        case .base:
+            if let top = mine.compactMap(\.price).max() { return (top, true, 1) }
+            if mine.isEmpty, let cheapest = s.printings.compactMap(\.price).min() { return (cheapest, false, 1) }
+            return nil
+        case .master:
+            if done {
+                let prices = mine.compactMap(\.price)
+                return prices.isEmpty ? nil : (prices.reduce(0, +), true, prices.count)
+            }
+            let prices = missing.compactMap(\.price)
+            return prices.isEmpty ? nil : (prices.reduce(0, +), false, prices.count)
+        }
+    }
+
     /// How far along a set is. "Master set" counts every printing; "one of each" needs any printing of each card.
     static func progress(_ slots: [MSSlot], _ owned: [String: Int], _ mode: MSMode) -> MSProgress {
         var p = MSProgress()
@@ -166,18 +189,18 @@ enum MasterSet {
                 for x in s.printings {
                     p.total += 1
                     p.full += x.price ?? 0
+                    if x.price == nil { p.unpriced += 1 }
                     if have(x, owned) > 0 { p.owned += 1; p.value += x.price ?? 0 }
                     else if let price = x.price { p.toComplete += price }
-                    else { p.unpriced += 1 }
                 }
             case .base:
                 p.total += 1
                 let cheapest = s.printings.compactMap(\.price).min()
                 p.full += cheapest ?? 0
                 let mine = s.printings.filter { have($0, owned) > 0 }
+                if cheapest == nil { p.unpriced += 1 }
                 if !mine.isEmpty { p.owned += 1; p.value += mine.map { $0.price ?? 0 }.max() ?? 0 }
                 else if let cheapest { p.toComplete += cheapest }
-                else { p.unpriced += 1 }
             }
         }
         return p

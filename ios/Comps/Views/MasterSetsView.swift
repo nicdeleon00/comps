@@ -109,7 +109,7 @@ struct MasterSetRow: View {
                     if Jumbo.isJumbo(setName: set.name) { JumboLabel() }
                 }
                 if started {
-                    Text("\(progress.owned) of \(progress.total) · \(progress.isComplete ? "Complete" : "\(Fmt.money(progress.toComplete)) to go")")
+                    Text("\(progress.owned) of \(progress.total) owned" + (progress.isComplete ? " · Complete" : " · \(Fmt.money(progress.toComplete)) to go"))
                         .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 } else {
                     Text([set.released.map { String($0.prefix(4)) }, "\(progress.total) \(mode == .master ? "printings" : "cards")",
@@ -139,12 +139,14 @@ struct MasterSetDetailView: View {
     @Query(filter: #Predicate<Holding> { $0.isTombstoned == false }) private var holdings: [Holding]
     @AppStorage("masterSetMode") private var modeRaw = MSMode.master.rawValue
     @State private var filter: Filter = .all
-    @State private var byPrice = false
+    @State private var sortBy: SlotSort = .number
     @State private var query = ""
     @State private var selected: MSSlot?
 
     enum Filter: String, CaseIterable { case all = "All", missing = "Missing", have = "Have" }
+    enum SlotSort { case number, toBuy, price }
     private var mode: MSMode { MSMode(rawValue: modeRaw) ?? .master }
+    private var unit: String { mode == .master ? "printings" : "cards" }
 
     var body: some View {
         let owned = MasterSet.ownedMap(holdings)
@@ -154,24 +156,33 @@ struct MasterSetDetailView: View {
             VStack(alignment: .leading, spacing: 14) {
                 hero(p)
 
-                HStack(spacing: 10) {
-                    StatTile(title: "You have", value: Fmt.money(p.value))
-                    StatTile(title: "To complete", value: p.isComplete ? "Done" : Fmt.money(p.toComplete), tint: p.isComplete ? .up : .primary)
-                    StatTile(title: mode == .master ? "Master set" : "Full set", value: Fmt.money(p.full))
+                VStack(spacing: 10) {
+                    StatTile(title: "Set value", value: p.priced == 0 ? "No prices yet" : Fmt.money(p.full),
+                             note: p.unpriced > 0 ? "\(p.priced) of \(p.total) \(unit) priced" : "Near Mint prices")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 10) {
+                        StatTile(title: "You own", value: Fmt.money(p.value), note: "\(p.owned) of \(p.total) \(unit)")
+                        StatTile(title: "Missing", value: p.isComplete ? "Complete" : Fmt.money(p.toComplete),
+                                 note: p.isComplete ? nil : "\(p.total - p.owned) \(unit) to go", tint: p.isComplete ? .up : .primary)
+                    }
                 }
                 if p.unpriced > 0 {
-                    Text("\(p.unpriced) printing\(p.unpriced == 1 ? "" : "s") without a price yet aren't in the cost.")
+                    Text("\(p.unpriced) printing\(p.unpriced == 1 ? " has" : "s have") no price yet. They're not in these totals.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                Text(mode == .master ? "Near Mint prices. Your own copies aren't priced here: see Collection for what they're worth."
+                                     : "Cheapest printing of each card. Near Mint prices. Your own copies aren't priced here: see Collection for what they're worth.")
+                    .font(.caption).foregroundStyle(.secondary)
 
                 Picker("Count", selection: $modeRaw) { ForEach(MSMode.allCases) { Text($0.rawValue).tag($0.rawValue) } }
                     .pickerStyle(.segmented)
                 HStack(spacing: 8) {
                     ChipBar(options: Filter.allCases.map { ($0, $0.rawValue) }, selection: $filter)
                     Menu {
-                        Picker("Sort", selection: $byPrice) {
-                            Label("Card number", systemImage: "number").tag(false)
-                            Label("Most to buy", systemImage: "dollarsign").tag(true)
+                        Picker("Sort", selection: $sortBy) {
+                            Label("Card number", systemImage: "number").tag(SlotSort.number)
+                            Label("Most to buy", systemImage: "dollarsign").tag(SlotSort.toBuy)
+                            Label("Price: high to low", systemImage: "arrow.down").tag(SlotSort.price)
                         }
                     } label: {
                         Image(systemName: "arrow.up.arrow.down")
@@ -266,8 +277,10 @@ struct MasterSetDetailView: View {
                 return words.allSatisfy { hay.contains($0) }
             }
         }
-        if byPrice {
-            xs.sort { MasterSet.missingCost($0, owned, mode) > MasterSet.missingCost($1, owned, mode) }
+        switch sortBy {
+        case .number: break
+        case .toBuy: xs.sort { MasterSet.missingCost($0, owned, mode) > MasterSet.missingCost($1, owned, mode) }
+        case .price: xs.sort { (MasterSet.slotPrice($0, owned, mode)?.price ?? -1) > (MasterSet.slotPrice($1, owned, mode)?.price ?? -1) }
         }
         return xs
     }
@@ -303,7 +316,7 @@ struct SlotTile: View {
             HStack {
                 Text("#\(slot.number)").foregroundStyle(.secondary)
                 Spacer(minLength: 4)
-                if done { Text("Have").foregroundStyle(Color.up) } else { Text(Fmt.money(MasterSet.missingCost(slot, owned, mode))) }
+                slotPrice()
             }
             .font(.caption2.weight(.medium)).monospacedDigit()
             FlowChips(printings: slot.printings, owned: owned)
@@ -311,6 +324,20 @@ struct SlotTile: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(slot.name), number \(slot.number), \(slot.printings.filter { MasterSet.have($0, owned) > 0 }.count) of \(slot.printings.count) printings")
+    }
+}
+
+extension SlotTile {
+    /// The slot's price, always: owned slots show it with a Have tag, missing ones what they'd cost.
+    @ViewBuilder func slotPrice() -> some View {
+        if let sp = MasterSet.slotPrice(slot, owned, mode) {
+            HStack(spacing: 4) {
+                if sp.owned { Text("Have").foregroundStyle(Color.up) }
+                Text(Fmt.money(sp.price) + (!sp.owned && sp.printings > 1 ? " · \(sp.printings) printings" : "")).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        } else {
+            Text("No price yet").foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -381,7 +408,7 @@ struct SlotSheet: View {
                             PrintingChip(text: p.short, have: n > 0, large: true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(p.label).font(.body.weight(.semibold))
-                                Text(p.price.map { Fmt.money($0) } ?? "No price yet").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                                Text(p.price.map { "\(Fmt.money($0)) · Near Mint" } ?? "No price yet").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                             }
                             Spacer()
                             if n > 0 {
@@ -403,7 +430,7 @@ struct SlotSheet: View {
                         }
                     }
                 } footer: {
-                    Text("Marking a printing adds a near-mint copy to your collection; edit it there for condition, grade or cost.")
+                    Text("Prices are Near Mint. If you own a played copy, Collection prices it by its condition when we have that price. Marking a printing adds a Near Mint copy; edit it there for condition, grade or cost.")
                 }
             }
             .navigationTitle("#\(slot.number)")
