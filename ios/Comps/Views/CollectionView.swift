@@ -144,7 +144,7 @@ struct CollectionView: View {
             .sheet(item: $binderSheet) { mode in
                 BinderSheet(mode: mode) { created in if let created { binderRaw = created.id.uuidString } }
             }
-            .confirmationDialog(deleting.map { "Delete \"\($0.name)\"? Its \(holdings.filter { h in watch.binder(of: h) == $0.id }.count) cards move to Main." } ?? "",
+            .confirmationDialog(deleteTitle,
                                 isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
                 Button("Delete binder", role: .destructive) { if let b = deleting { delete(b) }; deleting = nil }
                 Button("Cancel", role: .cancel) { deleting = nil }
@@ -247,6 +247,12 @@ struct CollectionView: View {
             }
         } label: { Label("Move to…", systemImage: "folder") }
         Button(role: .destructive) { withAnimation { Portfolio.remove(h, context: context) } } label: { Label("Delete", systemImage: "trash") }
+    }
+
+    private var deleteTitle: String {
+        guard let b = deleting else { return "" }
+        let n = holdings.filter { watch.binder(of: $0) == b.id }.count
+        return "Delete \"\(b.name)\"? Its \(n) card\(n == 1 ? "" : "s") move to Main."
     }
 
     private func flash(_ text: String) {
