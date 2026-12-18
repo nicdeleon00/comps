@@ -30,6 +30,9 @@ struct CollectionView: View {
     @AppStorage("collection.binder") private var binderRaw = "all"
     @State private var binderSheet: BinderSheetMode?
     @State private var deleting: Binder?
+    /// Select mode: tap rows to pick them, then Move to… (docs/design/binders.md).
+    @State private var selecting = false
+    @State private var picked: Set<UUID> = []
     private var watch: Watchlist { .shared }
     var onScan: () -> Void
 
@@ -105,6 +108,7 @@ struct CollectionView: View {
                     Button { showMasterSets = true } label: { Image(systemName: "checklist") }
                         .accessibilityLabel("Master Sets")
                     Menu {
+                        if layout == .list { Button { selecting = true; picked = [] } label: { Label("Select cards", systemImage: "checkmark.circle") } }
                         Button { sharing = true } label: { Label("Share your collection", systemImage: "link") }
                         Button { picking = true } label: { Label("Import from file", systemImage: "square.and.arrow.down") }
                         if !holdings.isEmpty {
@@ -170,6 +174,7 @@ struct CollectionView: View {
                     Task { try? await Task.sleep(for: .seconds(4)); withAnimation(.easeOut) { toast = nil } }
                 }
             }
+            .safeAreaInset(edge: .bottom) { if selecting { selectBar } }
             .overlay(alignment: .bottom) {
                 if let toast {
                     Text(toast)
@@ -198,12 +203,24 @@ struct CollectionView: View {
             }
             Section {
                 ForEach(shown) { h in
+                    if selecting {
+                        Button { toggle(h) } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: picked.contains(h.id) ? "checkmark.circle.fill" : "circle")
+                                    .font(.title3).foregroundStyle(picked.contains(h.id) ? Color.accentColor : .secondary)
+                                HoldingRow(holding: h)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(picked.contains(h.id) ? .isSelected : [])
+                    } else {
                     NavigationLink(value: h) { HoldingRow(holding: h) }
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { withAnimation { Portfolio.remove(h, context: context) } } label: { Label("Delete", systemImage: "trash") }
                             Button { editing = h } label: { Label("Edit", systemImage: "pencil") }.tint(.indigo)
                         }
                         .contextMenu { menu(h) }
+                    }
                 }
                 if shown.isEmpty { noMatches.listRowSeparator(.hidden) }
             } header: {
@@ -253,6 +270,30 @@ struct CollectionView: View {
         guard let b = deleting else { return "" }
         let n = holdings.filter { watch.binder(of: $0) == b.id }.count
         return "Delete \"\(b.name)\"? Its \(n) card\(n == 1 ? "" : "s") move to Main."
+    }
+
+    private func toggle(_ h: Holding) {
+        if picked.contains(h.id) { picked.remove(h.id) } else { picked.insert(h.id) }
+    }
+
+    private var selectBar: some View {
+        HStack(spacing: 12) {
+            Text("\(picked.count) selected").font(.subheadline.weight(.semibold)).monospacedDigit()
+            Spacer()
+            Menu("Move to…") {
+                ForEach(watch.allBinders) { b in
+                    Button(b.name) {
+                        move(holdings.filter { picked.contains($0.id) }, to: b)
+                        selecting = false; picked = []
+                    }
+                }
+            }
+            .disabled(picked.isEmpty)
+            Button("Cancel") { selecting = false; picked = [] }
+        }
+        .font(.subheadline.weight(.semibold))
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(.regularMaterial)
     }
 
     private func flash(_ text: String) {
