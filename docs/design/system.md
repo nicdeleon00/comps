@@ -110,3 +110,7 @@ A new screen reuses these. A one-off style needs a reason in its PR.
 - [ ] The card page, `HoldingSheet` and Settings have no inline font sizes or margins.
 - [ ] iOS has no `.system(size:)` for readable text outside the scanner overlay.
 - [ ] Before and after screenshots of each fixed screen at 390 px and desktop, light and dark, on a side branch.
+
+## How things work
+
+The shared rules for where things are and how you do them are in `docs/design/navigation.md` ("Shared how-you-do-things rules"). They apply on web and iOS. Charts follow `docs/design/charts.md`.
