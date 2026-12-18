@@ -29,6 +29,8 @@ struct HoldingEditor: View {
     @State private var chinese: Bool
     /// Your own value for one copy ("" for none).
     @State private var mine: String
+    /// The binder this card goes in (Binder.main for none).
+    @State private var binderID: UUID
 
     init(holding: Holding) {
         existing = holding
@@ -46,6 +48,7 @@ struct HoldingEditor: View {
         _notes = State(initialValue: holding.notes ?? "")
         _chinese = State(initialValue: holding.isChinese)
         _mine = State(initialValue: holding.customValue.map { String(format: "%.2f", $0) } ?? "")
+        _binderID = State(initialValue: Watchlist.shared.binder(of: holding))
     }
 
     init(card: CardSummary, variants: [VariantPrice]) {
@@ -63,6 +66,9 @@ struct HoldingEditor: View {
         _notes = State(initialValue: "")
         _chinese = State(initialValue: false)
         _mine = State(initialValue: "")
+        // New cards go to the binder you last viewed, or Main.
+        let last = UserDefaults.standard.string(forKey: "collection.binder").flatMap(UUID.init(uuidString:))
+        _binderID = State(initialValue: Watchlist.shared.ownBinders.contains { $0.id == last } ? last! : Binder.main)
     }
 
     /// The card being added, or the right card picked for a holding.
@@ -173,6 +179,9 @@ struct HoldingEditor: View {
                         Spacer()
                         TextField(chinese ? "None" : Fmt.money(marketEstimate), text: $mine).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 140)
                     }
+                    if Watchlist.shared.allBinders.count > 1 {
+                        Picker("Binder", selection: $binderID) { ForEach(Watchlist.shared.allBinders) { Text($0.name).tag($0.id) } }
+                    }
                     DatePicker("Acquired", selection: $acquired, displayedComponents: .date)
                     TextField("Notes (cert #, where you got it)", text: $notes, axis: .vertical)
                 }
@@ -245,6 +254,7 @@ struct HoldingEditor: View {
             if !graded, let value = marketEstimate { h.unitValue = value; h.priceBasis = rawBasis }
             h.language = chinese ? "zh" : nil
             h.customValue = myValue
+            h.binderID = binderID == Binder.main ? nil : binderID
             if chinese || myValue != nil { h.unitValue = estimate }
             h.touch()
         } else if let card {
@@ -256,6 +266,7 @@ struct HoldingEditor: View {
             h.priceBasis = graded ? nil : rawBasis
             h.language = chinese ? "zh" : nil
             h.customValue = myValue
+            h.binderID = binderID == Binder.main ? nil : binderID
             context.insert(h)
         }
         try? context.save()

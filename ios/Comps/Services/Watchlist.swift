@@ -71,6 +71,12 @@ final class Watchlist {
         changed()
     }
 
+    /// Sets one synced setting and syncs it (used by binders).
+    func setSetting(_ key: String, _ value: Any) {
+        settings[key] = value
+        changed()
+    }
+
     private func changed() {
         changedAt = Date().timeIntervalSince1970 * 1000
         save()
@@ -166,5 +172,88 @@ final class Watchlist {
         } catch {
             lastError = error.localizedDescription
         }
+    }
+}
+
+// MARK: Binders (docs/design/binders.md)
+// The binder list lives in the same synced settings as the website's (`settings.binders`, `settings.mainBinderName`),
+// kept as raw JSON so fields from a newer website are never dropped.
+
+struct Binder: Identifiable, Equatable {
+    static let main = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+    static let maxCount = 50
+    var id: UUID
+    var name: String
+    var createdAt: Double
+    var order: Int
+    var isMain: Bool { id == Binder.main }
+
+    /// "Give it a name." / "You already have a binder with that name." / nil when fine.
+    static func nameError(_ name: String, in all: [Binder], except: UUID? = nil) -> String? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if n.isEmpty { return "Give it a name." }
+        if all.contains(where: { $0.id != except && $0.name.trimmingCharacters(in: .whitespaces).lowercased() == n.lowercased() }) {
+            return "You already have a binder with that name."
+        }
+        return nil
+    }
+}
+
+extension Watchlist {
+    /// Your own binders, in order (not Main).
+    var ownBinders: [Binder] {
+        let raw = settings["binders"] as? [[String: Any]] ?? []
+        return raw.compactMap { d -> Binder? in
+            guard let id = (d["id"] as? String).flatMap(UUID.init(uuidString:)), let name = d["name"] as? String else { return nil }
+            return Binder(id: id, name: name, createdAt: (d["createdAt"] as? NSNumber)?.doubleValue ?? 0, order: (d["order"] as? NSNumber)?.intValue ?? 0)
+        }
+        .sorted { ($0.order, $0.createdAt) < ($1.order, $1.createdAt) }
+    }
+
+    var mainBinderName: String {
+        let n = (settings["mainBinderName"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+        return n.isEmpty ? "Main" : n
+    }
+
+    /// Main first, then your binders.
+    var allBinders: [Binder] { [Binder(id: Binder.main, name: mainBinderName, createdAt: 0, order: -1)] + ownBinders }
+
+    /// The binder a card counts in: its own when that binder exists, else Main.
+    func binder(of h: Holding) -> UUID {
+        guard let id = h.binderID, ownBinders.contains(where: { $0.id == id }) else { return Binder.main }
+        return id
+    }
+
+    @discardableResult
+    func createBinder(_ name: String) -> Binder? {
+        let own = ownBinders
+        guard own.count < Binder.maxCount, Binder.nameError(name, in: allBinders) == nil else { return nil }
+        let b = Binder(id: UUID(), name: String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)),
+                       createdAt: Date().timeIntervalSince1970 * 1000, order: own.count)
+        writeBinders(own + [b])
+        return b
+    }
+
+    func renameBinder(_ id: UUID, to name: String) {
+        let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        guard Binder.nameError(n, in: allBinders, except: id) == nil else { return }
+        if id == Binder.main { setSetting("mainBinderName", n); return }
+        writeBinders(ownBinders.map { var b = $0; if b.id == id { b.name = n }; return b })
+    }
+
+    /// Removes the binder from the list. The caller moves its cards to Main.
+    func removeBinder(_ id: UUID) { writeBinders(ownBinders.filter { $0.id != id }) }
+
+    private func writeBinders(_ list: [Binder]) {
+        // Keep any fields on the stored entries that this app doesn't know about.
+        let old = Dictionary(uniqueKeysWithValues: (settings["binders"] as? [[String: Any]] ?? []).compactMap { d in
+            (d["id"] as? String).map { ($0.lowercased(), d) }
+        })
+        let raw: [[String: Any]] = list.map { b in
+            var d = old[b.id.uuidString.lowercased()] ?? [:]
+            d["id"] = b.id.uuidString.lowercased(); d["name"] = b.name; d["createdAt"] = b.createdAt; d["order"] = b.order
+            return d
+        }
+        setSetting("binders", raw)
     }
 }
