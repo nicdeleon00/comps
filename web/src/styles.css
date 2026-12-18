@@ -506,7 +506,7 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .line.draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 1100ms var(--smooth) forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-.chart .area { opacity: 0.1; animation: fade 900ms ease both; }
+.chart .area { animation: fade 900ms ease both; }
 .chart .cross { stroke: var(--label-3); stroke-width: 1; }
 .chart .end-dot { stroke: var(--surface); stroke-width: 2; }
 .tip {
