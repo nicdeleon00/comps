@@ -2,6 +2,12 @@
 
 Newest first. A few plain-English lines per Manager run: what shipped, what's next, what's blocked.
 
+## 2026-12-18 (third pass)
+
+- Merge pass: 4 iPhone changes merged, all reviewed by Security. Master Set values (Set value, You own, Missing, a price on every card, Near Mint labels). Select several cards and move them to a binder. The scanner can add to a chosen binder. The tab bar is now five places: Collection, Sets, Scan, Market, Collectors.
+- Trade, offers, messages and share links are all still there (Trade lives under Collectors, Deals and Stock under Market). No data changes, no database changes.
+- Next: check the new build on a phone, then profit and loss on iPhone.
+
 ## 2026-12-18 (second pass)
 
 - Merge pass (owner asked): 12 changes merged. Lightly used prices for worn cards (LP, MP, HP, damaged) now come from a free source, with limits on stored text. Specs for Master Set values, Sets, and Collectors and Trade as one area. One chart style rolled out to Stock history on the website and to the card page, Collection and Stock on iPhone. Sealed products: data first, then a Sealed page on the website. Binders on iPhone. The extension updater is harder to trick.
