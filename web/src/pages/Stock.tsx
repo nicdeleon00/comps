@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { money, ago } from '../lib/format';
 import { byStore, byProduct, hiddenCount, isDoubtful, stockLabel, logLabel, radiusOptions, isStale, type StockDoc, type StockEntry, type StockFilter, type StoreGroup, type ProductGroup } from '../lib/stock';
 import { Segmented, Empty, SkRows } from '../components/ui';
+import { AreaChart, ChartState, type Pt } from '../components/Chart';
 import { Link, navigate } from '../lib/router';
 import { storeHistory, duration, WEEKDAYS, hourLabel, type StockHistoryDoc, type ProductHistory } from '../lib/stockHistory';
 import { IconStore, IconRefresh, IconSearch, IconPin, IconBack, IconChevron } from '../components/icons';
@@ -254,28 +255,22 @@ function useHistory() {
   return doc;
 }
 
-/** How many there were over time: a step line, with the restocks marked. */
+/** How many there were over time: the shared chart as a step line, one point per day. */
 function StepChart({ p, from, to }: { p: ProductHistory; from: number; to: number }) {
-  const W = 600, Hh = 90, pad = 4;
-  const pts = p.points;
-  const max = Math.max(1, ...pts.map((x) => x[1]));
-  const x = (t: number) => pad + ((Math.max(from, Math.min(to, t)) - from) / Math.max(1, to - from)) * (W - pad * 2);
-  const y = (v: number) => Hh - pad - (v / max) * (Hh - pad * 2 - 12);
-  // The level when the window starts, then each change, then flat to now.
-  let level = 0;
-  for (const [t, v] of pts) if (t <= from) level = v;
-  let d = `M${x(from)},${y(level)}`;
-  for (const [t, v] of pts) { if (t <= from) continue; d += ` H${x(t)} V${y(v)}`; level = v; }
-  d += ` H${x(to)}`;
-  const area = `${d} V${Hh - pad} H${x(from)} Z`;
-  return (
-    <svg class="stock-chart" viewBox={`0 0 ${W} ${Hh}`} preserveAspectRatio="none" role="img" aria-label={`How many over time; now ${p.now}`}>
-      <path d={area} class="area" />
-      <path d={d} class="line" vector-effect="non-scaling-stroke" />
-      {p.restocks.filter((e) => e.t >= from).map((e) => <circle key={e.t} cx={x(e.t)} cy={y(e.to)} r="3.5" class="dot" vector-effect="non-scaling-stroke" />)}
-      <text x={W - pad} y="11" text-anchor="end" class="max">{max}</text>
-    </svg>
-  );
+  const points = useMemo(() => {
+    const DAY = 86400_000;
+    const out: Pt[] = [];
+    for (let t = Math.floor(from / DAY) * DAY; t <= to; t += DAY) {
+      // The level at the end of that day (or now, for today).
+      const at = Math.min(t + DAY - 1, to);
+      let level = 0;
+      for (const [pt, v] of p.points) if (pt <= at) level = v;
+      out.push({ d: new Date(t).toISOString().slice(0, 10), v: level });
+    }
+    return out;
+  }, [p, from, to]);
+  if (points.length < 2) return <ChartState kind="empty" height={120} />;
+  return <AreaChart points={points} height={120} step tone="accent" format={(v) => String(Math.round(v))} axisFormat={(v) => String(Math.round(v))} label={`How many over time; now ${p.now}`} />;
 }
 
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
