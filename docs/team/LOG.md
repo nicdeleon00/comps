@@ -2,6 +2,12 @@
 
 Newest first. A few plain-English lines per Manager run: what shipped, what's next, what's blocked.
 
+## 2026-12-18 (second pass)
+
+- Merge pass (owner asked): 12 changes merged. Lightly used prices for worn cards (LP, MP, HP, damaged) now come from a free source, with limits on stored text. Specs for Master Set values, Sets, and Collectors and Trade as one area. One chart style rolled out to Stock history on the website and to the card page, Collection and Stock on iPhone. Sealed products: data first, then a Sealed page on the website. Binders on iPhone. The extension updater is harder to trick.
+- No database changes. The owner chose no size cap and no price ceiling on the new price source: real prices stay real.
+- Next: check the first price refresh with the new source, then profit and loss on iPhone and the Sets and Master Sets build.
+
 ## 2026-12-18
 
 - Merge pass (owner asked): 2 changes merged. The one-map-of-the-app design spec (how you move around the app, the same on web and iPhone) and the first part of the shared chart on the website (one chart style, one range picker, one set of empty and error states).
