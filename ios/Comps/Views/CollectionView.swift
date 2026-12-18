@@ -16,8 +16,6 @@ struct CollectionView: View {
     @State private var path = NavigationPath()
     @State private var query = ""
     @AppStorage("collection.layout") private var layoutRaw = Layout.list.rawValue
-    /// Screenshot mode opens Master Sets straight away ("-tab masterSets").
-    @State private var showMasterSets = Screenshots.value("-tab") == "masterSets"
     @State private var sharing = Screenshots.flag("-shareSheet")
     @State private var exported: SharedFile?
     @State private var exportFailed = false
@@ -102,8 +100,6 @@ struct CollectionView: View {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button { path.append(HistoryRoute.all) } label: { Image(systemName: "clock.arrow.circlepath") }
                         .accessibilityLabel("History")
-                    Button { showMasterSets = true } label: { Image(systemName: "checklist") }
-                        .accessibilityLabel("Master Sets")
                     Menu {
                         Button { sharing = true } label: { Label("Share your collection", systemImage: "link") }
                         Button { picking = true } label: { Label("Import from file", systemImage: "square.and.arrow.down") }
@@ -149,7 +145,6 @@ struct CollectionView: View {
                 Button("Delete binder", role: .destructive) { if let b = deleting { delete(b) }; deleting = nil }
                 Button("Cancel", role: .cancel) { deleting = nil }
             }
-            .fullScreenCover(isPresented: $showMasterSets) { MasterSetsView(inSheet: true) }
             .sheet(isPresented: $sharing) { ShareSheetView() }
             .sheet(item: $exported) { file in ActivitySheet(items: [file.url]).ignoresSafeArea() }
             .alert("We couldn't save the file. Try again.", isPresented: $exportFailed) { Button("OK", role: .cancel) {} }

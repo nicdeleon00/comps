@@ -50,7 +50,7 @@ struct CompsApp: App {
 
 @MainActor
 struct RootView: View {
-    enum AppTab: Hashable { case collection, scan, trade, deals, stock }
+    enum AppTab: Hashable { case collection, sets, scan, market, collectors }
 
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
@@ -70,9 +70,9 @@ struct RootView: View {
     /// The Collection tab, unless screenshot mode asks for another one.
     private static var firstTab: AppTab {
         switch Screenshots.value("-tab") {
-        case "deals": return .deals
-        case "trade": return .trade
-        case "stock": return .stock
+        case "deals", "stock": return .market
+        case "trade", "collectors": return .collectors
+        case "masterSets", "sets": return .sets
         default: return .collection
         }
     }
@@ -82,18 +82,18 @@ struct RootView: View {
             CollectionView(onScan: { scanning = true })
                 .tabItem { Label("Collection", systemImage: "square.stack.3d.up.fill") }
                 .tag(AppTab.collection)
+            MasterSetsView()
+                .tabItem { Label("Sets", systemImage: "square.grid.2x2.fill") }
+                .tag(AppTab.sets)
             Color.clear
                 .tabItem { Label("Scan", systemImage: "viewfinder") }
                 .tag(AppTab.scan)
+            MarketView()
+                .tabItem { Label("Market", systemImage: "chart.line.uptrend.xyaxis") }
+                .tag(AppTab.market)
             TradeView()
-                .tabItem { Label("Trade", systemImage: "arrow.left.arrow.right") }
-                .tag(AppTab.trade)
-            DealsView()
-                .tabItem { Label("Deals", systemImage: "tag.fill") }
-                .tag(AppTab.deals)
-            StockView()
-                .tabItem { Label("Stock", systemImage: "storefront.fill") }
-                .tag(AppTab.stock)
+                .tabItem { Label("Collectors", systemImage: "person.2.fill") }
+                .tag(AppTab.collectors)
         }
         .onChange(of: selection) { old, new in
             if new == .scan {
