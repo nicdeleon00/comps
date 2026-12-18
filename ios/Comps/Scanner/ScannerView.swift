@@ -120,7 +120,33 @@ struct ScannerView: View {
 
     // MARK: Pieces
 
+    /// "Add scans to": only when you have binders. Defaults to the binder you last viewed.
+    @ViewBuilder private var binderMenu: some View {
+        let all = Watchlist.shared.allBinders
+        if all.count > 1 {
+            Menu {
+                ForEach(all) { b in
+                    Button { model.binderID = b.isMain ? nil : b.id } label: {
+                        if (model.binderID ?? Binder.main) == b.id { Label(b.name, systemImage: "checkmark") } else { Text(b.name) }
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "folder").font(.system(size: 12, weight: .semibold))
+                    Text("Adding to \(all.first { $0.id == (model.binderID ?? Binder.main) }?.name ?? "Main")").lineLimit(1)
+                    Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).opacity(0.7)
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12).frame(height: 30)
+                .background(.ultraThinMaterial, in: Capsule())
+            }
+            .accessibilityLabel("Add scans to a binder")
+        }
+    }
+
     private var topBar: some View {
+        VStack(spacing: 8) {
         HStack {
             CircleButton(system: "xmark") { dismiss() }
             Spacer()
@@ -143,6 +169,8 @@ struct ScannerView: View {
             .accessibilityLabel(model.lockedSet.map { Jumbo.isJumbo(setName: $0.name) ? "Locked to Jumbo cards" : "Locked to \($0.name)" } ?? "Lock to a set")
             Spacer()
             CircleButton(system: model.torch ? "flashlight.on.fill" : "flashlight.off.fill", active: model.torch) { model.setTorch(!model.torch) }
+        }
+        binderMenu
         }
         .padding(.horizontal, 18)
         .padding(.top, 8)
