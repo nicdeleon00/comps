@@ -74,6 +74,9 @@ export async function exportStatic({ db, api, outDir, minDetailUsd = 1 }) {
   const index = buildIndex(db);
   const cards = index.cards;
   write(outDir, 'index.json', index);
+  // Sealed products with a real price: [id, name, setId, type, market, low, image].
+  const sealed = db.all(`SELECT id, name, set_id, type, market, low, image FROM sealed WHERE market > 0 ORDER BY market DESC`);
+  if (sealed.length) write(outDir, 'sealed.json', { v: 1, updatedAt: Date.now(), items: sealed.map((r) => [r.id, r.name, r.set_id, r.type, r.market, r.low, r.image]) });
   // Japanese cards, in their own file (see japan.js).
   const japan = buildJapaneseIndex(db);
   if (japan.cards.length) write(outDir, 'index-ja.json', japan);

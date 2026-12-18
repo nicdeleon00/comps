@@ -98,6 +98,18 @@ CREATE TABLE IF NOT EXISTS valuations (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS valuations_raw ON valuations(raw DESC);
 
+CREATE TABLE IF NOT EXISTS sealed (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  set_id TEXT NOT NULL,
+  type TEXT,
+  market REAL,
+  low REAL,
+  image TEXT,
+  updated_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS sealed_set ON sealed(set_id);
+
 CREATE TABLE IF NOT EXISTS history (
   card_id TEXT NOT NULL,
   variant TEXT NOT NULL,

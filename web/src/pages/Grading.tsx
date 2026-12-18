@@ -81,9 +81,9 @@ export function GradingPage() {
 
       {loading && !data && <SkRows n={8} />}
       {data && !items.length && (
-        <Empty icon={<IconSlab size={26} />} title={noPc ? 'Graded prices need a free key' : learning ? 'Still learning graded prices' : 'No profitable spreads with these filters'}>
-          {noPc ? 'Add a free PokemonPriceTracker key (Settings → Prices). Comps then learns PSA, CGC and BGS prices for about 50 cards a day, most valuable first, and remembers them.'
-            : learning ? `Graded prices are known for ${graded?.cards ?? 0} cards so far — about 50 more each day, most valuable first. Spreads appear as they're learned.`
+        <Empty icon={<IconSlab size={26} />} title={noPc ? 'No graded prices yet' : learning ? 'Still learning graded prices' : 'No profitable spreads with these filters'}>
+          {noPc ? 'The Open TCG API, our price source, has no graded prices. Connect PriceCharting in Settings to see Raw to Graded spreads.'
+            : learning ? `Graded prices are known for ${graded?.cards ?? 0} cards so far. Spreads appear as they are learned.`
             : 'Loosen the filters, or lower your grading costs in Settings if you have a cheaper tier.'}
         </Empty>
       )}

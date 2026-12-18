@@ -1,13 +1,15 @@
-// Open TCG API (openapi.tcgtracking.com): free, no key, TCGplayer-derived prices per condition.
-// Its /skus list gives a real market price for each condition (NM, LP, MP, HP, DMG) of each printing,
-// so it fills the played-condition prices (LP, MP, HP, DMG). PokemonPriceTracker stays for graded
-// prices, and for conditions only where this source has none. We never work a condition price out of Near Mint.
+// Open TCG API (openapi.tcgtracking.com): free, no key. The only price source and the catalog:
+// sets, cards (same TCGplayer product ids as before, so holdings and share links keep matching),
+// raw prices per printing (/pricing), prices per condition (/skus: NM, LP, MP, HP, DMG) and sealed
+// products. Graded prices do not exist here, so none are stored. We never work a condition price
+// out of Near Mint.
 //
-// Polite: one request per set, If-None-Match caching, one request at a time, a time cap, and a
-// failure here never fails the refresh.
+// Polite: one request per set and endpoint, If-None-Match caching, one request at a time, a time cap,
+// and a failure here never fails the refresh.
 
-import { upsertQuotes } from '../store.js';
-import { variantKey } from './tcgcsv.js';
+import { upsertQuotes, upsertCards } from '../store.js';
+import { variantKey, mapProduct, mapPricing, prepareSets, productImage } from './catalog.js';
+import { sealedType, isSealedAccessory } from '../sealed.js';
 import { safeJSON, log, sleep } from '../lib/util.js';
 import { UA } from '../lib/http.js';
 
@@ -40,6 +42,12 @@ export function conditionsFromSkus(body) {
   return out;
 }
 
+// Only a TCGplayer product picture is kept, rebuilt from the product id (the card-image host check).
+const sealedImage = (p) => {
+  const m = /\/product\/(\d+)_\d+w\.jpg$/.exec(String(p?.image_url ?? ''));
+  return m ? productImage(m[1]) : null;
+};
+
 /** Sealed products with a real market price: [{ id, name, market, low, image }]. `sealed` is /sealed, `pricing` is /pricing. */
 export function sealedFrom(sealed, pricing) {
   const out = [];
@@ -48,16 +56,16 @@ export function sealedFrom(sealed, pricing) {
     if (!subs || Array.isArray(subs)) continue;
     const best = Object.values(subs).find((s) => price(s?.market) != null);
     if (!best) continue;
-    out.push({ id: p.id, name: p.name, market: price(best.market), low: price(best.low), image: p.image_url ?? null });
+    out.push({ id: p.id, name: String(p.name ?? '').slice(0, 200), market: price(best.market), low: price(best.low), image: sealedImage(p) });
   }
   return out;
 }
 
-/** Played-condition prices for one printing: this source first, PokemonPriceTracker only for conditions it lacks. */
-export function mergeCond(tracking, ppt) {
+/** Played-condition prices for one printing (kept as a function so callers have one place to read them). */
+export function mergeCond(tracking) {
   const out = {};
   for (const k of PLAYED) {
-    const v = tracking?.[k] ?? ppt?.[k];
+    const v = tracking?.[k];
     if (Number.isFinite(v) && v > 0) out[k] = v;
   }
   return Object.keys(out).length ? out : null;
@@ -81,41 +89,68 @@ async function get(db, url, fetchImpl, withEtag) {
 /** Counts cards (printings) with played-condition prices from either source. */
 export function coverage(db) {
   const seen = new Set();
-  for (const q of db.all(`SELECT card_id, variant, data FROM quotes WHERE source IN ('ppt', '${SOURCE}') AND data LIKE '%"cond"%'`)) {
+  for (const q of db.all(`SELECT card_id, variant, data FROM quotes WHERE source = '${SOURCE}' AND data LIKE '%"cond"%'`)) {
     const d = safeJSON(q.data, {});
     if (PLAYED.some((k) => Number.isFinite(d.cond?.[k]))) seen.add(`${q.card_id}|${q.variant}`);
   }
   return seen.size;
 }
 
-/** One refresh: fills played-condition prices. Never throws. Returns printings updated. */
+/** One refresh: catalog, prices, conditions and sealed products. Never throws. Returns prices stored. */
 export async function refreshTcgtracking(db, settings, progress = () => {}, { fetchImpl = fetch, now = Date.now(), maxMs = 20 * 60_000, pause = 250, clock = Date.now } = {}) {
   const started = clock();
   const before = coverage(db);
-  let updated = 0;
+  let priced = 0;
+  let conds = 0;
+  let cardsTotal = 0;
   let asked = 0;
   let unchanged = 0;
   try {
-    const sets = await get(db, `${BASE}/${POKEMON}/sets`, fetchImpl, false);
-    const mine = new Set(db.all(`SELECT id FROM sets WHERE cards > 0`).map((s) => String(s.id)));
-    const list = (sets.body?.sets ?? []).filter((s) => mine.has(String(s.id)) && s.sku_count > 0);
+    const all = await get(db, `${BASE}/${POKEMON}/sets`, fetchImpl, false);
+    const list = prepareSets((all.body?.sets ?? []).filter((s) => Number.isInteger(s?.id) && (s.product_count > 0 || s.sku_count > 0)));
+    if (!list.length) throw new Error('no sets listed');
+    const prev = new Map(db.all('SELECT id, modified, cards FROM sets').map((r) => [r.id, r]));
     // Newest changes first, so a time cap drops the least useful work.
-    list.sort((a, b) => String(b.skus_modified ?? '').localeCompare(String(a.skus_modified ?? '')));
+    list.sort((a, b) => String(b.pricing_modified ?? '').localeCompare(String(a.pricing_modified ?? '')));
     for (const [i, s] of list.entries()) {
       if (clock() - started > maxMs) { log.info(`tcgtracking: stopping after ${Math.round(maxMs / 60_000)} minutes; the rest go next run`); break; }
       asked++;
+      const id = String(s.id);
       try {
-        const { body, unchanged: same } = await get(db, `${BASE}/${POKEMON}/sets/${s.id}/skus`, fetchImpl, true);
-        if (same) unchanged++;
-        else {
-          const known = new Set(db.all(`SELECT id FROM cards WHERE group_id = ?`, String(s.id)).map((r) => r.id));
-          const rows = [];
-          for (const [key, cond] of conditionsFromSkus(body)) {
-            const [pid, variant] = key.split('|');
-            if (!known.has(`tcg:${pid}`)) continue;
-            rows.push({ cardId: `tcg:${pid}`, variant, source: SOURCE, currency: 'USD', data: { cond, fetchedAt: now }, updatedAt: now });
+        // Cards: only when the set's product list changed (or we have none yet).
+        const old = prev.get(id);
+        if (!old || old.modified !== s.products_modified || !old.cards) {
+          const { body } = await get(db, `${BASE}/${POKEMON}/sets/${s.id}/cards`, fetchImpl, true);
+          if (body) {
+            const cards = (body.products ?? []).map((p) => mapProduct(p, s)).filter(Boolean);
+            upsertCards(db, cards);
+            cardsTotal += cards.length;
+            db.run(`INSERT INTO sets (id, name, code, series, released, supplemental, modified, cards) VALUES (?,?,?,?,?,?,?,?)
+              ON CONFLICT(id) DO UPDATE SET name=excluded.name, code=excluded.code, series=excluded.series, released=excluded.released,
+                supplemental=excluded.supplemental, modified=excluded.modified, cards=excluded.cards`,
+              id, s.cleanName, s.abbreviation || null, s.series, s.released, s.is_supplemental ? 1 : 0, s.products_modified ?? null, cards.length);
           }
-          updated += upsertQuotes(db, rows);
+        }
+        const known = new Set(db.all(`SELECT id FROM cards WHERE group_id = ?`, id).map((r) => r.id));
+        // Raw prices (and sealed prices, which come in the same answer).
+        const pr = await get(db, `${BASE}/${POKEMON}/sets/${s.id}/pricing`, fetchImpl, true);
+        if (pr.unchanged) unchanged++;
+        else {
+          priced += upsertQuotes(db, mapPricing(pr.body, known).map((q) => ({ ...q, updatedAt: now })));
+          await refreshSealed(db, s, pr.body, fetchImpl, now);
+        }
+        // Prices per condition, only when the set's prices changed.
+        if (!pr.unchanged) {
+          const sk = await get(db, `${BASE}/${POKEMON}/sets/${s.id}/skus`, fetchImpl, true);
+          if (sk.body) {
+            const rows = [];
+            for (const [key, cond] of conditionsFromSkus(sk.body)) {
+              const [pid, variant] = key.split('|');
+              if (!known.has(`tcg:${pid}`)) continue;
+              rows.push({ cardId: `tcg:${pid}`, variant, source: SOURCE, currency: 'USD', data: { cond, fetchedAt: now }, updatedAt: now });
+            }
+            conds += upsertQuotes(db, rows);
+          }
         }
       } catch (e) {
         log.warn(`tcgtracking: set ${s.id}: ${e.message}`);
@@ -127,6 +162,24 @@ export async function refreshTcgtracking(db, settings, progress = () => {}, { fe
     log.warn(`tcgtracking: skipped (${e.message})`);
     return 0;
   }
-  log.info(`tcgtracking: ${asked} sets asked (${unchanged} unchanged), ${updated} printings updated · cards with LP/MP/HP/DMG prices: ${before} before, ${coverage(db)} after`);
-  return updated;
+  log.info(`tcgtracking: ${asked} sets asked (${unchanged} prices unchanged), ${cardsTotal} cards updated, ${priced} prices, ${conds} printings with conditions · cards with LP/MP/HP/DMG prices: ${before} before, ${coverage(db)} after`);
+  return priced;
+}
+
+/** Stores a set's sealed products (needs /sealed once, then keeps them current from /pricing). */
+async function refreshSealed(db, s, pricing, fetchImpl, now) {
+  if (!db.get(`SELECT 1 x FROM sealed WHERE set_id = ? LIMIT 1`, String(s.id)) || s.products_modified !== db.get(`SELECT value FROM settings WHERE key = ?`, `_sealedAt:${s.id}`)?.value) {
+    const { body } = await get(db, `${BASE}/${POKEMON}/sets/${s.id}/sealed`, fetchImpl, true);
+    if (body) {
+      db.run(`INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, `_sealedAt:${s.id}`, String(s.products_modified ?? ''));
+      const items = sealedFrom(body, pricing).filter((p) => !isSealedAccessory(p.name));
+      db.tx(() => {
+        for (const p of items) {
+          db.run(`INSERT INTO sealed (id, name, set_id, type, market, low, image, updated_at) VALUES (?,?,?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET name=excluded.name, set_id=excluded.set_id, type=excluded.type, market=excluded.market, low=excluded.low, image=excluded.image, updated_at=excluded.updated_at`,
+            p.id, p.name, String(s.id), sealedType(p.name), p.market, p.low, p.image, now);
+        }
+      });
+    }
+  }
 }

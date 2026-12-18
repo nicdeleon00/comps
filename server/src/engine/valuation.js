@@ -38,9 +38,8 @@ export function valuate(quotes, fx, linkedPc) {
     if (pc?.volume != null) confidence = clamp(confidence * (pc.volume >= 12 ? 1 : 0.75 + pc.volume / 48));
   }
 
-  // Graded prices: PriceCharting when connected, else what PokemonPriceTracker taught us.
-  const pt = by.ppt?.data;
-  const graded = (k) => pc?.[k] ?? pt?.[k] ?? null;
+  // Graded prices: only PriceCharting (when connected). The Open TCG API has none, so none are shown otherwise.
+  const graded = (k) => pc?.[k] ?? null;
   const out = {
     raw: r2(raw),
     raw_low: r2(tp?.low ?? (cm?.low ? cm.low * fx : null)),
@@ -54,7 +53,7 @@ export function valuate(quotes, fx, linkedPc) {
     bgs10: graded('bgs10'),
     cgc10: graded('cgc10'),
     sgc10: graded('sgc10'),
-    volume: pc?.volume ?? pt?.volume ?? null,
+    volume: pc?.volume ?? null,
     // Cardmarket's rolling averages give a trend even before we have history.
     cm_change_7d: cm?.avg7 && cm?.avg30 ? cm.avg7 / cm.avg30 - 1 : null,
   };

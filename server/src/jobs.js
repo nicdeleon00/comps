@@ -1,12 +1,9 @@
 // Refresh pipeline. Catalog providers run every `refreshHours`; the eBay
 // listing scan runs every `listingsHours`. Jobs never overlap.
 
-import { refreshTcgcsv } from './providers/tcgcsv.js';
 import { refreshTcgdex } from './providers/tcgdex.js';
 import { refreshPriceCharting } from './providers/pricecharting.js';
-import { refreshGraded } from './providers/ppt.js';
 import { refreshTcgtracking } from './providers/tcgtracking.js';
-import { backfillHistory } from './providers/history.js';
 import { refreshFx } from './providers/fx.js';
 import { ebayConfigured } from './providers/ebay.js';
 import { rebuildValuations, compactHistory } from './engine/valuation.js';
@@ -49,26 +46,13 @@ export function createJobs(db, settings) {
   async function runCatalog() {
     const s = settings.get();
     await step('fx', () => refreshFx(s, settings));
-    await step('pokemon', (p) => refreshTcgcsv(db, s, p));
-    await step('conditions', (p) => refreshTcgtracking(db, s, p));
+    await step('pokemon', (p) => refreshTcgtracking(db, s, p));
     if (s.pricechartingToken) await step('pricecharting', (p) => refreshPriceCharting(db, s, p));
     // Value first so the graded and EU steps know which cards matter most.
     await step('valuations', () => recompute());
-    await runGraded();
     await step('europe', (p) => refreshTcgdex(db, settings.get(), p));
     await step('valuations', () => recompute());
     compactHistory(db);
-  }
-
-  /** Graded lookups have their own daily budget, so they run on every refresh (even when prices are fresh). */
-  async function runGraded() {
-    const s = settings.get();
-    if (s.pptApiKey) await step('graded', (p) => refreshGraded(db, settings.get(), p));
-  }
-
-  /** Imports a batch of past days from TCGCSV's archives until history is complete. Returns days added. */
-  async function runBackfill() {
-    return (await step('history', (p) => backfillHistory(db, settings.get(), p))) ?? 0;
   }
 
   async function runListings() {
@@ -88,8 +72,6 @@ export function createJobs(db, settings) {
   return {
     recompute,
     runCatalog,
-    runGraded,
-    runBackfill,
     runListings,
     get running() { return running; },
     trigger(what = 'all') {

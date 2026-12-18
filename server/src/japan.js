@@ -1,16 +1,16 @@
-// Japanese Pokémon cards: TCGplayer's "Pokemon Japan" category, through TCGCSV.
+// Japanese Pokémon cards: TCGplayer's "Pokemon Japan" category, through the Open TCG API (category 85).
 //
 // They go into their own catalog file, data/index-ja.json, in the same shape as index.json, and
 // are kept out of the English database tables so Japanese prices never mix into the English
 // pages, deals and master sets. The card lists are cached in the database (refetched only when
-// TCGplayer changes a set), prices about once a day; if TCGCSV is down, the last catalog is used.
+// TCGplayer changes a set), prices about once a day; if the API is down, the last catalog is used.
 
 import { getJSON } from './lib/http.js';
-import { variantKey, prepareGroups, seriesFor } from './providers/tcgcsv.js';
+import { variantKey, prepareSets, seriesFor } from './providers/catalog.js';
 import { byPrinting } from './catalogIndex.js';
 import { log } from './lib/util.js';
 
-const BASE = process.env.TCGCSV_BASE ?? 'https://tcgcsv.com/tcgplayer';
+const BASE = process.env.TCGTRACKING_BASE ?? 'https://openapi.tcgtracking.com/v1';
 export const JAPAN_CATEGORY = 85;
 const PRICES_EVERY = 20 * 3600_000;
 
@@ -36,14 +36,13 @@ export function cleanJapaneseName(name) {
   return String(name).replace(/\s+-\s+[A-Za-z]*\d+[a-z]?(?:\/[A-Za-z0-9-]+)?(?=\s*(?:\(|\[|$))/, '').replace(/\s+/g, ' ').trim();
 }
 
-/** One product to a catalog row ([id, name, set, number, total, rarity]), or null for sealed product. */
+/** One /cards product to a catalog row ([id, name, set, number, total, rarity]), or null for sealed product. */
 export function japaneseCard(p, groupId) {
-  const numberRaw = p.extendedData?.find((e) => e.name === 'Number')?.value;
-  if (!numberRaw) return null;
-  const [number, total] = String(numberRaw).split('/').map((s) => s.trim());
-  const name = cleanJapaneseName(p.name);
-  const rarity = p.extendedData?.find((e) => e.name === 'Rarity')?.value;
-  return [p.productId, name, String(groupId), number, total || null, rarity && rarity !== 'None' ? rarity : null];
+  if (!p || !Number.isInteger(p.id) || !p.number) return null;
+  const [number, total] = String(p.number).split('/').map((s) => s.trim());
+  const name = cleanJapaneseName(String(p.name ?? '').slice(0, 200));
+  const rarity = p.rarity && p.rarity !== 'None' ? String(p.rarity).slice(0, 60) : null;
+  return [p.id, name, String(groupId), number, total || null, rarity];
 }
 
 function ensureTable(db) {
@@ -56,7 +55,8 @@ export async function refreshJapan(db) {
   ensureTable(db);
   let groups;
   try {
-    groups = prepareGroups((await getJSON(`${BASE}/${JAPAN_CATEGORY}/groups`, { timeout: 30_000, retries: 3 })).results ?? []);
+    const list = (await getJSON(`${BASE}/${JAPAN_CATEGORY}/sets`, { timeout: 30_000, retries: 3 })).sets ?? [];
+    groups = prepareSets(list.filter((s) => Number.isInteger(s?.id) && s.product_count > 0));
   } catch (err) {
     log.warn(`japan: couldn't list sets (${err.message}); keeping the last catalog`);
     return 0;
@@ -68,26 +68,27 @@ export async function refreshJapan(db) {
     const prev = known.get(id);
     try {
       let data = prev ? JSON.parse(db.get('SELECT data FROM japan_sets WHERE id = ?', id).data) : null;
-      if (!data || prev.modified !== g.modifiedOn) {
-        const products = (await getJSON(`${BASE}/${JAPAN_CATEGORY}/${g.groupId}/products`, { minInterval: 50, timeout: 30_000, retries: 3 })).results ?? [];
+      if (!data || prev.modified !== g.products_modified) {
+        const products = (await getJSON(`${BASE}/${JAPAN_CATEGORY}/sets/${g.groupId}/cards`, { minInterval: 250, timeout: 30_000, retries: 3 })).products ?? [];
         const cards = products.map((p) => japaneseCard(p, g.groupId)).filter(Boolean);
         data = { set: [cleanJapaneseSetName(g.name), g.abbreviation || null, japaneseSeries(g.abbreviation, g.name, g.released), g.released, 0], cards, prices: data?.prices ?? {} };
       }
       let pricesAt = prev?.prices_at ?? 0;
       if (Date.now() - pricesAt > PRICES_EVERY && data.cards.length) {
-        const rows = (await getJSON(`${BASE}/${JAPAN_CATEGORY}/${g.groupId}/prices`, { minInterval: 50, timeout: 30_000, retries: 3 })).results ?? [];
+        const rows = (await getJSON(`${BASE}/${JAPAN_CATEGORY}/sets/${g.groupId}/pricing`, { minInterval: 250, timeout: 30_000, retries: 3 })).prices ?? {};
         const prices = {};
-        for (const r of rows) {
-          const v = r.marketPrice ?? r.midPrice;
-          if (v == null) continue;
-          (prices[r.productId] ??= []).push([variantKey(r.subTypeName), Math.round(v * 100) / 100]);
+        for (const [pid, row] of Object.entries(rows)) {
+          for (const [sub, v] of Object.entries(row?.tcg ?? {})) {
+            if (!(v?.market > 0)) continue;
+            (prices[pid] ??= []).push([variantKey(sub), Math.round(v.market * 100) / 100]);
+          }
         }
         data.prices = prices;
         pricesAt = Date.now();
       }
       db.run(`INSERT INTO japan_sets (id, modified, prices_at, data) VALUES (?,?,?,?)
         ON CONFLICT(id) DO UPDATE SET modified = excluded.modified, prices_at = excluded.prices_at, data = excluded.data`,
-        id, g.modifiedOn ?? null, pricesAt, JSON.stringify(data));
+        id, g.products_modified ?? null, pricesAt, JSON.stringify(data));
       updated++;
     } catch (err) {
       log.warn(`japan ${g.name}: ${err.message}`);

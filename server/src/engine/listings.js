@@ -2,7 +2,7 @@
 // throws out junk (proxies, lots, wrong printing, damaged), and stores clean
 // listings so the signal engine can flag the underpriced ones.
 
-import { isJumboSet } from '../providers/tcgcsv.js';
+import { isJumboSet } from '../providers/catalog.js';
 import { searchListings, ebayConfigured, ebayBudgetLeft, CATEGORY, CONDITION } from '../providers/ebay.js';
 import { norm, tokens, log } from '../lib/util.js';
 

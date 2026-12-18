@@ -1,0 +1,718 @@
+{
+ "sets": {
+  "sets": [
+   {
+    "id": 23651,
+    "name": "SV08: Surging Sparks",
+    "abbreviation": "SSP",
+    "type": null,
+    "is_supplemental": false,
+    "published_on": "2024-11-08",
+    "modified_on": "2026-12-17 06:00:06",
+    "product_count": 289,
+    "sku_count": 2162,
+    "products_modified": "2026-12-11T08:31:32-05:00",
+    "pricing_modified": "2026-12-17T12:15:27-05:00",
+    "skus_modified": "2026-12-17T13:36:25-05:00",
+    "set_symbol_url": "https://tcgtracking.com/scan/set-symbols/pokemon/SSP.png",
+    "set_symbol_cached": true,
+    "api_url": "/v1/3/sets/23651",
+    "cards_url": "/v1/3/sets/23651/cards",
+    "sealed_url": "/v1/3/sets/23651/sealed",
+    "product_detail_url": "/v1/3/sets/23651/product-detail",
+    "pricing_url": "/v1/3/sets/23651/pricing",
+    "skus_url": "/v1/3/sets/23651/skus"
+   }
+  ]
+ },
+ "cards": {
+  "products": [
+   {
+    "id": 589939,
+    "name": "Exeggcute - 001/191",
+    "number": "001/191",
+    "rarity": "Common",
+    "image_url": "https://cdn.tcgtracking.com/product/589939_200w.jpg"
+   },
+   {
+    "id": 589940,
+    "name": "Exeggcute - 002/191",
+    "number": "002/191",
+    "rarity": "Common",
+    "image_url": "https://cdn.tcgtracking.com/product/589940_200w.jpg"
+   },
+   {
+    "id": 589942,
+    "name": "Exeggutor",
+    "number": "003/191",
+    "rarity": "Uncommon",
+    "image_url": "https://cdn.tcgtracking.com/product/589942_200w.jpg"
+   },
+   {
+    "id": 589928,
+    "name": "Durant ex - 004/191",
+    "number": "004/191",
+    "rarity": "Double Rare",
+    "image_url": "https://cdn.tcgtracking.com/product/589928_200w.jpg"
+   },
+   {
+    "id": 590039,
+    "name": "Scatterbug",
+    "number": "005/191",
+    "rarity": "Common",
+    "image_url": "https://cdn.tcgtracking.com/product/590039_200w.jpg"
+   },
+   {
+    "id": 590061,
+    "name": "Spewpa",
+    "number": "006/191",
+    "rarity": "Common",
+    "image_url": "https://cdn.tcgtracking.com/product/590061_200w.jpg"
+   }
+  ]
+ },
+ "pricing": {
+  "prices": {
+   "589939": {
+    "tcg": {
+     "Normal": {
+      "low": 0.02,
+      "market": 0.17
+     },
+     "Reverse Holofoil": {
+      "low": 0.15,
+      "market": 0.27
+     }
+    }
+   },
+   "589940": {
+    "tcg": {
+     "Normal": {
+      "low": 0.01,
+      "market": 0.16
+     },
+     "Reverse Holofoil": {
+      "low": 0.06,
+      "market": 0.33
+     }
+    }
+   },
+   "589942": {
+    "tcg": {
+     "Normal": {
+      "low": 0.01,
+      "market": 0.08
+     },
+     "Reverse Holofoil": {
+      "low": 0.1,
+      "market": 0.28
+     }
+    }
+   },
+   "589928": {
+    "tcg": {
+     "Holofoil": {
+      "low": 0.24,
+      "market": 0.46
+     }
+    }
+   },
+   "590039": {
+    "tcg": {
+     "Normal": {
+      "low": 0.01,
+      "market": 0.12
+     },
+     "Reverse Holofoil": {
+      "low": 0.01,
+      "market": 0.18
+     }
+    }
+   },
+   "590061": {
+    "tcg": {
+     "Normal": {
+      "low": 0.01,
+      "market": 0.11
+     },
+     "Reverse Holofoil": {
+      "low": 0.01,
+      "market": 0.19
+     }
+    }
+   },
+   "565635": {
+    "tcg": {
+     "Normal": {
+      "low": 30,
+      "market": 44.4
+     }
+    }
+   },
+   "565634": {
+    "tcg": {
+     "Normal": {
+      "low": 35,
+      "market": 43.41
+     }
+    }
+   },
+   "711388": {
+    "tcg": []
+   },
+   "598075": {
+    "tcg": {
+     "Normal": {
+      "low": 0.1,
+      "market": 0.1
+     }
+    }
+   }
+  }
+ },
+ "sealed": {
+  "products": [
+   {
+    "id": 565635,
+    "name": "Surging Sparks 3 Pack Blisters [Quagsire]",
+    "number": null,
+    "rarity": null,
+    "image_url": "https://cdn.tcgtracking.com/product/565635_200w.jpg"
+   },
+   {
+    "id": 565634,
+    "name": "Surging Sparks 3 Pack Blisters [Zapdos]",
+    "number": null,
+    "rarity": null,
+    "image_url": "https://cdn.tcgtracking.com/product/565634_200w.jpg"
+   },
+   {
+    "id": 711388,
+    "name": "Surging Sparks 3 Pack Blisters Case",
+    "number": null,
+    "rarity": null,
+    "image_url": "https://cdn.tcgtracking.com/product/711388_200w.jpg"
+   },
+   {
+    "id": 598075,
+    "name": "Code Card - Surging Spark Elite Trainer Box",
+    "number": null,
+    "rarity": "Code Card",
+    "image_url": "https://cdn.tcgtracking.com/product/598075_200w.jpg"
+   }
+  ]
+ },
+ "skus": {
+  "products": {
+   "589939": {
+    "8298407": {
+     "cnd": "NM",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.17,
+     "low": 0.02,
+     "hi": 0.4,
+     "cnt": 25
+    },
+    "8298412": {
+     "cnd": "NM",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.27,
+     "low": 0.15,
+     "hi": 0.7,
+     "cnt": 25
+    },
+    "8298408": {
+     "cnd": "LP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.11,
+     "low": 0.02,
+     "hi": 0.45,
+     "cnt": 25
+    },
+    "8298413": {
+     "cnd": "LP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.32,
+     "low": 0.12,
+     "hi": 0.4,
+     "cnt": 25
+    },
+    "8298409": {
+     "cnd": "MP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.01,
+     "low": 0.01,
+     "hi": 0.01,
+     "cnt": 1
+    },
+    "8298414": {
+     "cnd": "MP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.15,
+     "low": 0.15,
+     "hi": 0.15,
+     "cnt": 1
+    },
+    "8298410": {
+     "cnd": "HP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8298415": {
+     "cnd": "HP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    },
+    "8298411": {
+     "cnd": "DMG",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8298416": {
+     "cnd": "DMG",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    }
+   },
+   "589940": {
+    "8298417": {
+     "cnd": "NM",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.16,
+     "low": 0.01,
+     "hi": 0.4,
+     "cnt": 25
+    },
+    "8298422": {
+     "cnd": "NM",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.33,
+     "low": 0.06,
+     "hi": 0.99,
+     "cnt": 25
+    },
+    "8298418": {
+     "cnd": "LP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.09,
+     "low": 0.01,
+     "hi": 0.25,
+     "cnt": 25
+    },
+    "8298423": {
+     "cnd": "LP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.25,
+     "low": 0.06,
+     "hi": 0.4,
+     "cnt": 25
+    },
+    "8298419": {
+     "cnd": "MP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8298424": {
+     "cnd": "MP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.08,
+     "low": 0.08,
+     "hi": 0.08,
+     "cnt": 2
+    },
+    "8298420": {
+     "cnd": "HP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8298425": {
+     "cnd": "HP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    },
+    "8298421": {
+     "cnd": "DMG",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8298426": {
+     "cnd": "DMG",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    }
+   },
+   "589942": {
+    "8298432": {
+     "cnd": "NM",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.08,
+     "low": 0.01,
+     "hi": 0.4,
+     "cnt": 25
+    },
+    "8298437": {
+     "cnd": "NM",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.28,
+     "low": 0.1,
+     "hi": 0.7,
+     "cnt": 25
+    },
+    "8298433": {
+     "cnd": "LP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.09,
+     "low": 0.02,
+     "hi": 0.24,
+     "cnt": 23
+    },
+    "8298438": {
+     "cnd": "LP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.33,
+     "low": 0.08,
+     "hi": 0.75,
+     "cnt": 25
+    },
+    "8298434": {
+     "cnd": "MP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8298439": {
+     "cnd": "MP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    },
+    "8298435": {
+     "cnd": "HP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8298440": {
+     "cnd": "HP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    },
+    "8298436": {
+     "cnd": "DMG",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8298441": {
+     "cnd": "DMG",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    }
+   },
+   "589928": {
+    "8298322": {
+     "cnd": "NM",
+     "var": "Holofoil",
+     "var_a": "H",
+     "vid": 3,
+     "lng": "EN",
+     "mkt": 0.46,
+     "low": 0.24,
+     "hi": 0.6,
+     "cnt": 25
+    },
+    "8298323": {
+     "cnd": "LP",
+     "var": "Holofoil",
+     "var_a": "H",
+     "vid": 3,
+     "lng": "EN",
+     "mkt": 0.47,
+     "low": 0.33,
+     "hi": 0.75,
+     "cnt": 25
+    },
+    "8298324": {
+     "cnd": "MP",
+     "var": "Holofoil",
+     "var_a": "H",
+     "vid": 3,
+     "lng": "EN",
+     "mkt": 0.57,
+     "low": 0.2,
+     "hi": 0.79,
+     "cnt": 10
+    },
+    "8298325": {
+     "cnd": "HP",
+     "var": "Holofoil",
+     "var_a": "H",
+     "vid": 3,
+     "lng": "EN",
+     "mkt": 0.65,
+     "low": 0.65,
+     "hi": 0.65,
+     "cnt": 1
+    },
+    "8298326": {
+     "cnd": "DMG",
+     "var": "Holofoil",
+     "var_a": "H",
+     "vid": 3,
+     "lng": "EN",
+     "mkt": 0.4,
+     "low": 0.4,
+     "hi": 0.4,
+     "cnt": 1
+    }
+   },
+   "590039": {
+    "8299247": {
+     "cnd": "NM",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.12,
+     "low": 0.01,
+     "hi": 0.4,
+     "cnt": 25
+    },
+    "8299252": {
+     "cnd": "NM",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.18,
+     "low": 0.01,
+     "hi": 0.4,
+     "cnt": 25
+    },
+    "8299248": {
+     "cnd": "LP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.06,
+     "low": 0.01,
+     "hi": 0.25,
+     "cnt": 25
+    },
+    "8299253": {
+     "cnd": "LP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.14,
+     "low": 0.01,
+     "hi": 0.4,
+     "cnt": 19
+    },
+    "8299249": {
+     "cnd": "MP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8299254": {
+     "cnd": "MP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    },
+    "8299250": {
+     "cnd": "HP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8299255": {
+     "cnd": "HP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    },
+    "8299251": {
+     "cnd": "DMG",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8299256": {
+     "cnd": "DMG",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    }
+   },
+   "590061": {
+    "8299447": {
+     "cnd": "NM",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.11,
+     "low": 0.01,
+     "hi": 0.4,
+     "cnt": 25
+    },
+    "8299452": {
+     "cnd": "NM",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.19,
+     "low": 0.01,
+     "hi": 0.4,
+     "cnt": 25
+    },
+    "8299448": {
+     "cnd": "LP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN",
+     "mkt": 0.13,
+     "low": 0.02,
+     "hi": 0.4,
+     "cnt": 25
+    },
+    "8299453": {
+     "cnd": "LP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN",
+     "mkt": 0.16,
+     "low": 0.05,
+     "hi": 0.26,
+     "cnt": 14
+    },
+    "8299449": {
+     "cnd": "MP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8299454": {
+     "cnd": "MP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    },
+    "8299450": {
+     "cnd": "HP",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8299455": {
+     "cnd": "HP",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    },
+    "8299451": {
+     "cnd": "DMG",
+     "var": "Normal",
+     "var_a": "N",
+     "vid": 1,
+     "lng": "EN"
+    },
+    "8299456": {
+     "cnd": "DMG",
+     "var": "Reverse Holofoil",
+     "var_a": "RH",
+     "vid": 4,
+     "lng": "EN"
+    }
+   }
+  }
+ }
+}

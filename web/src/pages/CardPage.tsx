@@ -79,7 +79,6 @@ const newest = (v: VariantDetail) => Math.max(0, ...v.sources.map((s) => s.updat
 const METRIC_LABELS: Record<string, [string, string][]> = {
   tcgplayer: [['market', 'Market'], ['low', 'Lowest ask'], ['directLow', 'Lowest Direct ask'], ['mid', 'Middle ask'], ['high', 'Highest ask']],
   cardmarket: [['trend', 'Trend'], ['avgSell', 'Average sale'], ['avg1', '1-day average'], ['avg7', '7-day average'], ['avg30', '30-day average'], ['low', 'Lowest ask (any condition)']],
-  ppt: [['psa10', 'PSA 10'], ['g95', '9.5'], ['g9', '9'], ['g8', '8'], ['g7', '7'], ['bgs10', 'BGS 10'], ['cgc10', 'CGC 10'], ['sgc10', 'SGC 10'], ['volume', 'Sales a year']],
 };
 
 /** [label, key, value] for a source's numbers: known sources use plain names; others keep a tidied key. */
@@ -420,7 +419,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               <div class="sources">
                 {v.sources.map((s) => (
                   <div class="source">
-                    <div class="src-name">{s.source === 'ppt' ? 'PokemonPriceTracker (graded sales)' : s.label}{s.linked && <span class="muted"> · matched {Math.round((s.linkConfidence ?? 0) * 100)}%</span>}</div>
+                    <div class="src-name">{s.label}{s.linked && <span class="muted"> · matched {Math.round((s.linkConfidence ?? 0) * 100)}%</span>}</div>
                     {s.updatedAt ? <div class="src-when muted">updated {ago(s.updatedAt)}</div> : null}
                     <div class="src-metrics">
                       {sourceMetrics(s.source, s.metrics).map(([label, k, x]) => (
