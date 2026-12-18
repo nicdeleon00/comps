@@ -44,3 +44,17 @@ test('the sealed export lists only products with a real market price', async () 
   }
   assert.deepEqual(sealedIndex(db).items.map((i) => [i[0], i[4], i[5]]), [[1, 131.59, 114.99]]);
 });
+
+test('an older sealed table (keyed by group_id) is replaced on open', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { DatabaseSync } = await import('node:sqlite');
+  const { openDatabase } = await import('../src/db.js');
+  const dir = mkdtempSync(join(tmpdir(), 'comps-'));
+  const old = new DatabaseSync(join(dir, 'comps.db'));
+  old.exec('CREATE TABLE sealed (id TEXT PRIMARY KEY, group_id TEXT, name TEXT, type TEXT, image TEXT, market REAL, low REAL, updated_at INTEGER)');
+  old.close();
+  const db = openDatabase(dir);
+  assert.ok(db.all('PRAGMA table_info(sealed)').some((c) => c.name === 'set_id'));
+});
