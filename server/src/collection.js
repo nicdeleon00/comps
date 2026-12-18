@@ -74,6 +74,9 @@ function pickVal(vs, variant) {
 
 export function valuedHoldings(db) {
   const hs = db.all('SELECT * FROM holdings WHERE deleted = 0 ORDER BY updated_at DESC').map(rowToHolding);
+  // Nothing held (the static export has no holdings): skip the condition-price scan below, which
+  // reads every tcgtracking quote. Card pages call this once per card, so it must stay cheap.
+  if (!hs.length) return [];
   const vals = valuationsFor(db, hs);
   const conds = conditionPrices(db);
   return hs.map((h) => {
