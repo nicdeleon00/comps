@@ -119,6 +119,7 @@ Optional:
 Every 6 hours a GitHub Action ([`data.yml`](.github/workflows/data.yml)) does the following:
 
 1. Downloads prices for every English Pokémon card and printing: TCGplayer via [TCGCSV](https://tcgcsv.com), and Cardmarket via [TCGdex](https://tcgdex.dev) for cards worth $15+.
+2. Fills in prices for lightly, moderately and heavily played and damaged cards from the free [Open TCG API](https://openapi.tcgtracking.com/) (real TCGplayer prices only; one request per set, never fails the run).
 2. Fills in price history from TCGCSV's daily archives.
 3. Looks up graded prices.
 4. Finds deals and grading spreads.

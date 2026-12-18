@@ -150,6 +150,12 @@ function HostedSettings() {
         </div>
         <div class="g-row">
           <div class="g-main">
+            <div class="g-title">Played-condition prices <span class="status-pill on">Free</span></div>
+            <div class="g-desc">Lightly, moderately and heavily played and damaged prices come from the free <a href="https://openapi.tcgtracking.com/" target="_blank" rel="noopener noreferrer">Open TCG API</a> (TCGplayer market prices). No key needed. Cards without a real price for a condition show the Near Mint price, labelled as Near Mint.</div>
+          </div>
+        </div>
+        <div class="g-row">
+          <div class="g-main">
             <div class="g-title">Graded prices <span class={`status-pill ${gr?.on ? 'on' : 'off'}`}>{gr?.on ? 'Free · learning' : 'Not set'}</span></div>
             <div class="g-desc">PSA, CGC and BGS prices for Raw to Graded, from PokemonPriceTracker's free plan: about 50 cards a day, most valuable first, each remembered and re-checked every few weeks{gr?.on ? ` · ${num(gr.cards ?? 0)} cards known so far` : ''}. Get a free key (no card) at <a href="https://www.pokemonpricetracker.com/pokemon-card-api" target="_blank" rel="noopener noreferrer">pokemonpricetracker.com</a> and add it as the repository secret <code>PPT_API_KEY</code>.</div>
           </div>

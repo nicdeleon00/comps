@@ -1,0 +1,109 @@
+{
+ "set_id": 23651,
+ "updated": "2026-12-17T13:36:25-05:00",
+ "sku_count": 11,
+ "product_count": 289,
+ "products": {
+  "565599": {
+   "8110615": {
+    "cnd": "NM",
+    "var": "Normal",
+    "var_a": "N",
+    "vid": 1,
+    "lng": "EN",
+    "mkt": 62.32,
+    "low": 55,
+    "hi": 68.99,
+    "cnt": 21
+   }
+  },
+  "589855": {
+   "8297727": {
+    "cnd": "NM",
+    "var": "Normal",
+    "var_a": "N",
+    "vid": 1,
+    "lng": "EN",
+    "mkt": 0.12,
+    "low": 0.01,
+    "hi": 0.4,
+    "cnt": 25
+   },
+   "8297732": {
+    "cnd": "NM",
+    "var": "Reverse Holofoil",
+    "var_a": "RH",
+    "vid": 4,
+    "lng": "EN",
+    "mkt": 0.2,
+    "low": 0.01,
+    "hi": 0.4,
+    "cnt": 25
+   },
+   "8297728": {
+    "cnd": "LP",
+    "var": "Normal",
+    "var_a": "N",
+    "vid": 1,
+    "lng": "EN",
+    "mkt": 0.13,
+    "low": 0.01,
+    "hi": 0.4,
+    "cnt": 25
+   },
+   "8297733": {
+    "cnd": "LP",
+    "var": "Reverse Holofoil",
+    "var_a": "RH",
+    "vid": 4,
+    "lng": "EN",
+    "mkt": 0.23,
+    "low": 0.02,
+    "hi": 0.75,
+    "cnt": 25
+   },
+   "8297729": {
+    "cnd": "MP",
+    "var": "Normal",
+    "var_a": "N",
+    "vid": 1,
+    "lng": "EN"
+   },
+   "8297734": {
+    "cnd": "MP",
+    "var": "Reverse Holofoil",
+    "var_a": "RH",
+    "vid": 4,
+    "lng": "EN"
+   },
+   "8297730": {
+    "cnd": "HP",
+    "var": "Normal",
+    "var_a": "N",
+    "vid": 1,
+    "lng": "EN"
+   },
+   "8297735": {
+    "cnd": "HP",
+    "var": "Reverse Holofoil",
+    "var_a": "RH",
+    "vid": 4,
+    "lng": "EN"
+   },
+   "8297731": {
+    "cnd": "DMG",
+    "var": "Normal",
+    "var_a": "N",
+    "vid": 1,
+    "lng": "EN"
+   },
+   "8297736": {
+    "cnd": "DMG",
+    "var": "Reverse Holofoil",
+    "var_a": "RH",
+    "vid": 4,
+    "lng": "EN"
+   }
+  }
+ }
+}

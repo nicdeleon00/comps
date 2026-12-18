@@ -65,7 +65,7 @@ const r2 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100)
 
 /** Rebuilds the valuations table and appends today's history point. */
 export function rebuildValuations(db, fx, { historyMinUsd = 0 } = {}) {
-  const quotes = db.all('SELECT card_id, variant, source, currency, data FROM quotes').map((q) => ({ ...q, data: safeJSON(q.data, {}) }));
+  const quotes = db.all("SELECT card_id, variant, source, currency, data FROM quotes WHERE source != 'tcgtracking'").map((q) => ({ ...q, data: safeJSON(q.data, {}) }));
   const pcQuotes = new Map(quotes.filter((q) => q.source === 'pricecharting').map((q) => [q.card_id, q]));
   const links = new Map(db.all('SELECT * FROM links').map((l) => [`${l.card_id}|${l.variant}`, l.pc_id]));
   const groups = groupBy(quotes, (q) => `${q.card_id}|${q.variant}`);

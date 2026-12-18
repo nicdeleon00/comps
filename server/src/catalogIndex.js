@@ -7,6 +7,7 @@
 //   sets:  { setId: [name, code, series, released, reprint (1 = reprint product; the scanner prefers originals)] }
 
 import { reprintGroups } from './engine/printings.js';
+import { mergeCond } from './providers/tcgtracking.js';
 
 const r2 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
 
@@ -16,15 +17,19 @@ const PRINTING_RANK = { normal: 0, holofoil: 1, unlimitedHolofoil: 2, reverseHol
 const rank = (v) => PRINTING_RANK[v] ?? (/^1stEdition/i.test(v) ? 52 : 9);
 export const byPrinting = (a, b) => rank(a[0]) - rank(b[0]) || (b[1] ?? 0) - (a[1] ?? 0);
 
-/** Real prices by condition (LP, MP, HP, DMG) from PokemonPriceTracker, by "card|printing". */
+/** Real prices by condition (LP, MP, HP, DMG), by "card|printing": Open TCG API first, PokemonPriceTracker only where it has none. */
 export function conditionPrices(db) {
-  const out = new Map();
-  for (const q of db.all(`SELECT card_id, variant, data FROM quotes WHERE source = 'ppt' AND data LIKE '%"cond"%'`)) {
+  const by = { tcgtracking: new Map(), ppt: new Map() };
+  for (const q of db.all(`SELECT card_id, variant, source, data FROM quotes WHERE source IN ('tcgtracking', 'ppt') AND data LIKE '%"cond"%'`)) {
     let d;
     try { d = JSON.parse(q.data); } catch { continue; }
-    const c = {};
-    for (const k of ['LP', 'MP', 'HP', 'DMG']) if (Number.isFinite(d.cond?.[k]) && d.cond[k] > 0) c[k] = r2(d.cond[k]);
-    if (Object.keys(c).length) out.set(`${q.card_id}|${q.variant}`, c);
+    by[q.source].set(`${q.card_id}|${q.variant}`, d.cond);
+  }
+  const out = new Map();
+  for (const key of new Set([...by.tcgtracking.keys(), ...by.ppt.keys()])) {
+    const m = mergeCond(by.tcgtracking.get(key), by.ppt.get(key));
+    if (!m) continue;
+    out.set(key, Object.fromEntries(Object.entries(m).map(([k, v]) => [k, r2(v)])));
   }
   return out;
 }
