@@ -2,6 +2,16 @@
 
 Written by the Security agent. Newest first. Each finding has: what, where, how bad (low / medium / high), suggested fix, and status.
 
+## 2026-12-19: review of the Open TCG API pricing code (#120, #122, #127, #128)
+
+Result: **OK, nothing blocking.** Read by the Manager session at the owner's request; the Security agent can still add to it.
+- Requests go only to `openapi.tcgtracking.com/v1` (the base can be changed only through an environment variable on the runner). Set ids are checked as integers before they are put in a URL. No key, token or secret is sent or stored.
+- Text kept from the API is length-limited (variant names about 40 characters, names 200, the ETag a string up to 200). The owner chose no limit on response size and no price ceiling; prices must still be real positive numbers.
+- Pictures are rebuilt from the product id on the TCGplayer image host, never taken from the API's URL.
+- A failed or slow API call never fails the refresh or deletes data; the refresh stops after 20 minutes and picks up next run.
+- The old price sources (Cardmarket via TCGdex, PriceCharting) and their stored rows are gone (#128). Nothing else wipes data.
+- Still open from before: S2 and W2 (T27).
+
 ## 2026-12-15: shared phones and browsers (found reviewing #59)
 
 **B1: one person's synced data can end up in the next person's account** (low, partly fixed)

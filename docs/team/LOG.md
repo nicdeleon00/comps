@@ -2,6 +2,13 @@
 
 Newest first. A few plain-English lines per Manager run: what shipped, what's next, what's blocked.
 
+## 2026-12-19
+
+- Prices now come only from the free Open TCG API (#128). The old Cardmarket and PriceCharting sources are gone, and the live prices match the API to the cent.
+- The scheduled price run was being dropped by GitHub, so prices went stale. The 15-minute stock job now starts a price run when the last good one is over 3 hours old (#130).
+- Security review of the pricing code is recorded in SECURITY.md: OK.
+- The "Web (pricing)" session was marked blocked on `docs/design/settings.md`. That file and the Settings cleanup shipped (#124, #125, #126), so nothing is waiting.
+
 ## 2026-12-18 (third pass)
 
 - Merge pass: 4 iPhone changes merged, all reviewed by Security. Master Set values (Set value, You own, Missing, a price on every card, Near Mint labels). Select several cards and move them to a binder. The scanner can add to a chosen binder. The tab bar is now five places: Collection, Sets, Scan, Market, Collectors.
