@@ -79,7 +79,7 @@ export async function refreshJapan(db) {
         const prices = {};
         for (const [pid, row] of Object.entries(rows)) {
           for (const [sub, v] of Object.entries(row?.tcg ?? {})) {
-            if (!(v?.market > 0)) continue;
+            if (!(v?.market > 0 && v.market <= 100_000)) continue;
             (prices[pid] ??= []).push([variantKey(sub), Math.round(v.market * 100) / 100]);
           }
         }
