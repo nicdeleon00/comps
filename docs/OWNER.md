@@ -114,7 +114,7 @@ Optional:
 
 ## How it works
 
-Every 6 hours a GitHub Action ([`data.yml`](.github/workflows/data.yml)) does the following:
+Once a day (20:23 UTC) a GitHub Action ([`data.yml`](.github/workflows/data.yml)) does the following:
 
 1. Downloads the catalog and prices (Near Mint and each played condition) for every English and Japanese Pokémon card, plus sealed products, from the free [Open TCG API](https://openapi.tcgtracking.com/) (real TCGplayer prices; one request per set, never fails the run). Cardmarket prices for cards worth $15+ come from [TCGdex](https://tcgdex.dev).
 2. Records today's prices as price history. Prices before the switch to this source are kept and marked.
