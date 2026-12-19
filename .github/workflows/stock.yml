@@ -103,3 +103,29 @@ jobs:
           git add stock.json history.json
           git -c user.name="comps-bot" -c user.email="comps-bot@users.noreply.github.com" commit -qm "Nearby stock $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" stock
+
+  # GitHub sometimes drops scheduled runs, and this job's 15-minute schedule has been the reliable one.
+  # So it also makes sure prices stay fresh: if the last good "Prices & website" run is over 3 hours old
+  # and none is running, start one.
+  keep-prices-fresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'schedule'
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Start a price refresh when the last one is old
+        run: |
+          RUNS=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/data.yml/runs?per_page=20")
+          ACTIVE=$(echo "$RUNS" | jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          LAST=$(echo "$RUNS" | jq -r '[.workflow_runs[] | select(.conclusion == "success")][0].updated_at // empty')
+          AGE=999999
+          [ -n "$LAST" ] && AGE=$(( ($(date -u +%s) - $(date -u -d "$LAST" +%s)) / 60 ))
+          echo "Last good price run: ${LAST:-never} (${AGE} min ago); running now: $ACTIVE"
+          if [ "$ACTIVE" -eq 0 ] && [ "$AGE" -gt 180 ]; then
+            gh workflow run data.yml --repo "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}"
+            echo "Started a price refresh."
+          fi
