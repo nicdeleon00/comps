@@ -105,7 +105,7 @@ jobs:
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" stock
 
   # GitHub sometimes drops scheduled runs, and this job's 15-minute schedule has been the reliable one.
-  # So it also makes sure prices stay fresh: if the last good "Prices & website" run is over 3 hours old
+  # So it also makes sure prices stay fresh: if the last good "Prices & website" run is over 25 hours old
   # and none is running, start one.
   keep-prices-fresh:
     runs-on: ubuntu-latest
@@ -125,7 +125,7 @@ jobs:
           AGE=999999
           [ -n "$LAST" ] && AGE=$(( ($(date -u +%s) - $(date -u -d "$LAST" +%s)) / 60 ))
           echo "Last good price run: ${LAST:-never} (${AGE} min ago); running now: $ACTIVE"
-          if [ "$ACTIVE" -eq 0 ] && [ "$AGE" -gt 180 ]; then
+          if [ "$ACTIVE" -eq 0 ] && [ "$AGE" -gt 1500 ]; then
             gh workflow run data.yml --repo "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}"
             echo "Started a price refresh."
           fi
