@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { useData, put, invalidate, STATIC } from '../lib/api';
+import { useData, put, invalidate } from '../lib/api';
 import { Link } from '../lib/router';
 import { Field, MoneyInput, Segmented, toast } from '../components/ui';
 import { Header } from './shared';
 import { AccountPanel } from '../components/Account';
-import { PriceAlertsGroup } from '../components/PriceAlerts';
 
 type S = Record<string, any>;
 
@@ -66,7 +65,6 @@ export function SettingsPage() {
         <div class="g-foot"><button class="btn primary sm" onClick={save}>Save costs</button></div>
       </Group>
 
-      {STATIC && <PriceAlertsGroup />}
 
       <Group title="Appearance">
         <div class="g-row">

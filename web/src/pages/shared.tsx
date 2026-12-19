@@ -20,13 +20,16 @@ export function Header({ title, children, actions, demo }: { title: string; chil
 }
 
 export type DealsPane = 'undervalued' | 'grading' | 'marketplace';
-const DEALS_PANES: { value: DealsPane; label: string; href: string }[] = [
+// Raw → Graded is switched off for now (the Open TCG API has no graded prices). Its page and route stay: delete `hidden: true` to bring it back.
+const ALL_DEALS_PANES: { value: DealsPane; label: string; href: string; hidden?: boolean }[] = [
   { value: 'undervalued', label: 'Undervalued', href: '/deals' },
-  { value: 'grading', label: 'Raw → Graded', href: '/grading' },
+  { value: 'grading', label: 'Raw → Graded', href: '/grading', hidden: true },
   { value: 'marketplace', label: 'Marketplace', href: '/deals?kind=marketplace' },
 ];
 
-/** The three parts of Deals, named and ordered as in the iPhone app. */
+const DEALS_PANES = ALL_DEALS_PANES.filter((p) => !p.hidden);
+
+/** The parts of Deals, named and ordered as in the iPhone app. */
 export function DealsTabs({ value }: { value: DealsPane }) {
   return (
     <div class="toolbar">

@@ -18,7 +18,6 @@ struct SettingsView: View {
             Form {
                 AccountSection()
 
-                PriceAlertsSection()
 
                 Section {
                     Picker("Default condition", selection: $scanCondition) {

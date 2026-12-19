@@ -415,6 +415,16 @@ actor Catalog {
             }
         }
 
+        // A locked set means only that set: cards from other sets are not offered at all. (Jumbo is one
+        // lock for every Jumbo set, since the picker lists them as one.)
+        if let locked = context.lockedSet {
+            let lockJumbo = Jumbo.isJumbo(setName: sets[locked]?.name ?? "")
+            pool = pool.filter { i in
+                let id = cards[i].setId
+                return id == locked || (lockJumbo && Jumbo.isJumbo(setName: sets[id]?.name ?? ""))
+            }
+        }
+
         // Japanese text on the card means a Japanese card; otherwise English (when the catalog has any of that kind).
         // A name that reads clearly as an English card keeps it English (a few misread characters don't count).
         // Chinese cards follow the Japanese sets' numbering, so they're matched to Japanese cards first.

@@ -18,6 +18,8 @@ struct DealsView: View {
     private static let watchingKind = "watching"
 
     enum Pane: String, CaseIterable { case undervalued = "Undervalued", grading = "Raw → Graded", marketplace = "Marketplace" }
+    /// Raw → Graded is switched off for now (the Open TCG API has no graded prices). Its code stays: add `.grading` back here.
+    private static let panes: [Pane] = [.undervalued, .marketplace]
 
     private let kinds: [(String?, String)] = [(nil, "All"), ("listing", "Live listings"), ("dip", "Dips"), ("ask", "Low asks")]
 
@@ -25,6 +27,8 @@ struct DealsView: View {
         NavigationStack {
             content
                 .navigationTitle("Deals")
+                // An inline title: a large title collapsing under the controls bar made the page jump and overlap while scrolling.
+                .navigationBarTitleDisplayMode(.inline)
                 .topBarButtons()
                 .navigationDestination(for: CardSummary.self) { c in CardDetailView(cardID: c.id, preview: c) }
         }
@@ -33,7 +37,7 @@ struct DealsView: View {
     /// Kept outside the List: a horizontal chip bar inside a List row fights the list's own vertical scroll.
     private var controls: some View {
         VStack(spacing: 8) {
-                Picker("View", selection: $tab) { ForEach(Pane.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                Picker("View", selection: $tab) { ForEach(Self.panes, id: \.self) { Text($0.rawValue).tag($0) } }
                     .pickerStyle(.segmented)
                 if tab == .undervalued {
                     let n = Watchlist.shared.items.count

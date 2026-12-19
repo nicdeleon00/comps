@@ -269,7 +269,7 @@ struct SetPickerView: View {
                         .tint(.primary)
                     }
                 } footer: {
-                    Text("When a scan is a close call, cards from the locked set win.")
+                    Text("Scans only match cards from the locked set.")
                 }
                 Section {
                     ForEach(filtered) { s in
@@ -297,6 +297,9 @@ struct SetPickerView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
+            // The list just scrolls: the sheet stays put when you pull down (Cancel closes it).
+            .interactiveDismissDisabled()
+            .scrollBounceBehavior(.basedOnSize)
             .task {
                 await Catalog.shared.ensureLoaded()
                 sets = await Catalog.shared.setOptions()

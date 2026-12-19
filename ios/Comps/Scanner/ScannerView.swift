@@ -98,6 +98,7 @@ struct ScannerView: View {
         }
         .sheet(isPresented: $pickingSet) {
             SetPickerView(selection: $model.lockedSet)
+                .presentationDetents([.large])
         }
     }
 

@@ -543,14 +543,14 @@ final class ScannerModel {
         }
     }
 
-    /// The same card and printing as the scan just before it, within a few seconds.
-    /// (A second copy on purpose: raise the quantity in Review.)
+    /// The same card as the scan just before it, within 7 seconds (long enough for a slow hand to hold it
+    /// in view). A second copy on purpose: raise the quantity in Review.
     private func isRepeat(_ item: ScanItem) -> Bool {
         guard let card = item.choice?.card.id,
               let i = items.firstIndex(where: { $0.id == item.id }), i + 1 < items.count else { return false }
         let previous = items[i + 1]
-        return previous.choice?.card.id == card && previous.variant == item.variant
-            && item.scannedAt.timeIntervalSince(previous.scannedAt) < 8
+        return previous.choice?.card.id == card
+            && item.scannedAt.timeIntervalSince(previous.scannedAt) < 7
     }
 
     // MARK: Binder pages
