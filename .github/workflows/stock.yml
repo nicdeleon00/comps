@@ -110,7 +110,7 @@ jobs:
   keep-prices-fresh:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: github.event_name == 'schedule'
+    if: ${{ !inputs.test_zip }}
     permissions:
       actions: write
       contents: read
