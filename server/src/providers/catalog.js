@@ -131,7 +131,7 @@ export function mapPricing(body, known) {
   return out;
 }
 
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null);
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 100_000 ? Math.round(v * 100) / 100 : null);
 
 /** Tags one /sets row with its era and a usable release date, in the shape the catalog code expects. */
 export function prepareSets(sets) {
