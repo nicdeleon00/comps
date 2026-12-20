@@ -569,7 +569,7 @@ final class ScannerModel {
 
     /// The same physical card, even when the catalog lists it more than once (a reprint product or a promo
     /// copy has its own id): same id, or the same name, number and set size.
-    private static func sameCard(_ a: CatalogCard?, _ b: CatalogCard) -> Bool {
+    private static func sameCard(_ a: CardSummary?, _ b: CardSummary) -> Bool {
         guard let a else { return false }
         return a.id == b.id || (a.name == b.name && a.number == b.number && a.total == b.total)
     }
