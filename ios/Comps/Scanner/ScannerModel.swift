@@ -24,6 +24,8 @@ final class ScanItem: Identifiable {
     var language: String?
     var isChinese: Bool { language == "zh" }
     let scannedAt: Date
+    /// The last time this card was seen again and skipped as a repeat; the 7-second window runs from here, so a card held under the camera counts once.
+    var lastSeenAt: Date
 
     @ObservationIgnored var lines: [OCRLine] = []
     @ObservationIgnored var scan: CGImage?
@@ -38,6 +40,7 @@ final class ScanItem: Identifiable {
         self.photo = photo
         self.condition = condition
         self.scannedAt = scannedAt
+        self.lastSeenAt = scannedAt
     }
 
     /// A card brought back from the saved tray.
@@ -543,14 +546,25 @@ final class ScannerModel {
         }
     }
 
-    /// The same card as the scan just before it, within 7 seconds (long enough for a slow hand to hold it
-    /// in view). A second copy on purpose: raise the quantity in Review.
+    /// The same card as the scan just before it (or just after it, if that one finished matching first),
+    /// within 7 seconds, long enough for a slow hand to hold it in view. A second copy on purpose: raise
+    /// the quantity in Review. Reads finish in any order, so both neighbours are checked, and a skipped
+    /// repeat extends the window of the scan it repeats.
     private func isRepeat(_ item: ScanItem) -> Bool {
         guard let card = item.choice?.card.id,
-              let i = items.firstIndex(where: { $0.id == item.id }), i + 1 < items.count else { return false }
-        let previous = items[i + 1]
-        return previous.choice?.card.id == card
-            && item.scannedAt.timeIntervalSince(previous.scannedAt) < 7
+              let i = items.firstIndex(where: { $0.id == item.id }) else { return false }
+        if i + 1 < items.count {
+            let previous = items[i + 1]
+            if previous.choice?.card.id == card, item.scannedAt.timeIntervalSince(previous.lastSeenAt) < 7 {
+                previous.lastSeenAt = max(previous.lastSeenAt, item.scannedAt)
+                return true
+            }
+        }
+        if i > 0 {
+            let next = items[i - 1]
+            if next.choice?.card.id == card, next.scannedAt.timeIntervalSince(item.scannedAt) < 7 { return true }
+        }
+        return false
     }
 
     // MARK: Binder pages
