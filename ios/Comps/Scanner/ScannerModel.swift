@@ -551,20 +551,27 @@ final class ScannerModel {
     /// the quantity in Review. Reads finish in any order, so both neighbours are checked, and a skipped
     /// repeat extends the window of the scan it repeats.
     private func isRepeat(_ item: ScanItem) -> Bool {
-        guard let card = item.choice?.card.id,
+        guard let card = item.choice?.card,
               let i = items.firstIndex(where: { $0.id == item.id }) else { return false }
         if i + 1 < items.count {
             let previous = items[i + 1]
-            if previous.choice?.card.id == card, item.scannedAt.timeIntervalSince(previous.lastSeenAt) < 7 {
+            if Self.sameCard(previous.choice?.card, card), item.scannedAt.timeIntervalSince(previous.lastSeenAt) < 7 {
                 previous.lastSeenAt = max(previous.lastSeenAt, item.scannedAt)
                 return true
             }
         }
         if i > 0 {
             let next = items[i - 1]
-            if next.choice?.card.id == card, next.scannedAt.timeIntervalSince(item.scannedAt) < 7 { return true }
+            if Self.sameCard(next.choice?.card, card), next.scannedAt.timeIntervalSince(item.scannedAt) < 7 { return true }
         }
         return false
+    }
+
+    /// The same physical card, even when the catalog lists it more than once (a reprint product or a promo
+    /// copy has its own id): same id, or the same name, number and set size.
+    private static func sameCard(_ a: CatalogCard?, _ b: CatalogCard) -> Bool {
+        guard let a else { return false }
+        return a.id == b.id || (a.name == b.name && a.number == b.number && a.total == b.total)
     }
 
     // MARK: Binder pages
