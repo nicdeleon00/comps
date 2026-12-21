@@ -81,7 +81,6 @@ export interface Status {
   version: string;
   demo: boolean;
   providers: Record<string, { on: boolean; key?: boolean; cards?: number }>;
-  fx: { eurUsd: number; source: string };
   counts: { cards: number; valued: number; deals: number; spreads: number; listings: number; holdings: number };
   running: string | null;
   jobs: Job[];
@@ -172,7 +171,6 @@ export interface CardDetail {
   history: Record<string, [string, number | null, number | null, number | null][]>;
   rates: Rates & { era: string; custom: boolean };
   costs: Costs;
-  fx: number;
   signals: Deal[];
   listings: Listing[];
   holdings: Holding[];

@@ -33,15 +33,8 @@ CREATE TABLE IF NOT EXISTS sets (
   released TEXT,
   supplemental INTEGER,
   modified TEXT,
-  cards INTEGER,
-  tcgdex_id TEXT
+  cards INTEGER
 );
-
-CREATE TABLE IF NOT EXISTS tcgdex_map (
-  card_id TEXT PRIMARY KEY,
-  tcgdex_id TEXT,
-  checked_at INTEGER
-) WITHOUT ROWID;
 
 CREATE VIRTUAL TABLE IF NOT EXISTS cards_fts USING fts5(
   name, set_name, number,
@@ -70,16 +63,6 @@ CREATE TABLE IF NOT EXISTS quotes (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (card_id, variant, source)
 ) WITHOUT ROWID;
-
--- PriceCharting product <-> catalog card links (graded prices for catalog cards).
-CREATE TABLE IF NOT EXISTS links (
-  card_id TEXT NOT NULL,
-  variant TEXT NOT NULL,
-  pc_id TEXT NOT NULL,
-  confidence REAL NOT NULL,
-  PRIMARY KEY (card_id, variant)
-) WITHOUT ROWID;
-CREATE INDEX IF NOT EXISTS links_pc ON links(pc_id);
 
 -- Consolidated current valuation (USD) per card variant.
 CREATE TABLE IF NOT EXISTS valuations (
@@ -246,10 +229,11 @@ export function openDatabase(dataDir) {
   for (const [table, col, type] of [['valuations', 'change_7d_since', 'TEXT'], ['valuations', 'change_30d_since', 'TEXT']]) {
     if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
   }
-  // Open TCG API only: drop rows left by the retired price sources (Cardmarket via TCGdex, PriceCharting).
+  // Open TCG API only: clear what the retired price sources (Cardmarket via TCGdex, PriceCharting) left behind.
   db.exec(`DELETE FROM quotes WHERE source IN ('cardmarket', 'pricecharting');
-    DELETE FROM tcgdex_map;
-    DELETE FROM links;`);
+    DELETE FROM cards WHERE id LIKE 'pc:%';
+    DROP TABLE IF EXISTS links;
+    DROP TABLE IF EXISTS tcgdex_map;`);
   return wrap(db);
 }
 

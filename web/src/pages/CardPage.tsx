@@ -413,7 +413,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
 
           {v && v.sources.length > 0 && (
             <section class="section">
-              <div class="section-head"><h2>Sources</h2>{d && <span class="section-note">€1 = ${d.fx.toFixed(3)}</span>}</div>
+              <div class="section-head"><h2>Sources</h2></div>
               <div class="sources">
                 {v.sources.map((s) => (
                   <div class="source">

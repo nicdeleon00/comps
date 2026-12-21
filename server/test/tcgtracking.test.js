@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { openDatabase } from '../src/db.js';
 import { rebuildValuations } from '../src/engine/valuation.js';
 import { buildIndex } from '../src/catalogIndex.js';
-import { conditionsFromSkus, mergeCond, refreshTcgtracking, sealedFrom } from '../src/providers/tcgtracking.js';
+import { conditionsFromSkus, mergeCond, refreshTcgtracking, sealedFrom, variantFromSku } from '../src/providers/tcgtracking.js';
+import { mapPricing } from '../src/providers/catalog.js';
 
 const sample = JSON.parse(readFileSync(new URL('./fixtures/tcgtracking-skus.json', import.meta.url), 'utf8'));
 const card = (pid) => ({ id: `tcg:${pid}`, game: 'pokemon', name: `C${pid}`, setName: 'S', number: '1', printedTotal: '9', rarity: 'Rare', ext: { groupId: 23651, baseName: 'C' } });
@@ -96,4 +97,27 @@ test('changes are like for like across the source switch', async () => {
   assert.equal(v.change_7d_since, day(2));
   assert.equal(v.change_30d_since, day(2));
   assert.equal(db.get(`SELECT COUNT(*) n FROM history WHERE day = ?`, day(10)).n, 1, 'old history is kept');
+});
+
+test("a printing's key follows the API's stable id, not its name", () => {
+  const ids = new Map();
+  const names = new Map();
+  assert.equal(variantFromSku({ vid: 3, var: 'Holofoil' }, ids, names), 'holofoil');
+  // Renamed on their side, same id: the key a card's history is already under is kept.
+  assert.equal(variantFromSku({ vid: 3, var: 'Holo Foil' }, ids, names), 'holofoil');
+  // ...and /pricing, which has no ids, follows the names learned from /skus.
+  const [q] = mapPricing({ prices: { 42: { tcg: { 'Holo Foil': { market: 9 } } } } }, new Set(['tcg:42']), names);
+  assert.equal(q.variant, 'holofoil');
+});
+
+test('a row with no name falls back to the compact one, and a nameless, idless row is skipped', () => {
+  assert.equal(variantFromSku({ vid: 4, var_a: 'RH' }, new Map(), new Map()), 'rh');
+  assert.equal(variantFromSku({ cnd: 'LP' }, new Map(), new Map()), null);
+});
+
+test('no price is too high to keep (a sealed vintage box really does cost six figures)', () => {
+  const m = conditionsFromSkus({ products: { 7: { a: { cnd: 'LP', var: 'Normal', mkt: 450_000 } } } });
+  assert.deepEqual(m.get('7|normal'), { LP: 450_000 });
+  const [q] = mapPricing({ prices: { 7: { tcg: { Normal: { market: 450_000, low: 400_000 } } } } }, new Set(['tcg:7']));
+  assert.equal(q.data.market, 450_000);
 });

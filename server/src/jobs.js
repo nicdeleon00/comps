@@ -2,7 +2,6 @@
 // listing scan runs every `listingsHours`. Jobs never overlap.
 
 import { refreshTcgtracking } from './providers/tcgtracking.js';
-import { refreshFx } from './providers/fx.js';
 import { ebayConfigured } from './providers/ebay.js';
 import { rebuildValuations, compactHistory } from './engine/valuation.js';
 import { computeSpreads } from './engine/grading.js';
@@ -32,18 +31,16 @@ export function createJobs(db, settings) {
   /** Rebuild derived tables only (fast; no network). */
   function recompute() {
     const s = settings.get();
-    const fx = s.fxEurUsd;
     const costs = settings.grading();
-    const n = rebuildValuations(db, fx, { historyMinUsd: s.historyMinUsd });
+    const n = rebuildValuations(db, { historyMinUsd: s.historyMinUsd });
     computeSpreads(db, costs);
-    computeSignals(db, { fx, costs });
+    computeSignals(db, { costs });
     snapshotPortfolio(db);
     return n;
   }
 
   async function runCatalog() {
     const s = settings.get();
-    await step('fx', () => refreshFx(s, settings));
     await step('pokemon', (p) => refreshTcgtracking(db, s, p));
     await step('valuations', () => recompute());
     compactHistory(db);
@@ -53,7 +50,7 @@ export function createJobs(db, settings) {
     const s = settings.get();
     if (!ebayConfigured(s)) return;
     await step('ebay', () => scanListings(db, s));
-    await step('signals', () => computeSignals(db, { fx: s.fxEurUsd, costs: settings.grading() }));
+    await step('signals', () => computeSignals(db, { costs: settings.grading() }));
   }
 
   async function exclusive(name, fn) {

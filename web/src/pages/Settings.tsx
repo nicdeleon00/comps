@@ -7,6 +7,8 @@ import { AccountPanel } from '../components/Account';
 
 type S = Record<string, any>;
 
+const REPO = (import.meta.env.VITE_REPO as string | undefined) ?? '';
+
 function Group({ id, title, note, children }: { id?: string; title: string; note?: string; children: preact.ComponentChildren }) {
   return (
     <section class="group" id={id}>
@@ -65,6 +67,19 @@ export function SettingsPage() {
         <div class="g-foot"><button class="btn primary sm" onClick={save}>Save costs</button></div>
       </Group>
 
+
+      {REPO && (
+        <Group id="app" title="iPhone app" note="Scan cards and carry your collection. Sign in with the same account and everything stays in step.">
+          <div class="g-row">
+            <div class="g-main"><div class="g-title">Comps for iPhone</div><div class="g-desc">Install it with AltStore, SideStore or Sideloadly.</div></div>
+            <a class="btn primary sm" href={`https://github.com/${REPO}/releases/download/ios-latest/Comps.ipa`}>Download app</a>
+          </div>
+          <div class="g-row">
+            <div class="g-main"><div class="g-title">AltStore source</div><div class="g-desc">Add it once and the app updates itself.</div></div>
+            <a class="btn sm" href={`https://github.com/${REPO}/releases/download/ios-latest/altstore-source.json`} target="_blank" rel="noopener noreferrer">Open source file</a>
+          </div>
+        </Group>
+      )}
 
       <Group title="Appearance">
         <div class="g-row">

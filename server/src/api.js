@@ -145,7 +145,6 @@ function listSpreads(db, q) {
 
 function movers(db, dir, limit = 8) {
   const rows = db.all(`SELECT v.* FROM valuations v WHERE v.raw >= 5 AND v.confidence >= 0.5 AND v.change_7d IS NOT NULL
-      AND v.card_id NOT IN (SELECT pc_id FROM links)
     ORDER BY v.change_7d ${dir === 'up' ? 'DESC' : 'ASC'} LIMIT ?`, limit);
   const cards = cardsById(db, rows.map((r) => r.card_id));
   return rows.filter((v) => (dir === 'up' ? v.change_7d > 0 : v.change_7d < 0)).map((v) => cardOut(cards.get(v.card_id), v));
@@ -158,7 +157,6 @@ function cardDetail(db, settings, id) {
   const quotes = groupBy(db.all('SELECT * FROM quotes WHERE card_id = ?', id), (q) => q.variant);
   const costs = settings.grading();
   const rates = ratesFor(db, id, row.release_date);
-  const fx = settings.get().fxEurUsd;
   const variants = vals.map((v) => {
     const qs = (quotes.get(v.variant) ?? [])
       .filter((q) => q.source !== 'tcgtracking') // condition prices only: shown through `cond`, not as a price source
@@ -201,7 +199,6 @@ function cardDetail(db, settings, id) {
     priceSwitchDay: db.get(`SELECT value FROM settings WHERE key = 'priceSwitchDay'`)?.value ?? null,
     rates,
     costs,
-    fx,
     signals,
     listings,
     holdings,
@@ -294,7 +291,6 @@ function status(db, settings, jobs) {
       pokemon: { on: true },
       ebay: { on: ebayConfigured(s) },
     },
-    fx: { eurUsd: s.fxEurUsd, source: s._fxSource },
     priceSource: { name: 'Open TCG API', since: db.get(`SELECT value FROM settings WHERE key = 'priceSwitchDay'`)?.value ?? null },
     counts: counts(db),
     lanUrls: lanUrls(),
@@ -426,7 +422,7 @@ export function createApi({ db, settings, jobs }) {
     // Masked secrets coming back unchanged must not overwrite the real value.
     for (const [k, v] of Object.entries(patch)) if (typeof v === 'string' && v.startsWith('••••')) delete patch[k];
     settings.set(patch);
-    if (['gradingFee', 'gradingShipping', 'sellFeePct', 'sellFixed', 'fxEurUsd'].some((k) => k in patch)) jobs.recompute();
+    if (['gradingFee', 'gradingShipping', 'sellFeePct', 'sellFixed'].some((k) => k in patch)) jobs.recompute();
     return settings.public();
   });
 

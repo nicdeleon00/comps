@@ -97,8 +97,7 @@ export function computeSpreads(db, costs) {
   const overrides = new Map(db.all('SELECT * FROM gem_rates').map((r) => [r.card_id, r]));
   const rows = db.all(`
     SELECT v.*, c.release_date, c.game, c.set_name FROM valuations v JOIN cards c ON c.id = v.card_id
-    WHERE v.psa10 > 0 AND v.raw > 0
-      AND v.card_id NOT IN (SELECT pc_id FROM links)`);
+    WHERE v.psa10 > 0 AND v.raw > 0`);
   const t = Date.now();
   let n = 0;
   db.tx(() => {

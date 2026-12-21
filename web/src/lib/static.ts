@@ -342,7 +342,7 @@ async function cardDetail(id: string) {
     d = {
       card, ext: {}, set: { id: r[2], name: idx.sets[r[2]]?.[0], series: idx.sets[r[2]]?.[2] },
       variants: r[6].map((v) => ({ variant: v[0], label: v[0], price: v[1], priceLow: null, confidence: null, change7d: v[4], change7dSince: idx.changeSince ?? null, change30d: null, grades: v[2] || v[3] ? { g9: v[2], psa10: v[3] } : null, cond: v[5] ?? null, volume: null, sources: [], grading: null })),
-      history: {}, rates: { era: 'modern', custom: false, p10: 0.45, p9: 0.42, p8: 0.1 }, fx: 1, signals: [], listings: [],
+      history: {}, rates: { era: 'modern', custom: false, p10: 0.45, p9: 0.42, p8: 0.1 }, signals: [], listings: [],
       links: { tcgplayer: `https://www.tcgplayer.com/product/${r[0]}`, ebaySold: `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(`${r[1]} ${r[3] ?? ''}${japanese ? ' japanese' : ''}`)}&LH_Sold=1&LH_Complete=1` },
     };
   }

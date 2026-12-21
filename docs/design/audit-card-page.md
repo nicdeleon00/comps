@@ -1,5 +1,7 @@
 # Audit: checking a price on the website card page
 
+> Partly superseded (2026-12-21): the Cardmarket (EU) and PriceCharting rows, and the `€1 = $1.075` note, are gone with those price sources. The Open TCG API is the only source, so the Sources section lists it alone. The rest of this audit still applies.
+
 Flow: search a card → open its page → read the price, the grading block and the sources.
 Checked on the live site at 390 px (Umbreon VMAX 215/203, 2026-12-15). Owner of the fixes: Web.
 
