@@ -200,3 +200,20 @@ test('Jumbo cards get no Raw to Graded spread', async () => {
   computeSpreads(db, { grading: 25, shipping: 5, sellFee: 0.13 });
   assert.deepEqual(db.all('SELECT card_id FROM spreads').map((r) => r.card_id), ['tcg:1']);
 });
+
+test('history is thinned to daily, weekly for two years, then monthly, and never cut off', async () => {
+  const { openDatabase } = await import('../src/db.js');
+  const { compactHistory } = await import('../src/engine/valuation.js');
+  const db = openDatabase(':memory:');
+  const now = Date.UTC(2026, 11, 19);
+  const day = (n) => new Date(now - n * 86400_000).toISOString().slice(0, 10);
+  for (let n = 0; n <= 4 * 365; n++) db.run('INSERT INTO history (card_id, variant, day, raw) VALUES (?,?,?,?)', 'tcg:1', 'normal', day(n), 5 + (n % 7));
+  compactHistory(db, now);
+  const rows = db.all('SELECT day FROM history ORDER BY day').map((r) => r.day);
+  const age = (d) => Math.round((now - Date.parse(d)) / 86400_000);
+  assert.ok(rows.filter((d) => age(d) <= 120).length >= 120, 'every recent day is kept');
+  assert.ok(rows.filter((d) => age(d) > 120 && age(d) <= 730).every((d) => new Date(d).getUTCDay() === 1), 'weekly for two years');
+  assert.ok(rows.filter((d) => age(d) > 730).every((d) => new Date(d).getUTCDate() <= 7 && new Date(d).getUTCDay() === 1), 'monthly after that');
+  assert.ok(age(rows[0]) > 1300, 'the oldest points are still there');
+  assert.ok(rows.length < 400, `stays small: ${rows.length} points`);
+});

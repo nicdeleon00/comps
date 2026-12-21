@@ -98,11 +98,12 @@ function splitKey(key) {
   return [key.slice(0, i), key.slice(i + 1)];
 }
 
-/** Keeps daily points for 120 days, then one per week. */
-/** Thins old history: daily for 120 days, Mondays for a year, each month's first Monday before that. */
+/** Thins old history so it can run for years at a flat size: daily for 120 days, Mondays for two years,
+ *  then each month's first Monday, kept for good. (Per variant that is about 120 + 90 + 12 a year, so a
+ *  card page's file stays small however long the history gets.) */
 export function compactHistory(db, now = Date.now()) {
   let n = db.run(`DELETE FROM history WHERE day < ? AND strftime('%w', day) <> '1'`, daysAgo(120, now)).changes;
-  n += db.run(`DELETE FROM history WHERE day < ? AND CAST(strftime('%d', day) AS INTEGER) > 7`, daysAgo(365, now)).changes;
+  n += db.run(`DELETE FROM history WHERE day < ? AND CAST(strftime('%d', day) AS INTEGER) > 7`, daysAgo(730, now)).changes;
   return n;
 }
 
