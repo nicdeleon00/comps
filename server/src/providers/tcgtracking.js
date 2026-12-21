@@ -21,7 +21,6 @@ const MAX_ETAG = 200;
 const PLAYED = ['LP', 'MP', 'HP', 'DMG'];
 
 const MAX_PRICE = 100_000; // a real card or box never costs more; anything above is bad data
-const MAX_BODY = 15_000_000; // bytes of JSON accepted from one request
 const price = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= MAX_PRICE ? Math.round(v * 100) / 100 : null);
 
 /**
@@ -82,10 +81,7 @@ async function get(db, url, fetchImpl, withEtag) {
   const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(30_000) });
   if (res.status === 304) return { unchanged: true };
   if (!res.ok) throw new Error(`${res.status} for ${url.slice(BASE.length)}`);
-  const len = Number(res.headers.get('content-length'));
-  if (Number.isFinite(len) && len > MAX_BODY) throw new Error(`too big (${len} bytes) for ${url.slice(BASE.length)}`);
   const text = await res.text();
-  if (text.length > MAX_BODY) throw new Error(`too big for ${url.slice(BASE.length)}`);
   const body = JSON.parse(text);
   const etag = res.headers.get('etag');
   if (withEtag && typeof etag === 'string' && etag.length > 0 && etag.length <= MAX_ETAG) db.run(`INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, etagKey(url), JSON.stringify({ etag }));
