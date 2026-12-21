@@ -176,7 +176,8 @@ function HostedSettings() {
           <div class="g-foot"><button class="btn sm" onClick={() => { try { localStorage.removeItem('comps.owner'); } catch {} setOwner(false); }}>Hide owner tools</button></div>
         </Group>
       )}
-      <p class="set-foot">Prices from the Open TCG API (TCGplayer market prices) and Cardmarket via TCGdex. Signed in, your collection, watchlist and settings are kept in your account; signed out, they stay in this browser.</p>
+      <p class="set-foot">Prices: <a href="https://openapi.tcgtracking.com/" target="_blank" rel="noopener noreferrer">Open TCG API</a> (TCGplayer market prices), Cardmarket via TCGdex.</p>
+      <p class="set-foot">Signed in, your collection, watchlist and settings are kept in your account; signed out, they stay in this browser.</p>
     </div>
   );
 }
