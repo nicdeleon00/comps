@@ -1,7 +1,7 @@
 // Consolidates every source's quote for a card variant into one fair market
 // value (USD), a confidence score, graded values, and short-term change.
 
-import { median, clamp, day, daysAgo, safeJSON, groupBy } from '../lib/util.js';
+import { clamp, day, daysAgo, safeJSON, groupBy } from '../lib/util.js';
 
 /** Pure: one card variant's Open TCG API quote (stored as source 'tcgplayer') -> valuation fields.
  *  The price is the API's market price as given; a market price plus a low ask rates higher than a lone mid. */
