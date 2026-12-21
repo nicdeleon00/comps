@@ -3,7 +3,7 @@ import { useData, post, patch, del, invalidate } from '../lib/api';
 import { Link, navigate } from '../lib/router';
 import { money, num, cardHref } from '../lib/format';
 import type { Holding } from '../lib/types';
-import { slotsBySet, ownedMap, withOwned, progress, slotDone, type CatalogIndex, type Slot, type Printing, type Mode, type Progress } from '../lib/masterset';
+import { slotsBySet, ownedMap, withOwned, progress, slotDone, slotPrice, type CatalogIndex, type Slot, type Printing, type Mode, type Progress } from '../lib/masterset';
 import { Thumb } from '../components/Thumb';
 import { Segmented, Empty, SkRows, Sheet, toast } from '../components/ui';
 import { IconChecklist, IconPlus, IconSearch } from '../components/icons';
@@ -152,7 +152,7 @@ export function MasterSetPage({ id }: { id: string }) {
     let xs = slots;
     if (filter === 'missing') xs = xs.filter((s) => !slotDone(s, mode));
     if (filter === 'have') xs = xs.filter((s) => s.printings.some((x) => x.have > 0));
-    if (sort === 'price') xs = [...xs].sort((a, b) => missingCost(b, mode) - missingCost(a, mode) || worth(b) - worth(a));
+    if (sort === 'price') xs = [...xs].sort((a, b) => (slotPrice(b, mode).price ?? -1) - (slotPrice(a, mode).price ?? -1));
     return xs;
   }, [slots, filter, sort, mode]);
   const set = m.idx?.sets[id];
@@ -160,6 +160,7 @@ export function MasterSetPage({ id }: { id: string }) {
 
   if (m.idx && !set) return <div class="page"><Empty title="Set not found" /></div>;
   const done = p.total > 0 && p.owned >= p.total;
+  const unit = mode === 'master' ? 'printings' : 'cards';
 
   return (
     <div class="page">
@@ -177,27 +178,23 @@ export function MasterSetPage({ id }: { id: string }) {
         <>
           <div class="ms-stats">
             <div class="ms-stat">
-              <span>{mode === 'master' ? 'Printings collected' : 'Cards collected'}</span>
-              <b class="num">{num(p.owned)}<small> / {num(p.total)}</small></b>
-              <Bar p={p} />
-              <small class="num">{done ? 'Complete' : `${pctText(p)} · ${num(p.total - p.owned)} to go`}</small>
+              <span>Set value</span>
+              <b class="num">{p.full > 0 ? money(p.full) : 'No prices yet'}</b>
+              <small>{p.unpriced ? `${num(p.total - p.unpriced)} of ${num(p.total)} ${unit} priced` : mode === 'master' ? 'Near Mint prices' : 'Cheapest printing of each card.'}</small>
             </div>
             <div class="ms-stat">
-              <span>Your set's value</span>
+              <span>You own</span>
               <b class="num">{money(p.value)}</b>
-              <small>One of each you have, raw</small>
+              <small class="num">{num(p.owned)} of {num(p.total)} {unit}</small>
             </div>
             <div class="ms-stat">
-              <span>Cost to complete</span>
-              <b class="num">{done ? '—' : money(p.toComplete)}</b>
-              <small>{p.unpriced ? `${num(p.unpriced)} without a price yet` : mode === 'master' ? 'Every missing printing' : 'Cheapest printing of each'}</small>
-            </div>
-            <div class="ms-stat">
-              <span>{mode === 'master' ? 'Full master set' : 'Full set'}</span>
-              <b class="num">{money(p.full)}</b>
-              <small>At today's raw prices</small>
+              <span>Missing</span>
+              <b class={`num ${done ? 'up' : ''}`}>{done ? 'Complete' : money(p.toComplete)}</b>
+              <small class="num">{done ? 'You have every card here.' : `${num(p.total - p.owned)} ${unit} to go`}</small>
             </div>
           </div>
+          {p.unpriced > 0 && <p class="muted ms-note">{num(p.unpriced)} {p.unpriced === 1 ? `${unit.replace(/s$/, '')} has` : `${unit} have`} no price yet. They're not in these totals.</p>}
+          <p class="muted ms-note">Near Mint prices. Your own copies aren't priced here: see Collection for what they're worth.</p>
 
           <div class="toolbar">
             <Segmented value={mode} options={MODES} onChange={setMode} label="Count" />
@@ -205,7 +202,7 @@ export function MasterSetPage({ id }: { id: string }) {
             <span class="spacer" />
             <select class="select" value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as 'number' | 'price')} aria-label="Sort">
               <option value="number">Card number</option>
-              <option value="price">Most to buy</option>
+              <option value="price">Price: high to low</option>
             </select>
           </div>
 
@@ -224,18 +221,10 @@ export function MasterSetPage({ id }: { id: string }) {
   );
 }
 
-const missingCost = (s: Slot, mode: Mode) => {
-  const miss = s.printings.filter((x) => !x.have && x.price != null).map((x) => x.price!);
-  if (!miss.length) return 0;
-  if (mode === 'base') return s.printings.some((x) => x.have) ? 0 : Math.min(...miss);
-  return miss.reduce((a, b) => a + b, 0);
-};
-const worth = (s: Slot) => Math.max(0, ...s.printings.map((x) => x.price ?? 0));
-
 function SlotTile({ s, mode, i, onOpen }: { s: Slot; mode: Mode; i: number; onOpen: () => void }) {
   const any = s.printings.some((x) => x.have > 0);
   const done = slotDone(s, mode);
-  const cost = missingCost(s, mode);
+  const sp = slotPrice(s, mode);
   return (
     <button type="button" class={`binder-card ms-slot enter ${any ? '' : 'none'} ${done ? 'done' : ''}`} style={{ '--i': Math.min(i, 24) }} onClick={onOpen}
       aria-label={`${s.name} #${s.number}: ${s.printings.filter((x) => x.have).length} of ${s.printings.length} printings`}>
@@ -247,7 +236,7 @@ function SlotTile({ s, mode, i, onOpen }: { s: Slot; mode: Mode; i: number; onOp
         <div class="binder-name ellipsis">{s.name}</div>
         <div class="binder-row">
           <span class="muted num">#{s.number}</span>
-          <b class="num">{done ? <span class="up">Have</span> : money(cost)}</b>
+          <b class="num">{sp.price == null ? <span class="muted">No price yet</span> : <>{done && <small class="up have-tag">Have </small>}{money(sp.price)}{sp.count > 1 && <small class="muted"> · {sp.count} printings</small>}</>}</b>
         </div>
         <div class="pchips">
           {s.printings.map((x) => <span class={`pchip ${x.have ? 'have' : ''}`} title={`${x.label}${x.have ? ' · have' : ''}`}>{x.short}</span>)}
@@ -293,7 +282,7 @@ function SlotSheet({ slot, items, onClose }: { slot: Slot; items: Holding[]; onC
                   <span class={`pchip ${x.have ? 'have' : ''}`} aria-hidden="true">{x.short}</span>
                   <div class="ms-p-main">
                     <div class="ms-p-name">{x.label}</div>
-                    <div class="row-sub num">{x.price != null ? money(x.price) : 'No price yet'}</div>
+                    <div class="row-sub num">{x.price != null ? <>{money(x.price)} · <span class="muted">Near Mint</span></> : 'No price yet'}</div>
                   </div>
                   {x.have ? (
                     <div class="stepper" role="group" aria-label={`${x.label} copies`}>
@@ -308,7 +297,8 @@ function SlotSheet({ slot, items, onClose }: { slot: Slot; items: Holding[]; onC
               );
             })}
           </ul>
-          <p class="muted ms-note">Marking a printing adds a near-mint copy to your collection; edit it there for condition, grade or cost.</p>
+          <p class="muted ms-note">Prices are Near Mint. If you own a played copy, Collection prices it by its condition when we have that price.</p>
+          <p class="muted ms-note">Marking a printing adds a Near Mint copy to your collection; edit it there for condition, grade or cost.</p>
         </div>
       </div>
     </Sheet>

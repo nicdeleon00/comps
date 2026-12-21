@@ -190,3 +190,16 @@ export function progress(slots: Slot[], mode: Mode): Progress {
 
 /** A slot is done when you have every printing (master) or any printing (base). */
 export const slotDone = (s: Slot, mode: Mode) => (mode === 'master' ? s.printings.every((p) => p.have > 0) : s.printings.some((p) => p.have > 0));
+
+/** The price a slot shows (docs/design/masterset-values.md): owned or missing, real prices only. `count` is how many missing printings it adds up. */
+export function slotPrice(s: Slot, mode: Mode): { price: number | null; count: number; owned: boolean } {
+  const owned = slotDone(s, mode);
+  const priced = (xs: Printing[]) => xs.filter((x) => x.price != null).map((x) => x.price!);
+  if (owned) {
+    const mine = priced(mode === 'master' ? s.printings : s.printings.filter((x) => x.have > 0));
+    return { price: mine.length ? cents(mode === 'master' ? mine.reduce((a, b) => a + b, 0) : Math.max(...mine)) : null, count: 0, owned };
+  }
+  const miss = priced(s.printings.filter((x) => !(x.have > 0)));
+  if (!miss.length) return { price: null, count: 0, owned };
+  return mode === 'master' ? { price: cents(miss.reduce((a, b) => a + b, 0)), count: miss.length, owned } : { price: Math.min(...miss), count: 1, owned };
+}

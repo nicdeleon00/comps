@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitName, slotsBySet, ownedMap, withOwned, progress, slotDone, compareNumbers } from '../../web/src/lib/masterset.ts';
+import { splitName, slotsBySet, ownedMap, withOwned, progress, slotDone, slotPrice, compareNumbers } from '../../web/src/lib/masterset.ts';
 
 const v = (variant, raw) => [variant, raw, null, null, null];
 const idx = {
@@ -57,4 +57,14 @@ test('progress counts what you have, its value and the cost to finish', () => {
 
 test('card numbers sort like a binder', () => {
   assert.deepEqual(['TG02', '10', '2', '001', 'TG10', '100'].sort(compareNumbers), ['001', '2', '10', '100', 'TG02', 'TG10']);
+});
+
+test('a slot always shows a real price: owned or missing, never a guess', () => {
+  const owned = ownedMap([{ cardId: 'tcg:10', variantResolved: 'normal', quantity: 1 }]);
+  const slots = withOwned(slotsBySet(idx).get('1'), owned);
+  const by = (n) => slots.find((s) => s.number === n);
+  assert.deepEqual(slotPrice(by('074'), 'base'), { price: 0.25, count: 0, owned: true });
+  assert.deepEqual(slotPrice(by('074'), 'master'), { price: 13.55, count: 3, owned: false }, 'sum of the three missing printings');
+  assert.deepEqual(slotPrice(by('161'), 'base'), { price: 1100, count: 1, owned: false });
+  assert.deepEqual(slotPrice(by('006'), 'master'), { price: null, count: 0, owned: false }, 'no price stays no price');
 });
