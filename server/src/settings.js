@@ -15,7 +15,6 @@ const DEFAULTS = {
   gradingShipping: 5,
   sellFeePct: 13.25,
   sellFixed: 0.4,
-  fxEurUsd: 1.1,
 };
 
 const ENV = {

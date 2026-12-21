@@ -21,9 +21,9 @@ export function scoreSignal({ discount, upside, confidence, kind }) {
 
 const r2 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
 
-export function computeSignals(db, { fx, costs }) {
+export function computeSignals(db, { costs }) {
   const vals = db.all(`SELECT v.*, c.game, c.release_date, c.name FROM valuations v JOIN cards c ON c.id = v.card_id
-    WHERE v.card_id NOT IN (SELECT pc_id FROM links)`);
+`);
   const valByKey = new Map(vals.map((v) => [`${v.card_id}|${v.variant}`, v]));
   const quotes = groupBy(
     db.all(`SELECT card_id, variant, source, data FROM quotes WHERE source = 'tcgplayer'`),

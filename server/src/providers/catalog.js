@@ -115,15 +115,19 @@ export function mapProduct(p, set) {
   };
 }
 
-/** One /pricing answer to quotes: market and low per printing. Only real market prices count. */
-export function mapPricing(body, known) {
+/**
+ * One /pricing answer to quotes: market and low per printing. Only real market prices count.
+ * `names` is the printing-name -> key map learned from /skus (which carries the API's stable `vid`),
+ * so a printing renamed on their side keeps the key its history is already under.
+ */
+export function mapPricing(body, known, names) {
   const out = [];
   for (const [pid, row] of Object.entries(body?.prices ?? {})) {
     if (!known.has(`tcg:${pid}`)) continue;
     for (const [sub, v] of Object.entries(row?.tcg ?? {})) {
       const market = num(v?.market);
       if (market == null) continue;
-      const vk = variantKey(sub);
+      const vk = names?.get(sub) ?? variantKey(sub);
       if (!vk || vk.length > 40) continue;
       out.push({ cardId: `tcg:${pid}`, variant: vk, source: 'tcgplayer', currency: 'USD', data: { market, low: num(v?.low) } });
     }
@@ -131,7 +135,7 @@ export function mapPricing(body, known) {
   return out;
 }
 
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 100_000 ? Math.round(v * 100) / 100 : null);
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null);
 
 /** Tags one /sets row with its era and a usable release date, in the shape the catalog code expects. */
 export function prepareSets(sets) {

@@ -220,7 +220,6 @@ struct DetailLinks: Decodable, Hashable {
     var ebaySold: String?
     var ebayGraded: String?
     var tcgplayer: String?
-    var pricecharting: String?
 }
 
 struct Listing: Decodable, Hashable, Identifiable {

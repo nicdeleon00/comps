@@ -57,7 +57,7 @@ export async function exportStatic({ db, api, outDir, minDetailUsd = 1 }) {
   for (const s of sets.items) write(outDir, `sets/${s.id}.json`, await get(`/api/sets/${s.id}`));
 
   // Card detail, sharded so one card page loads one small file.
-  const ids = db.all(`SELECT DISTINCT card_id FROM valuations WHERE (raw >= ? OR psa10 IS NOT NULL) AND card_id NOT LIKE 'pc:%'`, minDetailUsd).map((r) => r.card_id);
+  const ids = db.all(`SELECT DISTINCT card_id FROM valuations WHERE (raw >= ? OR psa10 IS NOT NULL)`, minDetailUsd).map((r) => r.card_id);
   const shards = Array.from({ length: SHARDS }, () => ({}));
   for (const id of ids) {
     const d = await get(`/api/cards/${encodeURIComponent(id)}`);

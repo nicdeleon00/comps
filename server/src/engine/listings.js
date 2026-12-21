@@ -84,7 +84,7 @@ function pickCandidates(db, limit) {
       SELECT s.card_id, s.variant, 2, s.profit FROM spreads s WHERE s.profit > 20 AND COALESCE(s.volume, 10) >= 4
       UNION ALL
       SELECT v.card_id, v.variant, 1, v.raw * v.confidence FROM valuations v
-        WHERE v.raw >= 20 AND v.confidence >= 0.6 AND v.card_id NOT IN (SELECT pc_id FROM links)
+        WHERE v.raw >= 20 AND v.confidence >= 0.6
     ) ORDER BY pri DESC, sortv DESC`);
   const seen = new Set();
   const out = [];

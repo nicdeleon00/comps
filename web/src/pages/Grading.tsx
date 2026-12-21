@@ -35,7 +35,7 @@ export function GradingPage() {
   }, [draft]);
   const items = [...(data?.items ?? []), ...more];
   const st = settings.data;
-  const graded = status.data?.providers.graded ?? status.data?.providers.pricecharting;
+  const graded = status.data?.providers.graded;
   const noPc = status.data && !graded?.on && !status.data.demo;
   const learning = status.data && graded?.on && (graded.cards ?? 0) < 1500;
 
@@ -82,7 +82,7 @@ export function GradingPage() {
       {loading && !data && <SkRows n={8} />}
       {data && !items.length && (
         <Empty icon={<IconSlab size={26} />} title={noPc ? 'No graded prices yet' : learning ? 'Still learning graded prices' : 'No profitable spreads with these filters'}>
-          {noPc ? 'The Open TCG API, our price source, has no graded prices. Connect PriceCharting in Settings to see Raw to Graded spreads.'
+          {noPc ? 'Our price source, the Open TCG API, has no graded prices, so there is nothing to compare a raw price with yet.'
             : learning ? `Graded prices are known for ${graded?.cards ?? 0} cards so far. Spreads appear as they are learned.`
             : 'Loosen the filters, or lower your grading costs in Settings if you have a cheaper tier.'}
         </Empty>

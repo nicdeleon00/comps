@@ -13,13 +13,13 @@ export function searchCatalog(db, q, { limit = 30 } = {}) {
   if (numMatch && !toks.length) {
     const nv = numVariants(numMatch[1]);
     return db.all(`SELECT c.*, (SELECT MAX(raw) FROM valuations v WHERE v.card_id = c.id) AS best FROM cards c
-      WHERE upper(ltrim(number, '0')) IN (${nv.map(() => '?').join(',')}) AND c.id NOT IN (SELECT pc_id FROM links) LIMIT ?`, ...nv, limit);
+      WHERE upper(ltrim(number, '0')) IN (${nv.map(() => '?').join(',')}) LIMIT ?`, ...nv, limit);
   }
   if (!toks.length) return [];
   const fts = toks.map((t) => `"${t}"*`).join(' ');
   const rows = db.all(`SELECT c.*, (SELECT MAX(raw) FROM valuations v WHERE v.card_id = c.id) AS best
     FROM cards_fts JOIN cards c ON c.rowid = cards_fts.rowid
-    WHERE cards_fts MATCH ? AND c.id NOT IN (SELECT pc_id FROM links)
+    WHERE cards_fts MATCH ?
     ORDER BY bm25(cards_fts, 10.0, 2.0, 4.0) LIMIT 200`, fts);
   const nq = norm(q);
   const filtered = numMatch ? rows.filter((r) => numVariants(numMatch[1]).includes(String(r.number ?? '').toUpperCase().replace(/^0+/, ''))) : rows;

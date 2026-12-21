@@ -28,7 +28,7 @@ export function valuate(quotes) {
 const r2 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
 
 /** Rebuilds the valuations table and appends today's history point. */
-export function rebuildValuations(db, fx, { historyMinUsd = 0 } = {}) {
+export function rebuildValuations(db, { historyMinUsd = 0 } = {}) {
   // The Open TCG API is the only price source (it is stored as source 'tcgplayer').
   const quotes = db.all("SELECT card_id, variant, source, currency, data FROM quotes WHERE source = 'tcgplayer'").map((q) => ({ ...q, data: safeJSON(q.data, {}) }));
   const groups = groupBy(quotes, (q) => `${q.card_id}|${q.variant}`);

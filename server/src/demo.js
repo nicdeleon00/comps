@@ -74,7 +74,6 @@ export function seedDemo(db, settings) {
   const cards = [];
   const quotes = [];
   const histories = []; // [cardId, variant, endRaw, endG9, endG10, drift]
-  const fx = 1.08;
   const now = Date.now();
 
   const setById = new Map(SETS.map(([gid, name, code, series, released]) => [gid, { gid, name, code, series, released }]));
@@ -172,5 +171,5 @@ export function seedDemo(db, settings) {
     }
   });
 
-  settings.set({ _demo: '1', fxEurUsd: fx, _fxSource: 'sample' });
+  settings.set({ _demo: '1' });
 }

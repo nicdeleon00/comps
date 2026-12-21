@@ -20,22 +20,41 @@ const MAX_VARIANT = 40;
 const MAX_ETAG = 200;
 const PLAYED = ['LP', 'MP', 'HP', 'DMG'];
 
-const MAX_PRICE = 100_000; // a real card or box never costs more; anything above is bad data
-const price = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= MAX_PRICE ? Math.round(v * 100) / 100 : null);
+// No price ceiling: a sealed vintage box or a grail card really can cost six figures.
+const price = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null);
+
+/**
+ * The key a printing is stored under, chosen by the API's stable variant id (`vid`, the same number in
+ * every set: 1 Normal, 3 Holofoil, 4 Reverse Holofoil). Once an id has a key, that key is kept, so a
+ * printing renamed on their side can't orphan a card's history. `var` is the name a person reads and
+ * `var_a` ("N", "H", "RH") is the compact fallback for a row that has no `var`.
+ * `ids` (vid -> key) and `names` (name -> key) are updated as new printings turn up.
+ */
+export function variantFromSku(r, ids, names) {
+  const vid = Number.isInteger(r?.vid) ? r.vid : null;
+  const name = typeof r?.var === 'string' && r.var ? r.var : null;
+  const known = (vid != null && ids?.get(vid)) || (name && names?.get(name)) || null;
+  const key = known ?? (name || r?.var_a ? variantKey(name ?? r.var_a) : null);
+  if (!key || key.length > MAX_VARIANT) return null;
+  if (vid != null) ids?.set(vid, key);
+  if (name) names?.set(name, key);
+  return key;
+}
 
 /**
  * One /skus answer to per-product, per-printing condition prices:
  * Map<"productId|variant", { LP?, MP?, HP?, DMG? }>. Only English rows with a real market price count.
  */
-export function conditionsFromSkus(body) {
+export function conditionsFromSkus(body, ids = new Map(), names = new Map()) {
   const out = new Map();
   for (const [pid, skus] of Object.entries(body?.products ?? {})) {
     for (const r of Object.values(skus ?? {})) {
-      if (!r || (r.lng && r.lng !== 'EN') || !PLAYED.includes(r.cnd)) continue;
+      if (!r || (r.lng && r.lng !== 'EN')) continue;
+      // Every row teaches us its printing's key, so Near Mint rows count even though their price comes from /pricing.
+      const vk = variantFromSku(r, ids, names);
+      if (!vk || !PLAYED.includes(r.cnd)) continue;
       const p = price(r.mkt);
-      if (p == null || !r.var) continue;
-      const vk = variantKey(r.var);
-      if (!vk || vk.length > MAX_VARIANT) continue;
+      if (p == null) continue;
       const key = `${pid}|${vk}`;
       (out.get(key) ?? out.set(key, {}).get(key))[r.cnd] = p;
     }
@@ -73,6 +92,18 @@ export function mergeCond(tracking) {
 }
 
 const etagKey = (url) => `_tcgtrackingEtag:${url.slice(BASE.length)}`;
+const VARIANT_IDS = '_tcgtrackingVariantIds';
+
+/** The learned printing keys: by the API's stable `vid`, and by printing name for /pricing. */
+function readVariantIds(db) {
+  const v = safeJSON(db.get(`SELECT value FROM settings WHERE key = ?`, VARIANT_IDS)?.value, null);
+  return { ids: new Map(Object.entries(v?.ids ?? {}).map(([k, x]) => [Number(k), x])), names: new Map(Object.entries(v?.names ?? {})) };
+}
+
+function writeVariantIds(db, { ids, names }) {
+  db.run(`INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    VARIANT_IDS, JSON.stringify({ ids: Object.fromEntries(ids), names: Object.fromEntries(names) }));
+}
 
 async function get(db, url, fetchImpl, withEtag) {
   const headers = { 'User-Agent': UA, Accept: 'application/json' };
@@ -88,7 +119,7 @@ async function get(db, url, fetchImpl, withEtag) {
   return { body };
 }
 
-/** Counts cards (printings) with played-condition prices from either source. */
+/** Counts printings with played-condition prices. */
 export function coverage(db) {
   const seen = new Set();
   for (const q of db.all(`SELECT card_id, variant, data FROM quotes WHERE source = '${SOURCE}' AND data LIKE '%"cond"%'`)) {
@@ -112,6 +143,7 @@ export async function refreshTcgtracking(db, settings, progress = () => {}, { fe
     const list = prepareSets((all.body?.sets ?? []).filter((s) => Number.isInteger(s?.id) && (s.product_count > 0 || s.sku_count > 0)));
     if (!list.length) throw new Error('no sets listed');
     const prev = new Map(db.all('SELECT id, modified, cards FROM sets').map((r) => [r.id, r]));
+    const variants = readVariantIds(db);
     // Newest changes first, so a time cap drops the least useful work.
     list.sort((a, b) => String(b.pricing_modified ?? '').localeCompare(String(a.pricing_modified ?? '')));
     for (const [i, s] of list.entries()) {
@@ -138,21 +170,20 @@ export async function refreshTcgtracking(db, settings, progress = () => {}, { fe
         const pr = await get(db, `${BASE}/${POKEMON}/sets/${s.id}/pricing`, fetchImpl, true);
         if (pr.unchanged) unchanged++;
         else {
-          priced += upsertQuotes(db, mapPricing(pr.body, known).map((q) => ({ ...q, updatedAt: now })));
-          await refreshSealed(db, s, pr.body, fetchImpl, now);
-        }
-        // Prices per condition, only when the set's prices changed.
-        if (!pr.unchanged) {
+          // Prices per condition first: /skus carries the stable printing ids, so both endpoints
+          // then agree on the key a printing is stored under.
           const sk = await get(db, `${BASE}/${POKEMON}/sets/${s.id}/skus`, fetchImpl, true);
           if (sk.body) {
             const rows = [];
-            for (const [key, cond] of conditionsFromSkus(sk.body)) {
+            for (const [key, cond] of conditionsFromSkus(sk.body, variants.ids, variants.names)) {
               const [pid, variant] = key.split('|');
               if (!known.has(`tcg:${pid}`)) continue;
               rows.push({ cardId: `tcg:${pid}`, variant, source: SOURCE, currency: 'USD', data: { cond, fetchedAt: now }, updatedAt: now });
             }
             conds += upsertQuotes(db, rows);
           }
+          priced += upsertQuotes(db, mapPricing(pr.body, known, variants.names).map((q) => ({ ...q, updatedAt: now })));
+          await refreshSealed(db, s, pr.body, fetchImpl, now);
         }
       } catch (e) {
         log.warn(`tcgtracking: set ${s.id}: ${e.message}`);
@@ -160,6 +191,7 @@ export async function refreshTcgtracking(db, settings, progress = () => {}, { fe
       progress(i + 1, list.length);
       if (pause) await sleep(pause);
     }
+    writeVariantIds(db, variants);
   } catch (e) {
     log.warn(`tcgtracking: skipped (${e.message})`);
     return 0;
