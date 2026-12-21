@@ -2,6 +2,10 @@
 
 Newest first. A few plain-English lines per Manager run: what shipped, what's next, what's blocked.
 
+## 2026-12-21
+
+- Master Set values are live on the website: set value, what you own, what's missing, and a price on every slot (real prices only, Near Mint where that's all we have). It had no screenshots, so please look at the Master Sets page. The app version comes next.
+
 ## 2026-12-19
 
 - Prices now come only from the free Open TCG API (#128). The old Cardmarket and PriceCharting sources are gone, and the live prices match the API to the cent.
