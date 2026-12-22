@@ -39,12 +39,13 @@ export const IconPencil = make(<><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" 
 
 /** The Comps mark: a graded slab with a price line in the window. */
 export function Mark({ size = 26 }: { size?: number }) {
+  // A card and the line of its price. Drawn, not filled: it sits beside the wordmark like a printer's
+  // ornament rather than an app icon.
   return (
-    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true">
-      <rect width="26" height="26" rx="6.5" fill="currentColor" />
-      <rect x="8.3" y="4.4" width="9.4" height="17.2" rx="1.6" fill="none" stroke="var(--bg)" stroke-width="1.3" />
-      <rect x="9.6" y="5.7" width="6.8" height="2" rx=".6" fill="var(--bg)" />
-      <path d="M10.6 17.6l1.9-2.1 1.3 1 2-2.8" fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.6" y="2.9" width="16.8" height="20.2" rx="2.4" stroke-width="1.5" />
+      <path d="M7.9 16.6l3.4-4 2.6 2.1 4.2-5.4" stroke-width="1.5" />
+      <path d="M7.9 19.9h4.4" stroke-width="1.5" opacity=".45" />
     </svg>
   );
 }

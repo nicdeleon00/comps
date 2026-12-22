@@ -56,8 +56,10 @@ export function computeSignals(db, { costs }) {
     }
   }
 
-  // 2. Dips versus our own 30-day history.
-  const since = daysAgo(32);
+  // 2. Dips versus our own 30-day history. Only days priced by the source we use now count: a
+  //    median that mixes in a retired source's prices invents discounts that were never real.
+  const switchDay = db.get("SELECT value FROM settings WHERE key = 'priceSwitchDay'")?.value ?? '';
+  const since = daysAgo(32) > switchDay ? daysAgo(32) : switchDay;
   const recent = daysAgo(2);
   const hist = groupBy(db.all('SELECT card_id, variant, day, raw FROM history WHERE day >= ? AND raw > 0', since), (h) => `${h.card_id}|${h.variant}`);
   for (const [key, pts] of hist) {

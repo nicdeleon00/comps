@@ -100,10 +100,6 @@ export async function addToList(kind: 'have' | 'want', cards: TradeCard[]) {
   }
   changed();
 }
-export async function updateListCard(id: string, patch: Partial<Pick<ListCard, 'quantity' | 'note' | 'condition'>>) {
-  await rest(`trade_cards?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
-  changed();
-}
 export async function removeFromList(ids: string[]) {
   if (!ids.length) return;
   await rest(`trade_cards?id=in.(${ids.join(',')})`, { method: 'DELETE' });

@@ -46,8 +46,3 @@ export async function getJSON(url, opts) {
   const res = await request(url, opts);
   return res.json();
 }
-
-export async function getText(url, opts) {
-  const res = await request(url, { ...opts, headers: { Accept: '*/*', ...(opts?.headers ?? {}) } });
-  return res.text();
-}

@@ -26,8 +26,6 @@ export type SharedTradeCard = Omit<SharedCard, 'id' | 'custom_value' | 'added_at
 
 export const shareUrl = (token: string) => `${location.origin}${BASE}/s/${token}`;
 export const appUrl = (token: string) => `comps://share/${token}`;
-/** The code in a pasted link or code ("…/s/<code>", "comps://share/<code>" or the code alone). */
-export const tokenFrom = (text: string) => /(?:^|\/s\/|share\/)([a-f0-9]{32})\b/i.exec(text.trim())?.[1]?.toLowerCase() ?? null;
 
 // ---------------------------------------------------------------- your link
 export async function myShare(): Promise<ShareSettings | null> {
