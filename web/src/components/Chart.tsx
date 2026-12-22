@@ -15,13 +15,6 @@ export const RANGES = [
   { value: '0', label: 'All', days: 0 },
 ] as const;
 
-/** Hide a range when there is less data than it needs (no 1Y for 40 days); All always stays. */
-export function availableRanges(points: Pt[]) {
-  if (points.length < 2) return RANGES.filter((r) => r.days === 0);
-  const span = (Date.parse(points[points.length - 1].d) - Date.parse(points[0].d)) / 864e5;
-  return RANGES.filter((r) => r.days === 0 || span >= r.days * 0.8);
-}
-
 /** Keep the points inside a range (days back from the last point). */
 export function inRange(points: Pt[], days: number) {
   if (!days || points.length < 2) return points;

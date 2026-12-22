@@ -21,21 +21,32 @@ A small, opinionated team picks a few sizes and sticks to them. This is that lis
 4. **Card art is the only colour-rich thing on screen.** UI around it is calm, so the cards pop.
 5. **Copy is short and specific.** Say what the number is, which condition, from when. No "Unlock", "Supercharge" or exclamation marks.
 
+## Identity
+
+An auction catalogue, not a dashboard. Three things carry it, and nothing else needs to:
+
+1. **Paper, not white.** The page is warm off-white (`--bg: #faf8f4`) and the ink is warm near-black (`--label: #1a1613`). Panels are the only pure white, so they lift off the page without a shadow doing the work.
+2. **A serif names things.** Page titles, section heads, settings-group heads and the wordmark are set in **Instrument Serif** (`--serif`, self-hosted at `web/public/fonts/`, 21 KB, falls back to Georgia). Everything you read quickly — rows, labels, buttons, numbers — stays in the system sans. A serif on a price or a table is wrong.
+3. **Ink navy, used sparingly.** `--accent: #1b3c6e`, not a bright system blue. It marks what you can act on: the primary button, links, the selected state. Nav icons and decorative glyphs are ink, not accent, so the accent keeps meaning.
+
+Corners are small (4–16 px), buttons are rectangles with a hairline rather than pills, and group labels are uppercase at 10 px with wide tracking. The card art is the only loud thing on any screen; the chrome stays quiet around it.
+
 ## Type scale
 
 Eight steps. On web, define them as tokens in `styles.css` and use only these. On iOS, use the matching text style, so Dynamic Type works.
 
 | Token (web) | Size / line height / weight | iOS text style | Used for |
 |---|---|---|---|
-| `--t-display` | 34 / 40 / 700, `-0.02em` | `.largeTitle.bold()` | Big prices (card page, collection value) |
-| `--t-title` | 28 / 34 / 700, `-0.02em` | `.title.bold()` | Page titles |
-| `--t-heading` | 20 / 26 / 650 | `.title3.bold()` | Section heads ("Price by grade") |
+| `--t-display` | serif 40 / 1.08 / 400, `-0.012em` | `.largeTitle` (serif) | Page titles |
+| `--t-title` | serif 32 / 1.12 / 400 | `.title` (serif) | Secondary page titles (a store, a collector) |
+| `--t-heading` | serif 24 / 1.2 / 400 | `.title2` (serif) | Section heads ("Best deals right now") |
 | `--t-headline` | 17 / 22 / 650 | `.headline` | Card and group titles inside a list (a store on Stock, a set on Sets) |
 | `--t-body` | 15 / 22 / 400 (600 for row titles) | `.body` / `.body.weight(.semibold)` | Row titles, paragraphs, inputs |
 | `--t-sub` | 13 / 18 / 400 | `.subheadline` / `.footnote` | Row subtitles, meta, hints |
 | `--t-caption` | 12 / 16 / 500 | `.caption` | Field labels, table heads, chart axes |
 | `--t-micro` | 11 / 14 / 700, `0.04em` | `.caption2.weight(.heavy)` | Badges and tags only (`JUMBO`, `PSA 10`) |
 
+- The three serif steps are for **words that name a thing**. Prices, counts and anything in a table use the sans at the same size with `tabular-nums` — `.price-big` (48 px) and `.kpi b` are sans on purpose.
 - Hero prices on desktop may go to 48 px. That's the one exception, and it's for the card-page price only.
 - Display sizes on iOS that need a fixed look (the 42/44 pt prices) use `@ScaledMetric(relativeTo: .largeTitle)`, as #11 does. Never a bare `.system(size:)` for text people read.
 - Off-scale sizes map to the nearest step: 12.5 and 13.5 become 13, 14 and 14.5 become 15, 10.5 and 11.5 become 11 (badges) or 12.
@@ -58,11 +69,11 @@ Values like 1, 3, 5, 7, 9, 11, 13, 18, 22, 26 and 30 go to the nearest step.
 
 ## Corners
 
-Four radii: **6** (badges, small buttons, segmented thumbs), **10** (inputs, buttons, rows with a fill), **14** (panels, cards, tiles), **20** (sheets). Pills stay at `99px` / `Capsule()`. Card art keeps its own physical corner (4–5 % of width), which isn't a UI radius.
+Four radii: **4** (`--r-sm`: badges, chips, segmented thumbs), **7** (`--r-md`: inputs, buttons), **11** (`--r-lg`: panels, cards, tiles, rows with a fill), **16** (`--r-xl`: sheets). Pills are gone from the chrome — a button is a rectangle with a hairline (`inset 0 0 0 0.5px var(--sep-strong)`), not a capsule. Card art keeps its own physical corner (4–5 % of width), which isn't a UI radius.
 
 ## Colour
 
-Keep today's tokens in `styles.css`. They're good. The rules for using them:
+The tokens live in `styles.css`. Light: paper `#faf8f4`, ink `#1a1613`, accent `#1b3c6e`, up `#1f6b45`, down `#a8322b`, warn `#8a5a12`. Dark is warm charcoal (`#14120f`), never pure black, with the accent lightened to `#9cc0f0` so it holds contrast. iOS reads the same navy from `AccentColor.colorset`. The rules for using them:
 
 | Role | Web | iOS |
 |---|---|---|

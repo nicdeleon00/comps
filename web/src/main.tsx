@@ -178,7 +178,7 @@ function App() {
   return (
     <div class="shell">
       <aside class="sidebar">
-        <Link href="/" class="brand"><span class="brand-mark-wrap" style={{ color: 'var(--label)' }}><Mark /></span>Comps<span class="brand-sub">Pokémon</span></Link>
+        <Link href="/" class="brand"><Mark size={21} />Comps<span class="brand-sub">Pokémon</span></Link>
         <button class="search-trigger" onClick={() => openPalette()}><IconSearch size={15} />Search<kbd>⌘K</kbd></button>
         {NAV.map((n) => (
           <Link href={n.href} class="nav-item" aria-current={sectionOf(path) === n.href && !MORE.some((m) => m.href === path) ? 'page' : undefined}>
