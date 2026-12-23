@@ -92,6 +92,9 @@ No other hues. Avatars are a muted single colour (see #36), not a gradient.
 - Only for change of state: sheets, a price that updates (`numericText`/`Counter`), the segmented thumb, row enter on first load. Use `--spring` / `--smooth` on web and `.snappy` / `.smooth` on iOS.
 - No looping or attention-seeking animation, except the loading shimmer.
 - Honour `prefers-reduced-motion` / `accessibilityReduceMotion`: fades instead of movement.
+- A big card is a thing you can pick up: drag it sideways and it turns, leans up to ~26-30°, lifts
+  a little and catches the light. Up and down is always the page's, so holding a card can never
+  leave you unable to scroll. Let go and it lays itself flat. A mouse does the same on hover.
 - A thing that arrived by moving leaves the same way. The card sheet rises in and sinks back out;
   on a phone it slides down off the bottom. Nothing that moved in may blink out.
 - On a phone the card sheet is a sheet: a grab bar at its top, and dragging it down closes it, past

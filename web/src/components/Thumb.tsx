@@ -46,33 +46,73 @@ export function Thumb({ card, size = 'sm', large = false, hero = false, eager = 
   );
 }
 
-/** Large card with pointer tilt and a moving sheen, like holding it under a light. */
+/** How far a finger has to travel before it's turning the card rather than scrolling the page. */
+const GRAB = 8;
+const clamp = (n: number) => Math.max(-0.5, Math.min(0.5, n));
+
+/** Large card you can turn to look at, under a light that moves with it. */
 export function TiltCard({ card, hero }: { card: ThumbCard; hero?: boolean }) {
   const el = useRef<HTMLDivElement>(null);
   const raf = useRef(0);
-  const move = (e: PointerEvent) => {
-    const r = el.current!.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
+  /** The finger that has hold of the card, once it's clear it means to turn it. */
+  const grab = useRef<{ id: number; x: number; y: number; held: boolean } | null>(null);
+
+  /** `x`/`y` run -0.5…0.5 from the middle of the card. Held, it turns further and lifts. */
+  const turn = (x: number, y: number, held: boolean) => {
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => {
-      const s = el.current!.style;
-      s.transition = 'transform 120ms ease-out';
-      s.transform = `perspective(900px) rotateY(${x * 14}deg) rotateX(${-y * 14}deg) scale(1.02)`;
+      const s = el.current?.style;
+      if (!s) return;
+      const deg = held ? 30 : 14;
+      s.transition = held ? 'none' : 'transform 120ms ease-out';
+      s.transform = `perspective(900px) rotateY(${x * deg}deg) rotateX(${-y * deg}deg) scale(${held ? 1.05 : 1.02})`;
       s.setProperty('--mx', `${(x + 0.5) * 100}%`);
       s.setProperty('--my', `${(y + 0.5) * 100}%`);
       s.setProperty('--sheen', '1');
     });
   };
+
+  /** Lay it flat again. */
   const leave = () => {
     cancelAnimationFrame(raf.current);
-    const s = el.current!.style;
+    const s = el.current?.style;
+    if (!s) return;
     s.transition = 'transform var(--spring-dur) var(--spring)';
     s.transform = '';
     s.setProperty('--sheen', '0');
   };
+
+  // A mouse tilts the card by hovering over it, the way it has always worked.
+  const hover = (e: PointerEvent) => {
+    const r = el.current!.getBoundingClientRect();
+    turn((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5, false);
+  };
+
+  // A finger picks the card up and turns it. `touch-action: pan-y` on `.tilt` leaves up-and-down to
+  // the page, so the browser hands us a sideways drag whole and scrolling is never in the way.
+  const down = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') return;
+    grab.current = { id: e.pointerId, x: e.clientX, y: e.clientY, held: false };
+  };
+  const drag = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') { hover(e); return; }
+    const g = grab.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.held) {
+      if (Math.abs(dx) < GRAB && Math.abs(dy) < GRAB) return;
+      // Mostly up or down: it's a scroll, let the page have it.
+      if (Math.abs(dx) <= Math.abs(dy)) { grab.current = null; return; }
+      g.held = true;
+      el.current?.setPointerCapture(e.pointerId);
+    }
+    turn(clamp(dx / 260), clamp(dy / 320), true);
+  };
+  const up = () => { if (grab.current) leave(); grab.current = null; };
+
   return (
-    <div class="tilt" ref={el} onPointerMove={(e) => e.pointerType === 'mouse' && move(e)} onPointerLeave={leave}>
+    <div class="tilt" ref={el}
+      onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
       <Thumb card={card} size="lg" large hero={hero} eager />
       <div class="sheen" aria-hidden="true" />
     </div>

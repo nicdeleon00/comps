@@ -426,32 +426,58 @@ struct CardDetailView: View {
     }
 }
 
-/// The card hero: drag to tilt it under the light.
+/// The card hero: take hold of it and turn it to look at it, under a light that moves with it.
+///
+/// The gesture runs alongside the page's scrolling rather than in front of it, and is only taken up
+/// once a drag is more sideways than up-and-down — the way you'd turn a real card. Up and down is
+/// left to the page, so holding the card can never leave you unable to scroll.
 struct TiltingCard: View {
     let card: CardSummary
     @State private var drag: CGSize = .zero
+    @State private var held = false
+
+    /// How far the card leans, in degrees, at the end of a full drag.
+    private static let lean = 26.0
+    /// A drag is turning the card, not scrolling the page, past this much sideways movement.
+    private static let claim = 8.0
+
+    private var turnY: Double { Double(drag.width) / 120 * Self.lean }
+    private var turnX: Double { Double(-drag.height) / 150 * Self.lean }
 
     var body: some View {
         CardImage(url: card.largeImageURL, name: card.name, game: card.gameKind, corner: 12)
             .overlay {
-                LinearGradient(colors: [.white.opacity(0), .white.opacity(0.35), .white.opacity(0)],
-                               startPoint: UnitPoint(x: 0.0 + drag.width / 300, y: 0.0 + drag.height / 300),
-                               endPoint: UnitPoint(x: 1.0 + drag.width / 300, y: 1.0 + drag.height / 300))
+                LinearGradient(colors: [.white.opacity(0), .white.opacity(0.45), .white.opacity(0)],
+                               startPoint: UnitPoint(x: 0.0 + drag.width / 240, y: 0.0 + drag.height / 240),
+                               endPoint: UnitPoint(x: 1.0 + drag.width / 240, y: 1.0 + drag.height / 240))
                     .blendMode(.softLight)
-                    .opacity(drag == .zero ? 0 : 1)
+                    .opacity(held ? 1 : 0)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .allowsHitTesting(false)
             }
-            .shadow(color: .black.opacity(0.22), radius: 18, y: 12)
-            .rotation3DEffect(.degrees(Double(drag.width) / 9), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-            .rotation3DEffect(.degrees(Double(-drag.height) / 9), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
-            .gesture(
+            // Held, it lifts off the page: a little bigger, with the shadow of something picked up.
+            .scaleEffect(held ? 1.04 : 1)
+            .shadow(color: .black.opacity(held ? 0.3 : 0.22), radius: held ? 26 : 18, y: held ? 18 : 12)
+            .rotation3DEffect(.degrees(turnY), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
+            .rotation3DEffect(.degrees(turnX), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
+            .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { v in
-                        drag = CGSize(width: max(-120, min(120, v.translation.width)), height: max(-120, min(120, v.translation.height)))
+                        let across = abs(v.translation.width), down = abs(v.translation.height)
+                        if !held {
+                            guard across > Self.claim, across > down else { return }
+                            held = true
+                        }
+                        drag = CGSize(width: max(-120, min(120, v.translation.width)),
+                                      height: max(-120, min(120, v.translation.height)))
                     }
-                    .onEnded { _ in withAnimation(.spring(response: 0.55, dampingFraction: 0.55)) { drag = .zero } }
+                    .onEnded { _ in
+                        held = false
+                        withAnimation(.spring(response: 0.6, dampingFraction: 0.5)) { drag = .zero }
+                    }
             )
             .animation(.interactiveSpring(response: 0.25, dampingFraction: 0.8), value: drag)
+            .animation(.easeOut(duration: 0.18), value: held)
+            .accessibilityLabel("\(card.name). Drag sideways to turn the card.")
     }
 }
