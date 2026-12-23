@@ -367,12 +367,31 @@ body.panel-open .main, body.panel-open .tabbar { touch-action: none; }
 .back-btn { background: none !important; margin-left: -6px; color: var(--accent); }
 @keyframes panel-fade { from { opacity: 0; } }
 @keyframes panel-rise { from { opacity: 0; transform: translateY(24px) scale(0.985); } }
+/* Closing: the card goes back the way it came rather than blinking out. */
+@keyframes panel-sink { to { opacity: 0; transform: translateY(26px) scale(0.985); } }
+@keyframes panel-slide-out { to { transform: translateY(100%); } }
+.panel-backdrop.closing { animation: panel-fade 190ms ease-in reverse forwards; pointer-events: none; }
+.panel-backdrop.closing .card-panel { animation: panel-sink 190ms ease-in forwards; }
 @media (max-width: 760px) {
   .panel-backdrop { padding: 54px 0 0; }
-  .card-panel { border-radius: 20px 20px 0 0; min-height: calc(100dvh - 54px); }
+  .card-panel {
+    border-radius: 20px 20px 0 0; min-height: calc(100dvh - 54px);
+    /* Let go part-way through a drag and the sheet springs back. */
+    transition: transform 280ms var(--spring);
+  }
+  /* The grab bar that says the sheet can be pulled down. */
+  .card-panel::before {
+    content: ''; position: absolute; top: 8px; left: 50%; translate: -50% 0;
+    width: 38px; height: 4px; border-radius: 2px; background: var(--sep-strong); opacity: 0.9;
+  }
+  .card-panel .page { padding-top: 40px; }
+  .panel-backdrop.closing .card-panel { animation-name: panel-slide-out; }
   .card-back { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .panel-backdrop, .card-panel { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .panel-backdrop, .card-panel, .panel-backdrop.closing, .panel-backdrop.closing .card-panel { animation: none; }
+  .card-panel { transition: none; }
+}
 
 /* Stock */
 .stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 16px; align-items: start; }
