@@ -92,6 +92,11 @@ No other hues. Avatars are a muted single colour (see #36), not a gradient.
 - Only for change of state: sheets, a price that updates (`numericText`/`Counter`), the segmented thumb, row enter on first load. Use `--spring` / `--smooth` on web and `.snappy` / `.smooth` on iOS.
 - No looping or attention-seeking animation, except the loading shimmer.
 - Honour `prefers-reduced-motion` / `accessibilityReduceMotion`: fades instead of movement.
+- A thing that arrived by moving leaves the same way. The card sheet rises in and sinks back out;
+  on a phone it slides down off the bottom. Nothing that moved in may blink out.
+- On a phone the card sheet is a sheet: a grab bar at its top, and dragging it down closes it, past
+  110px. The drag only takes the gesture from the top of what the sheet shows and only downward,
+  so it never fights scrolling through the card. Let go short of that and it springs back.
 
 ## Components (one of each)
 

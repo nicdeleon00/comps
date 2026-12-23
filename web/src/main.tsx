@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import './styles.css';
 import './pages.css';
 import { useLocation, Link, closePanel, goBack } from './lib/router';
@@ -119,19 +119,80 @@ function AccountChip() {
   );
 }
 
-/** A card shown over the page you were on; tap the dark area (or Esc, or ×) to close it. */
+/** How far down the sheet has to be dragged before letting go closes it. */
+const DRAG_TO_CLOSE = 110;
+/** Long enough for the sheet to slide out of the way, short enough not to feel like waiting. */
+const CLOSE_MS = 190;
+
+/** A card shown over the page you were on; drag it down, tap the dark area, Esc or × to close it. */
 function CardPanel({ children }: { children: preact.ComponentChildren }) {
+  const backdrop = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [closing, setClosing] = useState(false);
+  const shut = useRef(false);
+
+  /** Closes with the sheet sliding back where it came from, instead of blinking out. */
+  const close = useCallback(() => {
+    if (shut.current) return;
+    shut.current = true;
+    setClosing(true);
+    setTimeout(closePanel, CLOSE_MS);
+  }, []);
+
   useEffect(() => {
     // The panel scrolls on its own (the page underneath keeps its place).
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closePanel(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     addEventListener('keydown', onKey);
     document.body.classList.add('panel-open');
     return () => { removeEventListener('keydown', onKey); document.body.classList.remove('panel-open'); };
   }, []);
+
+  // On a phone the card is a sheet, so it closes the way a sheet should: drag it down. Only from
+  // the top of what it shows, so dragging never fights scrolling through the card.
+  useEffect(() => {
+    const el = panel.current, box = backdrop.current;
+    if (!el || !box || !matchMedia('(max-width: 760px)').matches) return;
+    let start = 0, moved = 0, dragging = false, decided = false;
+    const begin = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || box.scrollTop > 0 || shut.current) return;
+      start = e.touches[0].clientY; moved = 0; dragging = true; decided = false;
+      el.style.transition = 'none';
+    };
+    const move = (e: TouchEvent) => {
+      if (!dragging) return;
+      moved = e.touches[0].clientY - start;
+      // Wait for a few pixels before taking the gesture, and let an upward one scroll as usual.
+      if (!decided) {
+        if (Math.abs(moved) < 6) return;
+        decided = true;
+        if (moved < 0) { dragging = false; el.style.transition = ''; return; }
+      }
+      e.preventDefault();
+      el.style.transform = `translateY(${moved > 0 ? moved : moved / 6}px)`;
+    };
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      el.style.transition = '';
+      el.style.transform = '';
+      if (moved > DRAG_TO_CLOSE) close();
+    };
+    el.addEventListener('touchstart', begin, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', begin);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
+  }, [close]);
+
   return (
-    <div class="panel-backdrop" onClick={(e) => { if (e.target === e.currentTarget) closePanel(); }}>
-      <div class="card-panel" role="dialog" aria-modal="true" aria-label="Card">
-        <button class="panel-close" onClick={closePanel} aria-label="Close"><IconX size={18} /></button>
+    <div ref={backdrop} class={`panel-backdrop${closing ? ' closing' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div ref={panel} class="card-panel" role="dialog" aria-modal="true" aria-label="Card">
+        <button class="panel-close" onClick={close} aria-label="Close"><IconX size={18} /></button>
         {children}
       </div>
     </div>
