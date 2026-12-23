@@ -120,3 +120,12 @@ The word `Trade` stays only inside sentences (`For trade`, `Sign in to trade`). 
 - [ ] Waiting-offer count on `Collectors` and on `Offers`.
 - [ ] No new tables or columns.
 - [ ] 320–430 px, light and dark, large text.
+
+## What can go on a trade list
+
+- **For trade** takes only cards you have scanned into your collection. The one way in is
+  `Add from my collection` (or `List my whole collection`), on the website and in the app alike.
+  Nobody should be able to offer for a card you never had, so there is no "any card" way in.
+- **Wanted** is the opposite: `Add a card` searches the whole card list, because a want is by
+  definition a card you don't have.
+- Removing a card from your collection doesn't take it off the list on its own; take it off there.

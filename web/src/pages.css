@@ -369,7 +369,7 @@ body.panel-open .main, body.panel-open .tabbar { touch-action: none; }
 @keyframes panel-rise { from { opacity: 0; transform: translateY(24px) scale(0.985); } }
 @media (max-width: 760px) {
   .panel-backdrop { padding: 54px 0 0; }
-  .card-panel { border-radius: 20px 20px 0 0; min-height: calc(100vh - 54px); }
+  .card-panel { border-radius: 20px 20px 0 0; min-height: calc(100dvh - 54px); }
   .card-back { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .panel-backdrop, .card-panel { animation: none; } }

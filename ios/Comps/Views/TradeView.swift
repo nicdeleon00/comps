@@ -369,16 +369,18 @@ private struct MyListSection: View {
                 Text("Wanted (\(cards.filter { $0.kind == "want" }.count))").tag("want")
             }
             .pickerStyle(.segmented)
+            // Only cards you have scanned in can go up for trade; wants can be any card.
             if kind == "have" {
-                Button { pickingMine = true } label: { Label("From my collection", systemImage: "square.stack.3d.up") }
+                Button { pickingMine = true } label: { Label("Add from my collection", systemImage: "square.stack.3d.up") }
+            } else {
+                Button { pickingAny = true } label: { Label("Add a card", systemImage: "plus") }
             }
-            Button { pickingAny = true } label: { Label("Any card", systemImage: "plus") }
             if kind == "have" && !unlisted.isEmpty {
                 Button { confirmAll = true } label: { Label("List my whole collection", systemImage: "rectangle.stack.badge.plus") }.disabled(busy)
             }
         } footer: {
             let total = TradeAPI.total(rows)
-            Text(kind == "have" ? "Pick from your collection, or add any card without scanning.\(rows.isEmpty ? "" : " Worth \(Fmt.money(total)).")" : "Cards you're looking for. Traders who have them show up under Good matches.")
+            Text(kind == "have" ? "Only cards you've scanned in can go up for trade, so nobody offers for a card you don't have.\(rows.isEmpty ? "" : " Worth \(Fmt.money(total)).")" : "Cards you're looking for. Traders who have them show up under Good matches.")
         }
 
         Section {

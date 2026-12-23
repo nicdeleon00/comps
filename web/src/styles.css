@@ -156,7 +156,9 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* No double-tap to zoom: a second tap on a card or a tab used to blow the page up. Pinch still
+   zooms, so anyone who needs a closer look still gets one. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
 body {
   margin: 0;
   background: var(--bg);
