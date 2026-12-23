@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreReliability, vanishingStores, RULES } from '../src/stock/reliability.js';
-import { findRestocks } from '../src/stock/index.js';
+import { applyPhantomFloors, scoreReliability, vanishingStores, RULES } from '../src/stock/reliability.js';
+import { findRestocks, mergeChain } from '../src/stock/index.js';
 
 const H = 3600_000;
 const D = 24 * H;
@@ -104,4 +104,66 @@ test('no restock alert for an unreliable result', () => {
   assert.equal(findRestocks(previous, doc).length, 1);
   doc.stock[0].rel = { ok: false, score: 0.55, why: 'In and out of stock 4 times in 3 days' };
   assert.equal(findRestocks(previous, doc).length, 0);
+});
+
+// ---------------------------------------------------------------- phantom floor
+
+test('a count the store never goes below is taken off: it shows as none', () => {
+  // Climbs on a delivery, settles back on 8 twice over three weeks, never reaches 0.
+  const history = { series: {
+    'dg:1|etb': [[t(24), 8], [t(20), 14], [t(17), 8], [t(9), 11], [t(5), 8]],
+  } };
+  const doc = docWith([['dg:1', 'etb', { qty: 8 }]]);
+  assert.equal(applyPhantomFloors(doc, history, now), 1);
+  const e = doc.stock[0];
+  assert.equal(e.in, false);
+  assert.equal(e.qty, null);
+  assert.equal(e.phantom.floor, 8);
+  assert.match(e.phantom.why, /never goes below 8/);
+  assert.deepEqual(e.said, { in: true, low: false, qty: 8 });
+});
+
+test('above the floor, only the surplus is real', () => {
+  const history = { series: {
+    'dg:1|etb': [[t(24), 8], [t(20), 14], [t(17), 8], [t(9), 11], [t(5), 8], [t(1), 12]],
+  } };
+  const doc = docWith([['dg:1', 'etb', { qty: 12 }]]);
+  assert.equal(applyPhantomFloors(doc, history, now), 1);
+  assert.equal(doc.stock[0].in, true);
+  assert.equal(doc.stock[0].qty, 4);
+});
+
+test('a store whose stock really runs out keeps its count', () => {
+  const history = { series: {
+    'dg:1|etb': [[t(24), 8], [t(20), 0], [t(12), 6], [t(8), 0], [t(3), 5]],
+  } };
+  const doc = docWith([['dg:1', 'etb', { qty: 5 }]]);
+  assert.equal(applyPhantomFloors(doc, history, now), 0);
+  assert.equal(doc.stock[0].in, true);
+  assert.equal(doc.stock[0].qty, 5);
+});
+
+test('one delivery is not a pattern, and a chain without counts is left alone', () => {
+  const once = { series: { 'dg:1|etb': [[t(24), 8], [t(20), 14], [t(17), 8]] } };
+  assert.equal(applyPhantomFloors(docWith([['dg:1', 'etb', { qty: 8 }]]), once, now), 0);
+
+  const bb = { series: { 'bestbuy:1|etb': [[t(24), 8], [t(20), 14], [t(17), 8], [t(9), 11], [t(5), 8]] } };
+  assert.equal(applyPhantomFloors(docWith([['bestbuy:1', 'etb', { qty: 8 }]]), bb, now), 0);
+});
+
+test('a short stretch is not enough, however neat the pattern', () => {
+  const history = { series: { 'dg:1|etb': [[t(6), 8], [t(5), 14], [t(4), 8], [t(3), 11], [t(2), 8]] } };
+  assert.equal(applyPhantomFloors(docWith([['dg:1', 'etb', { qty: 8 }]]), history, now), 0);
+});
+
+test('a zeroed entry does not look new again on the next run', () => {
+  const doc = docWith([['dg:1', 'etb', { qty: 8, since: t(24), log: [[t(24), 8]] }]]);
+  const history = { series: { 'dg:1|etb': [[t(24), 8], [t(20), 14], [t(17), 8], [t(9), 11], [t(5), 8]] } };
+  applyPhantomFloors(doc, history, now);
+
+  // Next run: the store says 8 again. The entry must not come back as a fresh restock.
+  const next = mergeChain({ stock: doc.stock }, 'dg', { stores: [{ id: 'dg:1', chain: 'dg' }], products: [{ id: 'etb' }],
+    available: [{ store: 'dg:1', product: 'etb', qty: 8 }] }, now + D);
+  assert.equal(next[0].since, t(24));
+  assert.equal(next[0].log.length, 1);
 });

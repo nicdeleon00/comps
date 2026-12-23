@@ -285,7 +285,15 @@ private struct StockSince: View {
     var body: some View {
         let earlier = Array((entry.log ?? []).dropLast().suffix(3).reversed()).filter { $0.count >= 2 }
         VStack(alignment: .leading, spacing: 2) {
-            if entry.doubted {
+            if let phantom = entry.phantom {
+                // A count this store never goes below: say so instead of a time it "sold out".
+                if entry.isIn {
+                    Text("In stock since \(Stock.when(entry.since))").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("Counted, but not on the shelf").font(.caption).foregroundStyle(.secondary)
+                }
+                Text(phantom.why ?? "A count this store never goes below").font(.footnote).foregroundStyle(.secondary)
+            } else if entry.doubted {
                 // The reason alone, in place of the "since" line.
                 Text(entry.rel?.why ?? "Probably not on the shelf").font(.footnote).foregroundStyle(.secondary)
             } else {

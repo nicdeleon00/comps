@@ -13,7 +13,9 @@ export type StockProduct = { id: string; chain: string; sku: string; name: strin
 /** One product at one store. log: [time, 0 = sold out, otherwise how many (1 when the chain doesn't say)]. */
 /** rel: how much to trust an in-stock result (server/src/stock/reliability.js); ok false = likely not really there. */
 export type StockRel = { ok: boolean; score: number; why: string | null };
-export type StockEntry = { s: string; p: string; in: boolean; low: boolean; qty: number | null; since: number; log: [number, number][]; rel?: StockRel };
+/** phantom: a standing count the store never goes below, taken off this line (reliability.js). */
+export type StockPhantom = { floor: number; why: string };
+export type StockEntry = { s: string; p: string; in: boolean; low: boolean; qty: number | null; since: number; log: [number, number][]; rel?: StockRel; phantom?: StockPhantom };
 export type StockDoc = {
   v: number; updatedAt: number; radius: number;
   chains: Record<string, StockChain>; stores: StockStore[]; products: StockProduct[]; stock: StockEntry[];

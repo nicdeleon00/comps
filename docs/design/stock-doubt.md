@@ -24,6 +24,35 @@ Reasons, in the order they win (the first that applies is `why`):
 
 Every reason fits one line at 390 px (46 characters or fewer). A line stops being doubted as soon as its count moves (a sale or a restock), or 48 hours after the last report.
 
+## The standing count (a phantom floor)
+
+Doubting a line hides it. One pattern deserves more than that, because the count itself is wrong
+rather than merely suspect: a store that **never goes below the same number**. A Dollar General
+store will sit on, say, 8, climb when a delivery lands, and settle back on 8 once the real stock is
+gone. Those 8 were never on the shelf.
+
+`applyPhantomFloors` (`reliability.js`) looks at up to 45 days of a store+product series and needs
+all of:
+
+- the series never reaches 0 in that window (a store that really empties is one we can believe);
+- the stretch is at least 10 days long;
+- it climbed above the floor and settled back on the very same number at least twice.
+
+Then the floor comes off the line before anything else reads `stock.json`:
+
+- at or below the floor, the line becomes `in: false, qty: null` — it shows as none, not as stock;
+- above it, only the surplus is real (`12` with a floor of `8` becomes `4`);
+- the line keeps `phantom: { floor, why }` for the reason shown to people, and `said: { in, low, qty }`,
+  the store's own reading, so the next run still diffs against what the store says and a zeroed line
+  never looks like a fresh restock.
+
+The history (`history.json`) always keeps the store's own counts, so the pattern stays visible and
+the floor can be found again — and stop applying when the store starts telling the truth.
+
+The reason line reads `This store never goes below 8 of this, so 8 copies are treated as not on the
+shelf`, under `Counted, but not on the shelf` in place of a sold-out time, on the website and in the
+app.
+
 ## Website (`Stock.tsx`)
 
 ### Hidden by default
