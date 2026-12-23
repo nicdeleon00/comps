@@ -69,7 +69,13 @@
   .card-layout { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .card-aside { position: static; max-width: 280px; margin: 6px auto 0; width: 62%; }
 }
-.tilt { position: relative; transform-style: preserve-3d; will-change: transform; border-radius: 4.2% / 3%; }
+/* `pan-y` leaves up-and-down to the page and hands a sideways drag to the card, so you can turn it
+   to look at it without ever being unable to scroll. */
+.tilt {
+  position: relative; transform-style: preserve-3d; will-change: transform; border-radius: 4.2% / 3%;
+  touch-action: pan-y; cursor: grab;
+}
+.tilt:active { cursor: grabbing; }
 .sheen {
   position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: var(--sheen, 0); transition: opacity 400ms ease;
   background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.38), rgba(255,255,255,0) 46%);
