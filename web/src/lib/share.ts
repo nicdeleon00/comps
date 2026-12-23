@@ -48,10 +48,16 @@ export async function updateShare(token: string, patch: Partial<Pick<ShareSettin
   await rest(`collection_shares?token=eq.${token}`, { method: 'PATCH', body: JSON.stringify({ ...patch, updated_at: Date.now() }) });
 }
 
-// ---------------------------------------------------------------- someone's link (no account needed)
-/** Collectors who listed their link, a page at a time, newest activity first. */
+// ---------------------------------------------------------------- collectors (signed in)
+/**
+ * Collectors who listed their link, a page at a time, newest activity first. Signed-in callers
+ * only: being listed means other collectors can find you, not that your card count is on the open
+ * web. A share link is the collector's own invitation and still opens signed out, below.
+ */
 export const findCollectors = (q: string, offset = 0, limit = 30) =>
-  publicRpc<Collector[]>('find_collectors', { q: q.trim().slice(0, 60), lim: limit, off: offset });
+  rpc<Collector[]>('find_collectors', { q: q.trim().slice(0, 60), lim: limit, off: offset });
+
+// ---------------------------------------------------------------- someone's link (no account needed)
 export const collectorName = (c: { title: string | null; name: string | null; handle: string | null }) =>
   c.title || c.name || (c.handle ? `@${c.handle}` : 'A collector');
 

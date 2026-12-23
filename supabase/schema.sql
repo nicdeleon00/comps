@@ -584,8 +584,12 @@ revoke execute on function public.shared_trade(text) from public;
 grant execute on function public.shared_trade(text) to anon, authenticated;
 
 -- Collectors: everyone who listed their link, newest activity first, with a few of their cards
--- to look at. Search matches the page name, name, @handle or area. Anyone can call it. Only
--- what the link itself shows: a listed link with no name, or no cards, doesn't appear.
+-- to look at. Search matches the page name, name, @handle or area. Only what the link itself
+-- shows: a listed link with no name, or no cards, doesn't appear.
+--
+-- Signed-in callers only. Listing yourself means other collectors can find you, not that your card
+-- count is on the open web; someone who was given a share link still opens it signed out, through
+-- shared_profile / shared_cards, which stay open to anon.
 drop function if exists public.find_collectors(text, integer, integer);
 create or replace function public.find_collectors(q text default '', lim integer default 30, off integer default 0) returns table (
   token text, title text, name text, handle text, area text, trader boolean,
@@ -618,8 +622,8 @@ create or replace function public.find_collectors(q text default '', lim integer
   order by n.changed desc nulls last, s.token
   limit least(greatest(coalesce(lim, 30), 1), 100) offset greatest(coalesce(off, 0), 0)
 $$;
-revoke execute on function public.find_collectors(text, integer, integer) from public;
-grant execute on function public.find_collectors(text, integer, integer) to anon, authenticated;
+revoke execute on function public.find_collectors(text, integer, integer) from public, anon;
+grant execute on function public.find_collectors(text, integer, integer) to authenticated;
 
 -- ---------------------------------------------------------------- removed features
 -- Drop alerts were taken out; running this file again clears what they stored.

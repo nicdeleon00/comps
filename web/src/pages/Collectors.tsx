@@ -25,6 +25,7 @@ export function CollectorsPage() {
 
   useEffect(() => { document.title = 'Collectors · Comps'; }, []);
   useEffect(() => {
+    if (!user) return;
     let live = true;
     setBusy(true);
     const t = setTimeout(() => {
@@ -34,7 +35,7 @@ export function CollectorsPage() {
         .finally(() => live && setBusy(false));
     }, q ? 250 : 0);
     return () => { live = false; clearTimeout(t); };
-  }, [q, reload]);
+  }, [q, reload, user]);
 
   const loadMore = async () => {
     if (!list) return;
@@ -47,6 +48,18 @@ export function CollectorsPage() {
   };
 
   if (!accountsEnabled) return <div class="page"><Header title="Collectors" /><Empty icon={<IconPeople size={26} />} title="Collectors isn't available here" /></div>;
+  // Listing yourself means other collectors can find you, not that your card count is on the open
+  // web. A share link still opens signed out: that one is the collector's own invitation.
+  if (!user) {
+    return (
+      <div class="page">
+        <Header title="Collectors"><span>Collectors who chose to be listed, and what they have.</span></Header>
+        <Empty icon={<IconPeople size={26} />} title="Sign in to look through collectors" action={<Link class="btn primary" href="/settings#account">Sign in</Link>}>
+          Who collects what stays between collectors. If someone sent you their share link, it opens without signing in.
+        </Empty>
+      </div>
+    );
+  }
   const missing = /function|schema cache|does not exist/i.test(error);
 
   return (

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Everyone who chose to list their collection: search by name, open one to look through it.
-/// Signed in or not, the same as the website's Collectors page.
+/// Signed in only, the same as the website's Collectors page: a share link someone sent you still
+/// opens without an account.
 struct CollectorsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var account = Account.shared
@@ -28,6 +29,7 @@ struct CollectorsView: View {
                     }
                 }
                 .task(id: query) {
+                    guard account.isSignedIn || Screenshots.on else { return }
                     if !query.isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
                     guard !Task.isCancelled else { return }
                     await load()
@@ -39,7 +41,13 @@ struct CollectorsView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if !loaded {
+        if !account.isSignedIn && !Screenshots.on {
+            ContentUnavailableView {
+                Label("Sign in to look through collectors", systemImage: "person.2")
+            } description: {
+                Text("Who collects what stays between collectors. If someone sent you their share link, it opens without signing in.")
+            }
+        } else if !loaded {
             ProgressView()
         } else if let error, list.isEmpty {
             ContentUnavailableView(error, systemImage: "person.2.slash", description: Text("Pull down to try again."))
