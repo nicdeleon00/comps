@@ -27,6 +27,9 @@ export const CHAINS = {
 };
 
 const KEEP_SOLD_OUT = 7 * 86400_000;
+// A lookup that comes back empty and is answered again at the next check is a blink, not a sale:
+// 74% of every sold-out we had recorded was one, and whole batches of stores blinked together.
+export const BLINK = 45 * 60_000;
 const DAY = 86400_000;
 // A count that hasn't moved for this long, on a product most stores are out of, is a count that's wrong.
 const STUCK_AFTER = 3 * DAY;
@@ -61,11 +64,15 @@ export function mergeChain(previous, chainId, fresh, now) {
     const said = old?.said ?? old;
     const qty = a.qty ?? null;
     const code = qty ?? 1;
-    const changed = !old || !said.in || (said.qty ?? null) !== qty;
+    // The same count back within a check or two, after one empty answer: the lookup blinked. Take
+    // the blink out, so nothing calls it a sale, a restock or a change.
+    const tail = old?.log ?? [];
+    const blink = old && !said.in && tail.at(-1)?.[1] === 0 && now - tail.at(-1)[0] <= BLINK && tail.at(-2)?.[1] === code;
+    const changed = !blink && (!old || !said.in || (said.qty ?? null) !== qty);
     out.push({
       s: a.store, p: a.product, in: true, low: Boolean(a.low), qty,
-      since: said?.in ? old.since : now,
-      log: changed ? [...(old?.log ?? []), [now, code]].slice(-LOG_LENGTH) : old.log,
+      since: blink ? tail.at(-2)[0] : said?.in ? old.since : now,
+      log: blink ? tail.slice(0, -1) : changed ? [...tail, [now, code]].slice(-LOG_LENGTH) : old.log,
     });
   }
   // Sold out since the last check, or still within a week of selling out: kept so the screen can say when.

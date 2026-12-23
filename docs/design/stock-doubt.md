@@ -24,6 +24,39 @@ Reasons, in the order they win (the first that applies is `why`):
 
 Every reason fits one line at 390 px (46 characters or fewer). A line stops being doubted as soon as its count moves (a sale or a restock), or 48 hours after the last report.
 
+## What the data actually showed (2026-12-23)
+
+Four days of `history.json` — 734 store+product series across 213 Dollar General stores — say two
+things, and both are bigger than any single store's habits:
+
+**1. Three quarters of every sold-out we recorded never happened.** Of 699 zeros, **517 (74%)** were
+a count dropping to 0 and coming back to *the same number* at the very next check (median gap 14.9
+minutes — one check). They arrive in batches: at 12-20T11:00, **148 stores went to 0 in the same
+minute** and 146 were back at 5 fifteen minutes later. That is a lookup coming back empty, not a
+shelf emptying. Every one of those pairs polluted the history, and a return was treated as a
+restock, which is what a push alert is built on.
+
+**2. One product reads exactly the same at every store.** "Pokémon Trading Card Pack, 10 ct" is
+reported as **5 at all 210 stores**. Nothing else comes close: the next product's most common count
+covers 16% of its stores. A number identical at 210 stores is a catalogue default.
+
+## The blink
+
+A count that comes back to the same number within **45 minutes** after one empty answer is taken
+back out, in `mergeChain` and in `updateHistory`: the stretch in stock stays unbroken, the log keeps
+no sale and no restock, and `since` goes back to when the count really started. A gap longer than
+that, or a different count on return, is a real move and still counts.
+
+## The same count everywhere
+
+`sameEverywhere` (`reliability.js`) groups an exact-count chain's in-stock lines by product. When one
+count covers at least **80%** of at least **20** stores carrying it, that count is a default and
+**none of it is real** — unlike a floor, which only takes off what a store never goes below. A store
+reading something else keeps its own count.
+
+On today's file this takes 210 lines out of 685 and leaves 475, flagging exactly one product. The
+reason reads `210 of 210 stores near you show the same 5: that's a default, not a count`.
+
 ## The standing count (a phantom floor)
 
 Doubting a line hides it. One pattern deserves more than that, because the count itself is wrong

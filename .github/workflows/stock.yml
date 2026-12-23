@@ -70,13 +70,23 @@ jobs:
           fi
 
       - name: Check stores
+        id: check
         if: steps.setup.outputs.ready
         run: |
           npm install --no-save --no-audit --no-fund playwright-core@1.48.2 >/dev/null 2>&1
           mkdir -p out
-          # The last answer, to know when each product came in or sold out.
-          git fetch -q --depth 1 origin stock 2>/dev/null && git show FETCH_HEAD:stock.json > previous.json 2>/dev/null || rm -f previous.json
-          git show FETCH_HEAD:history.json > previous-history.json 2>/dev/null || rm -f previous-history.json
+          # The last answer, to know when each product came in or sold out. The publish below
+          # replaces the whole branch, so one failed fetch here would throw away months of history:
+          # if the branch is there and we could not read it, say so and publish nothing this run.
+          rm -f previous.json previous-history.json
+          if git fetch -q --depth 1 origin stock 2>/dev/null; then
+            git show FETCH_HEAD:stock.json > previous.json 2>/dev/null || rm -f previous.json
+            git show FETCH_HEAD:history.json > previous-history.json 2>/dev/null || rm -f previous-history.json
+          elif git ls-remote --exit-code --heads origin stock >/dev/null 2>&1; then
+            echo "::warning::Could not read the stock branch; skipping the publish so its history survives."
+            echo "no-history=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           OWNER_LC=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
           export STOCK_SITE="https://${OWNER_LC}.github.io/${GITHUB_REPOSITORY#*/}/stock"
           node server/src/stock/cli.js out/stock.json previous.json
@@ -93,7 +103,7 @@ jobs:
           for (const e of d.stock.slice(0, 25)) console.log("  ", S.get(e.s)?.distance, "mi", S.get(e.s)?.city, "|", P.get(e.p)?.name, "|", e.qty, "on hand");'
 
       - name: Publish
-        if: steps.setup.outputs.ready && !inputs.test_zip && always()
+        if: steps.setup.outputs.ready && !inputs.test_zip && !steps.check.outputs.no-history && always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

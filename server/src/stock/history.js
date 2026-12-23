@@ -4,6 +4,8 @@
 
 const KEEP = 120 * 86400_000;
 const MAX_POINTS = 800;
+// Same as index.js: an empty answer that is answered again at the next check never happened.
+const BLINK = 45 * 60_000;
 
 /** How many of each product each store has now, for chains read this time: "store|product" -> count. */
 function current(doc) {
@@ -31,6 +33,9 @@ export function updateHistory(previous, doc, now = doc.updatedAt) {
     const last = pts.at(-1);
     if (last && last[1] === value) return;
     if (last && last[0] >= now) { last[1] = value; return; }
+    // The count is back where it was after one empty answer: drop the 0 rather than record a sale
+    // and a restock that never happened.
+    if (value > 0 && last?.[1] === 0 && now - last[0] <= BLINK && pts.at(-2)?.[1] === value) { pts.pop(); return; }
     pts.push([now, value]);
   };
   const nowMap = current(doc);
