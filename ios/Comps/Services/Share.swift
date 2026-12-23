@@ -121,10 +121,10 @@ enum ShareAPI {
         _ = try await account.rest("collection_shares?token=eq.\(token)", method: "PATCH", json: body)
     }
 
-    // Collectors (no account needed)
+    // Collectors (signed in: being listed means other collectors can find you, not the open web)
     static func collectors(_ query: String, offset: Int = 0, limit: Int = 30) async throws -> [Collector] {
         let q = String(query.trimmingCharacters(in: .whitespaces).prefix(60))
-        return try decoder.decode([Collector].self, from: try await account.publicRPC("find_collectors", json: ["q": q, "lim": limit, "off": offset]))
+        return try decoder.decode([Collector].self, from: try await account.rest("rpc/find_collectors", method: "POST", json: ["q": q, "lim": limit, "off": offset]))
     }
 
     // Someone's link (no account needed)

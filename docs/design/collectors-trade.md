@@ -56,7 +56,10 @@ The same offer sheet as today: `You give`, `You get`, cash (`No cash` `I add cas
 
 ### Not signed in
 
-Browsing `People` and public profiles works signed out. `Make an offer`, `My list` and `Offers` show `Sign in to trade.` with a `Sign in` button. A signed-in person with no profile sees the same profile form as today before `My list` or `Make an offer`, labelled `Pick a name other collectors will see.`
+Browsing `People` needs an account: being listed means other collectors can find you, not that your
+card count is on the open web, and `find_collectors` is granted to `authenticated` only. Signed out,
+the page says `Sign in to look through collectors`. A share link someone sent you still opens signed
+out, through `shared_profile` / `shared_cards`, which stay open to `anon`. `Make an offer`, `My list` and `Offers` show `Sign in to trade.` with a `Sign in` button. A signed-in person with no profile sees the same profile form as today before `My list` or `Make an offer`, labelled `Pick a name other collectors will see.`
 
 ## Offers
 

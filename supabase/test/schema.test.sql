@@ -288,14 +288,25 @@ do $$ begin
 end $$;
 reset role;
 
--- Collectors: nobody is listed until they choose to be.
+-- Collectors: signed out, the directory is not readable at all.
 set role anon;
+do $$ begin
+  begin
+    perform public.find_collectors();
+    raise exception 'anon can list collectors';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+-- Collectors: nobody is listed until they choose to be.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 do $$ begin if (select count(*) from public.find_collectors()) <> 0 then raise exception 'listed without choosing'; end if; end $$;
 reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 update public.collection_shares set listed = true where user_id = auth.uid();
 reset role;
-set role anon;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 do $$ declare r record; begin
   select * into r from public.find_collectors();
   if r.token <> current_setting('test.share1') or r.handle <> 'ash_k' or r.cards <> 6 or r.uniq <> 2 then raise exception 'listing wrong: %', row_to_json(r); end if;
