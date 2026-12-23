@@ -9,6 +9,7 @@
 //   vanishing a store whose new "in stock" items are mostly gone again by the next check
 //   lowForever  Best Buy has said "low stock" for over a week
 //   phantomFloor  a count the store never goes below, so that count was never on the shelf
+//   sameEverywhere  one count at nearly every store carrying a product: a default, not a count
 //
 // Each result gets rel: { ok, score (0–1, 1 = nothing odd), why (one line, null when ok) }.
 // A result is unreliable (ok: false) when any rule hits. Unreliable results don't trigger alerts
@@ -29,6 +30,8 @@ export const RULES = {
   floorWindowDays: 45, // how far back to look for the resting count
   floorDays: 10, // and how long the stretch has to be before we believe it
   floorReturns: 2, // times it climbed and settled back on the very same number
+  sameMinStores: 20, // a default only shows itself across a lot of stores
+  sameShare: 0.8, // and when nearly all of them read the very same number
 };
 
 const days = (ms) => Math.max(1, Math.floor(ms / DAY));
@@ -120,6 +123,35 @@ export function phantomFloor(pts, now) {
 }
 
 /**
+ * Counts that are the same at nearly every store: a catalogue default, not stock on a shelf.
+ *
+ * Dollar General reports "Pokémon Trading Card Pack, 10 ct" as exactly 5 at all 210 stores near
+ * this ZIP code. Real stock is never identical at 210 stores. Returns product id -> that count,
+ * for every product where one number covers at least `sameShare` of at least `sameMinStores`.
+ */
+export function sameEverywhere(doc) {
+  const per = new Map();
+  for (const e of doc.stock) {
+    const chain = e.s.split(':')[0];
+    if (!e.in || e.qty == null || !doc.chains?.[chain]?.exact) continue;
+    const counts = per.get(e.p) ?? new Map();
+    counts.set(e.qty, (counts.get(e.qty) ?? 0) + 1);
+    per.set(e.p, counts);
+  }
+  const out = new Map();
+  for (const [product, counts] of per) {
+    let total = 0;
+    let best = null;
+    for (const [n, c] of counts) {
+      total += c;
+      if (!best || c > best[1]) best = [n, c];
+    }
+    if (total >= RULES.sameMinStores && best[1] / total >= RULES.sameShare) out.set(product, { count: best[0], stores: best[1], of: total });
+  }
+  return out;
+}
+
+/**
  * Takes a store's standing count off its shelf. At or below the floor the entry becomes "none"; above
  * it, only the surplus is real. Each changed entry keeps what the store actually said in `said`, so
  * the next run still diffs against the store's own reading, and `phantom: { floor, why }` so a person
@@ -129,17 +161,26 @@ export function phantomFloor(pts, now) {
  * Returns how many entries changed.
  */
 export function applyPhantomFloors(doc, history, now = doc.updatedAt) {
+  const defaults = sameEverywhere(doc);
   let changed = 0;
   for (const e of doc.stock) {
     delete e.said;
     delete e.phantom;
     const chain = e.s.split(':')[0];
     if (!e.in || !doc.chains?.[chain]?.exact) continue;
+    const everywhere = defaults.get(e.p);
     const floor = phantomFloor(seriesOf(history, `${e.s}|${e.p}`), now);
-    if (floor == null) continue;
+    // A count that is the same at nearly every store tells you nothing about this one, so none of
+    // it is real; a floor only takes off what the store never goes below.
+    const take = everywhere && e.qty === everywhere.count ? e.qty
+      : floor != null ? floor
+      : null;
+    if (take == null) continue;
     e.said = { in: e.in, low: e.low, qty: e.qty };
-    e.phantom = { floor, why: `This store never goes below ${floor} of this, so ${plural(floor, 'copy')} of the count ${floor === 1 ? 'is' : 'are'} treated as not on the shelf` };
-    const real = (e.qty ?? 0) - floor;
+    e.phantom = everywhere && e.qty === everywhere.count
+      ? { everywhere: everywhere.count, why: `${everywhere.stores} of ${everywhere.of} stores near you show the same ${everywhere.count}: that's a default, not a count` }
+      : { floor, why: `This store never goes below ${floor} of this, so ${plural(floor, 'copy')} of the count ${floor === 1 ? 'is' : 'are'} treated as not on the shelf` };
+    const real = (e.qty ?? 0) - take;
     if (real > 0) {
       e.qty = real;
     } else {

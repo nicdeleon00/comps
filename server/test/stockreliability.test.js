@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyPhantomFloors, scoreReliability, vanishingStores, RULES } from '../src/stock/reliability.js';
+import { applyPhantomFloors, sameEverywhere, scoreReliability, vanishingStores, RULES } from '../src/stock/reliability.js';
 import { findRestocks, mergeChain } from '../src/stock/index.js';
+import { updateHistory } from '../src/stock/history.js';
 
 const H = 3600_000;
 const D = 24 * H;
@@ -166,4 +167,99 @@ test('a zeroed entry does not look new again on the next run', () => {
     available: [{ store: 'dg:1', product: 'etb', qty: 8 }] }, now + D);
   assert.equal(next[0].since, t(24));
   assert.equal(next[0].log.length, 1);
+});
+
+// ---------------------------------------------------------------- the same count everywhere
+
+/** n stores of one chain, all carrying the same product at the counts given. */
+function across(counts, chain = 'dg') {
+  return {
+    updatedAt: now,
+    chains: { dg: { ok: true, exact: true, checkedAt: now }, bestbuy: { ok: true, exact: false, checkedAt: now } },
+    stores: [], products: [],
+    stock: counts.map((qty, i) => ({ s: `${chain}:${i}`, p: 'pack10', in: true, low: false, qty, since: t(30) })),
+  };
+}
+
+test('one count at nearly every store is a default, and none of it is real', () => {
+  // What Dollar General actually reports: exactly 5 at all 210 stores near the ZIP code.
+  const doc = across(Array(210).fill(5));
+  const found = sameEverywhere(doc);
+  assert.deepEqual(found.get('pack10'), { count: 5, stores: 210, of: 210 });
+
+  assert.equal(applyPhantomFloors(doc, { series: {} }, now), 210);
+  assert.equal(doc.stock[0].in, false);
+  assert.equal(doc.stock[0].qty, null);
+  assert.match(doc.stock[0].phantom.why, /210 of 210 stores near you show the same 5/);
+  assert.deepEqual(doc.stock[0].said, { in: true, low: false, qty: 5 });
+});
+
+test('a store that reads differently from the default keeps its own count', () => {
+  const doc = across([...Array(40).fill(5), 12, 3]);
+  applyPhantomFloors(doc, { series: {} }, now);
+  const odd = doc.stock.filter((e) => e.said === undefined);
+  assert.deepEqual(odd.map((e) => e.qty), [12, 3]);
+  assert.equal(odd.every((e) => e.in), true);
+});
+
+test('counts that are spread out are left alone, and so are a handful of stores', () => {
+  // The real spread on the promo booster: the top count covers 16% of stores.
+  const spread = [...Array(19).fill(14), ...Array(9).fill(15), ...Array(7).fill(2), ...Array(7).fill(7),
+    ...Array(5).fill(1), ...Array(74).fill(0).map((_, i) => (i % 11) + 3)];
+  assert.equal(sameEverywhere(across(spread)).size, 0);
+
+  // Fifteen stores all reading 2 is not enough to call it a default.
+  assert.equal(sameEverywhere(across(Array(15).fill(2))).size, 0);
+});
+
+test('a chain that does not report counts is never called a default', () => {
+  assert.equal(sameEverywhere(across(Array(50).fill(5), 'bestbuy')).size, 0);
+});
+
+// ---------------------------------------------------------------- the blink
+
+/** One check of one store: what the chain answered, folded into what was known. */
+const check = (previous, qty, at) => mergeChain({ stock: previous }, 'dg',
+  { stores: [{ id: 'dg:1', chain: 'dg' }], products: [{ id: 'etb' }],
+    available: qty == null ? [] : [{ store: 'dg:1', product: 'etb', qty }] }, at);
+
+test('an empty answer that is answered again at the next check never happened', () => {
+  const start = now - 3 * D;
+  let stock = check([], 5, start);
+  assert.equal(stock[0].since, start);
+
+  stock = check(stock, null, start + 15 * 60_000); // the lookup comes back empty
+  assert.equal(stock[0].in, false);
+
+  stock = check(stock, 5, start + 30 * 60_000); // and the same 5 is back at the next check
+  assert.equal(stock[0].in, true);
+  assert.equal(stock[0].since, start, 'the stretch in stock is unbroken');
+  assert.deepEqual(stock[0].log, [[start, 5]], 'no sale and no restock in the log');
+});
+
+test('a real sell-out and a real restock still count', () => {
+  const start = now - 3 * D;
+  let stock = check([], 5, start);
+  stock = check(stock, null, start + 15 * 60_000);
+  stock = check(stock, 5, start + 4 * H); // too long after to be a blink
+  assert.equal(stock[0].since, start + 4 * H);
+  assert.equal(stock[0].log.length, 3);
+
+  // Back at the next check, but at a different count: the shelf really moved.
+  let other = check([], 5, start);
+  other = check(other, null, start + 15 * 60_000);
+  other = check(other, 9, start + 30 * 60_000);
+  assert.equal(other[0].qty, 9);
+  assert.equal(other[0].since, start + 30 * 60_000);
+  assert.equal(other[0].log.length, 3);
+});
+
+test('history does not record a blink either', () => {
+  const start = now - 3 * D;
+  const doc = (qty, at) => ({ updatedAt: at, chains: { dg: { ok: true, exact: true } }, stores: [{ id: 'dg:1' }],
+    products: [{ id: 'etb', name: 'ETB' }], stock: check([], qty, at) });
+  let h = updateHistory(null, doc(5, start), start);
+  h = updateHistory(h, { ...doc(5, start), stock: [{ s: 'dg:1', p: 'etb', in: false, qty: null, since: start }] }, start + 15 * 60_000);
+  h = updateHistory(h, doc(5, start + 30 * 60_000), start + 30 * 60_000);
+  assert.deepEqual(h.series['dg:1|etb'], [[start, 5]]);
 });
