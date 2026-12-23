@@ -3,6 +3,7 @@ import SwiftData
 
 @main
 struct CompsApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     /// True when the saved collection couldn't be opened (it stays on disk, untouched).
     static var storeProblem = false
     /// Why it couldn't be opened, shown so it can be fixed.
@@ -176,6 +177,8 @@ struct RootView: View {
             if phase == .active { Task { await Portfolio.refreshPrices(context: context) } }
         }
         .onChange(of: scanning) { _, isScanning in
+            // The camera reads an upright frame, so the scanner stays portrait; the rest turns.
+            if isScanning { Orientation.lockPortrait() } else { Orientation.free() }
             if !isScanning { Task { await Portfolio.refreshPrices(context: context) } }
         }
     }

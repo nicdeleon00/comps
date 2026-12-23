@@ -213,13 +213,17 @@ final class ScannerModel {
         // A new mode starts live (a paused Continuous used to leave Single unable to take a picture).
         if singleResult == nil { setPaused(false) }
         phase = .searching
-        if pageChange {
+        // A switch that was still waiting was for the mode you have just left, so drop it either way.
+        pageModeTask?.cancel()
+        // `switching` means a page switch is still in the air: keep seeing it through even when this
+        // tap isn't itself a page change, or the camera would be left in the wrong set-up behind a
+        // scrim that never lifts.
+        if pageChange || switching {
             // Switching the camera between card and page set-ups takes a moment. Wait until the
             // choice settles (tapping through modes switches once), and soften the change.
             switching = true
-            pageModeTask?.cancel()
             pageModeTask = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(220))
+                try? await Task.sleep(for: .milliseconds(140))
                 guard let self, !Task.isCancelled else { return }
                 camera.setPageMode(mode == .binder, zoom: savedZoom(mode), lens: savedLens(mode), point: savedPoint(mode))
             }

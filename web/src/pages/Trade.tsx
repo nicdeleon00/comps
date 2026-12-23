@@ -361,20 +361,21 @@ function MyListTab({ me, reload }: { me: Trader; reload: number }) {
       <div class="toolbar gap-top-lg">
         <Segmented value={kind} label="List" onChange={setKind} options={[{ value: 'have', label: 'For trade', count: counts.have }, { value: 'want', label: 'Wanted', count: counts.want }]} />
         <span class="spacer" />
-        {kind === 'have' && <button class="btn" onClick={() => setPicking(true)}><IconStack size={16} />From my collection</button>}
-        <button class="btn primary" onClick={addAny}><IconPlus size={16} />Any card</button>
+        {kind === 'have'
+          ? <button class="btn primary" onClick={() => setPicking(true)}><IconStack size={16} />Add from my collection</button>
+          : <button class="btn primary" onClick={addAny}><IconPlus size={16} />Add a card</button>}
       </div>
       <p class="section-note">
         {kind === 'have'
-          ? <>Pick from your collection, or add any card from the full card list without scanning. {rows.length > 0 && <b class="num">Worth {money(total)}.</b>}</>
+          ? <>Only cards you've scanned in can go up for trade, so nobody offers for a card you don't have. {rows.length > 0 && <b class="num">Worth {money(total)}.</b>}</>
           : 'Cards you’re looking for. Traders who have them show up under Good matches, and they see you want them.'}
       </p>
 
       {list.loading && !list.data && <SkRows n={4} />}
       {list.data && !rows.length && (
         <Empty icon={<IconTrade size={26} />} title={kind === 'have' ? 'Nothing listed for trade yet' : 'No wants yet'}
-          action={kind === 'have' ? <div class="tr-empty-actions"><button class="btn" onClick={() => setPicking(true)}>From my collection</button><button class="btn" disabled={busy} onClick={listEverything}>List my whole collection</button></div> : <button class="btn primary" onClick={addAny}>Add a card</button>}>
-          {kind === 'have' ? 'Add the cards you’d trade. Other collectors can then ask for them in an offer.' : 'Add the cards you’re hunting for.'}
+          action={kind === 'have' ? <div class="tr-empty-actions"><button class="btn primary" onClick={() => setPicking(true)}>Add from my collection</button><button class="btn" disabled={busy} onClick={listEverything}>List my whole collection</button></div> : <button class="btn primary" onClick={addAny}>Add a card</button>}>
+          {kind === 'have' ? 'Scan a card into your collection and it can go up for trade here.' : 'Add the cards you’re hunting for.'}
         </Empty>
       )}
       <div class="tr-grid">
@@ -417,7 +418,7 @@ function CollectionPicker({ title, hide, onClose, onDone, initial = [] }: { titl
         <div class="input-wrap tr-search wide"><span class="prefix"><IconSearch size={14} /></span>
           <input class="input sm" type="search" placeholder="Search your cards" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} /></div>
         {res.loading && !res.data && <SkRows n={4} />}
-        {res.data && !items.length && <p class="note gap-top">{res.data.items.length ? 'No cards match.' : 'Your collection is empty. Use “Any card” instead.'}</p>}
+        {res.data && !items.length && <p class="note gap-top">{res.data.items.length ? 'No cards match.' : 'Your collection is empty. Scan a card in and it shows up here.'}</p>}
         <div class="tr-grid compact">
           {items.slice(0, shown).map((h) => <CardTile key={h.id} c={fromHolding(h)} picked={picked.has(h.id)} onPick={() => toggle(h.id)} />)}
         </div>
