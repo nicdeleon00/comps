@@ -8,6 +8,7 @@
 //   flapping  in and out of stock again and again within a few days
 //   vanishing a store whose new "in stock" items are mostly gone again by the next check
 //   lowForever  Best Buy has said "low stock" for over a week
+//   phantomFloor  a count the store never goes below, so that count was never on the shelf
 //
 // Each result gets rel: { ok, score (0–1, 1 = nothing odd), why (one line, null when ok) }.
 // A result is unreliable (ok: false) when any rule hits. Unreliable results don't trigger alerts
@@ -25,6 +26,9 @@ export const RULES = {
   vanishMinAppearances: 3,
   vanishShare: 0.6,
   lowDays: 7,
+  floorWindowDays: 45, // how far back to look for the resting count
+  floorDays: 10, // and how long the stretch has to be before we believe it
+  floorReturns: 2, // times it climbed and settled back on the very same number
 };
 
 const days = (ms) => Math.max(1, Math.floor(ms / DAY));
@@ -91,6 +95,61 @@ export function vanishingStores(history) {
     }
   }
   return out;
+}
+
+/**
+ * The count a store keeps coming back to and never goes below.
+ *
+ * A Dollar General store will often carry a standing count — say 8 — that climbs when a delivery
+ * lands and settles back on the same number once the real stock is gone. Those 8 were never on the
+ * shelf. Returns that number, or null when the store's counts look honest (which includes every
+ * store whose count has reached 0 in the window: one that really empties is one we can believe).
+ */
+export function phantomFloor(pts, now) {
+  const win = pts.filter((p) => p[0] >= now - RULES.floorWindowDays * DAY);
+  if (win.length < 3 || now - win[0][0] < RULES.floorDays * DAY) return null;
+  const floor = Math.min(...win.map((p) => p[1]));
+  if (!(floor > 0)) return null;
+  let returns = 0;
+  let above = false;
+  for (const [, n] of win) {
+    if (n > floor) above = true;
+    else if (above) { returns++; above = false; }
+  }
+  return returns >= RULES.floorReturns ? floor : null;
+}
+
+/**
+ * Takes a store's standing count off its shelf. At or below the floor the entry becomes "none"; above
+ * it, only the surplus is real. Each changed entry keeps what the store actually said in `said`, so
+ * the next run still diffs against the store's own reading, and `phantom: { floor, why }` so a person
+ * can see what was taken off and why.
+ *
+ * Call this once the history has been updated, so the history keeps the store's own counts.
+ * Returns how many entries changed.
+ */
+export function applyPhantomFloors(doc, history, now = doc.updatedAt) {
+  let changed = 0;
+  for (const e of doc.stock) {
+    delete e.said;
+    delete e.phantom;
+    const chain = e.s.split(':')[0];
+    if (!e.in || !doc.chains?.[chain]?.exact) continue;
+    const floor = phantomFloor(seriesOf(history, `${e.s}|${e.p}`), now);
+    if (floor == null) continue;
+    e.said = { in: e.in, low: e.low, qty: e.qty };
+    e.phantom = { floor, why: `This store never goes below ${floor} of this, so ${plural(floor, 'copy')} of the count ${floor === 1 ? 'is' : 'are'} treated as not on the shelf` };
+    const real = (e.qty ?? 0) - floor;
+    if (real > 0) {
+      e.qty = real;
+    } else {
+      e.in = false;
+      e.low = false;
+      e.qty = null;
+    }
+    changed++;
+  }
+  return changed;
 }
 
 export function lowForever(entry, now, chain) {

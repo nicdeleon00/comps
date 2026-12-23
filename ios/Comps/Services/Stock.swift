@@ -48,11 +48,19 @@ struct StockDoc: Decodable {
         var log: [[Double]]?
         /// How much to trust an in-stock line (server/src/stock/reliability.js). Older files don't have it.
         var rel: Reliability?
+        /// A standing count the store never goes below, taken off this line (reliability.js).
+        var phantom: Phantom?
 
-        enum CodingKeys: String, CodingKey { case s, p, isIn = "in", low, qty, since, log, rel }
+        enum CodingKeys: String, CodingKey { case s, p, isIn = "in", low, qty, since, log, rel, phantom }
 
         /// "Probably not there" (docs/design/stock-doubt.md): hidden unless you ask to see it.
         var doubted: Bool { isIn && rel?.ok == false }
+    }
+
+    struct Phantom: Decodable, Hashable {
+        var floor: Int?
+        /// The one reason line, e.g. "This store never goes below 8 of this, so 8 copies ...".
+        var why: String?
     }
 
     struct Reliability: Decodable, Hashable {

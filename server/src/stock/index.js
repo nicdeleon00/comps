@@ -11,7 +11,9 @@
 //     flags:    { store id: { at (first caught), seen (last caught), product } }  what the checker has learned,
 //     products: [{ id, chain, sku, name, price, image, url }],
 //     stock:    [{ s (store id), p (product id), in, low, qty, since (when it got to how it is now), log: [[time, in ? (qty ?? 1) : 0], …],
-//                  rel: { ok, score 0–1, why } on in-stock entries: how much to trust it (reliability.js) }] }
+//                  rel: { ok, score 0–1, why } on in-stock entries: how much to trust it (reliability.js),
+//                  phantom: { floor, why } and said: { in, low, qty } when a standing count the store never
+//                  goes below was taken off this entry (reliability.js) }] }
 //
 // A chain goes in CHAINS; nothing else needs to know about it.
 
@@ -53,12 +55,16 @@ export function mergeChain(previous, chainId, fresh, now) {
     const key = `${a.store}|${a.product}`;
     seen.add(key);
     const old = before.get(key);
+    // What the store said last time, before a phantom floor was taken off it (reliability.js):
+    // the diff has to be against the store's own reading, or an entry we zeroed would look new
+    // on every single run.
+    const said = old?.said ?? old;
     const qty = a.qty ?? null;
     const code = qty ?? 1;
-    const changed = !old || !old.in || (old.qty ?? null) !== qty;
+    const changed = !old || !said.in || (said.qty ?? null) !== qty;
     out.push({
       s: a.store, p: a.product, in: true, low: Boolean(a.low), qty,
-      since: old?.in ? old.since : now,
+      since: said?.in ? old.since : now,
       log: changed ? [...(old?.log ?? []), [now, code]].slice(-LOG_LENGTH) : old.log,
     });
   }

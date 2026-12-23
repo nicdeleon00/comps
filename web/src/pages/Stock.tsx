@@ -59,7 +59,7 @@ function Since({ e, exact }: { e: StockEntry; exact: boolean }) {
   const earlier = e.log.slice(0, -1).slice(-3).reverse();
   return (
     <div class="stock-since">
-      <span>{e.in ? 'In stock since' : 'Sold out'} {when(e.since)}</span>
+      <span>{e.in ? `In stock since ${when(e.since)}` : e.phantom ? 'Counted, but not on the shelf' : `Sold out ${when(e.since)}`}</span>
       {earlier.map(([t, code]) => <span class="stock-log" key={t}><i class={code ? 'in' : 'out'} />{when(t)} · {logLabel(code, exact)}</span>)}
     </div>
   );
@@ -76,6 +76,7 @@ function Picture({ src, name }: { src: string | null; name: string }) {
 
 /** Why a shown-on-request result is doubtful, in one line (server/src/stock/reliability.js). */
 function Doubt({ e }: { e: StockEntry }) {
+  if (e.phantom) return <div class="stock-why">{e.phantom.why}</div>;
   if (!isDoubtful(e)) return null;
   return <div class="stock-why">{e.rel?.why ?? 'Its history looks off'}</div>;
 }
