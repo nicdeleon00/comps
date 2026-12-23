@@ -2,6 +2,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+/** Every job the server still runs, as step() names them in jobs.js. Any other row is from a job
+ *  that was removed, and gets cleared on open. */
+export const JOB_NAMES = ['pokemon', 'valuations', 'ebay', 'signals'];
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS cards (
   id TEXT PRIMARY KEY,
@@ -234,6 +238,9 @@ export function openDatabase(dataDir) {
     DELETE FROM cards WHERE id LIKE 'pc:%';
     DROP TABLE IF EXISTS links;
     DROP TABLE IF EXISTS tcgdex_map;`);
+  // A job that no longer runs kept its last run in the table and in the published status, where it
+  // read as a step that still happens. fx, europe, graded, conditions and history went that way.
+  db.exec(`DELETE FROM jobs WHERE name NOT IN (${JOB_NAMES.map((n) => `'${n}'`).join(', ')})`);
   return wrap(db);
 }
 
