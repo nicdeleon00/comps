@@ -99,7 +99,7 @@ export function TradersTab({ me, reload }: { me: Trader; reload: number }) {
   );
 }
 
-export function PersonRow({ t, counts, match }: { t: Trader; counts?: { have: number; want: number }; match?: Match }) {
+function PersonRow({ t, counts, match }: { t: Trader; counts?: { have: number; want: number }; match?: Match }) {
   return (
     <Link class="tr-person" href={`/trade/u/${t.handle}`}>
       <Avatar t={t} />

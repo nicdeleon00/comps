@@ -258,19 +258,12 @@
 .g-title { font-weight: 500; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .g-desc { font-size: 13px; color: var(--label-2); margin-top: 2px; }
 .g-desc a { color: var(--accent); }
-.g-ctl { flex: none; }
 .g-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 16px 0 6px; }
 .g-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 0 14px; border-top: 0.5px solid var(--sep); margin-top: 10px; flex-wrap: wrap; }
 @media (max-width: 760px) {
   .g-grid { grid-template-columns: 1fr 1fr; }
   .g-row { flex-wrap: wrap; }
-  .g-ctl { width: 100%; }
-  .g-ctl form { width: 100%; }
-  .g-ctl input { flex: 1; width: auto !important; }
 }
-.status-pill { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--fill-2); color: var(--label-2); white-space: nowrap; }
-.status-pill.on { background: var(--up-fill); color: var(--up); }
-.status-pill.free { background: var(--accent-fill); color: var(--accent); }
 
 .switch { position: relative; display: inline-block; width: 51px; height: 31px; flex: none; }
 .switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; z-index: 1; }
@@ -673,9 +666,6 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .stock-event { display: grid; grid-template-columns: 10px 150px minmax(0, 1fr) 54px 110px; gap: 12px; align-items: center; padding: 8px 16px; font-size: 13px; }
 .stock-event + .stock-event { border-top: 0.5px solid var(--sep); }
 .stock-event i { width: 8px; height: 8px; border-radius: 50%; background: var(--label-3); }
-.stock-event.ev-restock i { background: var(--up); }
-.stock-event.ev-restock b { color: var(--up); }
-.stock-event.ev-soldout i { background: var(--down); }
 .stock-event time { color: var(--label-2); font-variant-numeric: tabular-nums; }
 .stock-event b { text-align: right; }
 @media (max-width: 700px) {
@@ -809,7 +799,6 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .hs-pair .select { height: 38px; }
 /* Settings (design system pass). */
 .set-note { margin-top: var(--s-1); }
-.inline-form { display: flex; gap: var(--s-2); }
 .g-title.cap { text-transform: capitalize; }
 /* Smaller pages (design system pass). */
 .gap-top { margin-top: var(--s-4); }

@@ -177,7 +177,7 @@ async function otherSize(id: string) {
 /** Same card in another size: base name (no " - XY17", no "(...)") and number. */
 const sizeKey = (r: IndexRow) => `${norm(r[1].replace(/\s+-\s+.*$/, '').replace(/\([^)]*\)/g, ''))}|${stripZeros(r[3] ?? '')}`;
 
-export function pairJumbos<R extends IndexRow>(rows: R[], jumbo: (r: R) => boolean): R[] {
+function pairJumbos<R extends IndexRow>(rows: R[], jumbo: (r: R) => boolean): R[] {
   const key = sizeKey;
   const paired = new Set(rows.filter((r) => !jumbo(r)).map(key));
   const after = new Map<string, R[]>();

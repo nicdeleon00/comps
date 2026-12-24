@@ -90,7 +90,7 @@ export function Composer({ other, initialGive = [], initialGet = [], initialCash
   );
 }
 
-export function Side({ title, cards, total, onRemove, onQty, actions, suggestions, onSuggest }: {
+function Side({ title, cards, total, onRemove, onQty, actions, suggestions, onSuggest }: {
   title: string; cards: TradeCard[]; total: number; onRemove: (c: TradeCard) => void; onQty: (c: TradeCard, q: number) => void;
   actions: preact.ComponentChildren; suggestions?: TradeCard[]; onSuggest?: (c: TradeCard) => void;
 }) {
@@ -131,7 +131,7 @@ export function Side({ title, cards, total, onRemove, onQty, actions, suggestion
   );
 }
 
-export function Balance({ give, get, diff }: { give: number; get: number; diff: number }) {
+function Balance({ give, get, diff }: { give: number; get: number; diff: number }) {
   const total = give + get || 1;
   const even = Math.abs(diff) <= Math.max(1, total * 0.03);
   return (
@@ -200,7 +200,7 @@ export function OffersTab({ me, list, loading }: { me: Trader; list?: Offer[]; l
   );
 }
 
-export function OfferSheet({ o, me, other, onClose }: { o: Offer; me: Trader; other: Trader | null; onClose: () => void }) {
+function OfferSheet({ o, me, other, onClose }: { o: Offer; me: Trader; other: Trader | null; onClose: () => void }) {
   const v = view(o, me.user_id);
   const [msgs, setMsgs] = useState<Message[] | null>(null);
   const [text, setText] = useState('');
@@ -272,7 +272,7 @@ export function OfferSheet({ o, me, other, onClose }: { o: Offer; me: Trader; ot
   );
 }
 
-export function ReadSide({ title, cards, cash }: { title: string; cards: TradeCard[]; cash: number }) {
+function ReadSide({ title, cards, cash }: { title: string; cards: TradeCard[]; cash: number }) {
   return (
     <section class="tr-side">
       <div class="tr-side-head"><h4>{title}</h4><span class="num">{money(sideTotal(cards) + cash)}</span></div>
@@ -292,6 +292,6 @@ export function ReadSide({ title, cards, cash }: { title: string; cards: TradeCa
   );
 }
 
-export function Bubble({ mine, body, at }: { mine: boolean; body: string; at: number }) {
+function Bubble({ mine, body, at }: { mine: boolean; body: string; at: number }) {
   return <div class={`tr-bubble ${mine ? 'mine' : ''}`}><span>{body}</span><time>{new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time></div>;
 }
