@@ -101,15 +101,25 @@ struct ScanReviewView: View {
     }
 }
 
+/// The picture the camera actually took, as it appears beside every scanned row.
+struct ScanThumb: View {
+    let photo: UIImage
+    init(_ photo: UIImage) { self.photo = photo }
+
+    var body: some View {
+        Image(uiImage: photo)
+            .resizable().aspectRatio(contentMode: .fill)
+            .frame(width: 38, height: 53)
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+    }
+}
+
 private struct ReviewRow: View {
     let item: ScanItem
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(uiImage: item.photo)
-                .resizable().aspectRatio(contentMode: .fill)
-                .frame(width: 38, height: 53)
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            ScanThumb(item.photo)
             if let c = item.choice {
                 CardImage(url: c.card.imageURL, name: c.card.name, game: c.card.gameKind).frame(width: 38).chineseBanner(item.isChinese)
                 VStack(alignment: .leading, spacing: 3) {

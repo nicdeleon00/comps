@@ -52,7 +52,7 @@ struct SharedProfile: Codable {
 }
 
 /// A card behind a link (collection or trade list). `value` is filled in on this phone.
-struct SharedCard: Codable, Identifiable, Hashable {
+struct SharedCard: Codable, Identifiable, Hashable, CardFacing {
     var id: String?
     var kind: String?
     var cardId: String
@@ -71,21 +71,14 @@ struct SharedCard: Codable, Identifiable, Hashable {
     var value: Double?
 
     var key: String { id ?? "\(kind ?? "")|\(cardId)|\(variant ?? "")|\(grader ?? "")|\(grade ?? "")|\(name)" }
-    var imageURL: URL? { ImageURL.others(cardID: cardId, image) }
     var total: Double? { value.map { $0 * Double(quantity) } }
-    var detail: String {
-        [setName, number.map { "#\($0)" }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
+    var detail: String { detailLine() }
 }
 
 @MainActor
 enum ShareAPI {
     private static var account: Account { Account.shared }
-    private static let decoder: JSONDecoder = {
-        let d = JSONDecoder()
-        d.keyDecodingStrategy = .convertFromSnakeCase
-        return d
-    }()
+    private static var decoder: JSONDecoder { Wire.decoder }
 
     /// The code in a pasted link or code ("…/s/<code>", "comps://share/<code>" or the code alone).
     nonisolated static func token(from text: String) -> String? {

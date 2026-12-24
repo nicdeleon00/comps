@@ -197,10 +197,7 @@ private struct PocketRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(uiImage: item.photo)
-                .resizable().aspectRatio(contentMode: .fill)
-                .frame(width: 38, height: 53)
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            ScanThumb(item.photo)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(item.choice?.card.name ?? (item.status == .matching ? "Matching…" : "No match"))

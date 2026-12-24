@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
+import { usePaged } from '../lib/paging';
 import { useData, post, invalidate, STATIC } from '../lib/api';
 import { Link, setHero } from '../lib/router';
 import { money, pct, signedMoney, shortDate, GAME_LABEL, cardHref, cardApi } from '../lib/format';
@@ -77,8 +78,6 @@ export function CollectionPage() {
   const [sort, setSort] = useState<Sort>('value');
   const [query, setQuery] = useState('');
   const [layout, setLayoutState] = useState<Layout>(readLayout);
-  const [limit, setLimit] = useState(PAGE);
-  const more = useRef<HTMLDivElement>(null);
   const setLayout = (l: Layout) => { setLayoutState(l); try { localStorage.setItem('comps.collectionLayout', l); } catch {} };
   const [scrub, setScrub] = useState<Pt | null>(null);
   const [sheet, setSheet] = useState<null | { cardId: string; holding?: Holding }>(null);
@@ -100,16 +99,8 @@ export function CollectionPage() {
     const by = { value: (a: Holding, b: Holding) => (b.total ?? 0) - (a.total ?? 0), profit: (a: Holding, b: Holding) => gain(b) - gain(a), recent: (a: Holding, b: Holding) => b.createdAt - a.createdAt, name: (a: Holding, b: Holding) => a.name.localeCompare(b.name), number: numberOrder }[sort];
     return [...xs].sort(by);
   }, [data, filter, sort, query]);
+  const { limit, end: more } = usePaged(PAGE, items.length, [filter, sort, query, layout]);
 
-  // Back to the first page whenever the list changes; more rows as the end scrolls into view.
-  useEffect(() => setLimit(PAGE), [filter, sort, query, layout]);
-  useEffect(() => {
-    const el = more.current;
-    if (!el) return;
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) setLimit((n) => n + PAGE); }, { rootMargin: '600px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [items.length > limit, layout]);
   const graded = useMemo(() => (data?.items ?? []).reduce((n, h) => n + (h.grader ? h.quantity : 0), 0), [data]);
 
   const points: Pt[] = (s?.history ?? []).map(([d, v]) => ({ d, v }));
