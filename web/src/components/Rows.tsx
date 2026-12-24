@@ -2,7 +2,7 @@ import type { Deal, Spread, Card } from '../lib/types';
 import { Link, setHero } from '../lib/router';
 import { money, pct, multiple, cardHref, cardApi, signedMoney } from '../lib/format';
 import { Thumb } from './Thumb';
-import { Delta, Score, GradeBadge, JumboBadge } from './ui';
+import { Delta, GradeBadge, JumboBadge } from './ui';
 import { Spark } from './Chart';
 
 /**
@@ -24,14 +24,19 @@ export function dealReason(d: Deal): string {
   const x = d.data ?? {};
   switch (d.kind) {
     case 'listing': return x.title ? `eBay: ${x.title}` : 'eBay Buy It Now';
-    case 'ask': return `${d.data?.source === 'direct' ? 'TCGplayer Direct' : 'Lowest TCGplayer'} ask is ${pct(d.discount, { signed: false })} under market — check condition`;
-    case 'dip': return `Down ${pct(d.discount, { signed: false })} from its 30-day median of ${money(x.median30)}`;
+    // The discount is set large right beside this, so don't say it twice.
+    case 'ask': return `${d.data?.source === 'direct' ? 'TCGplayer Direct' : 'Lowest TCGplayer'} ask — check the condition`;
+    case 'dip': return `Down from a 30-day median of ${money(x.median30)}`;
     default: return d.kindLabel;
   }
 }
 
 const heroClick = (id: string) => () => setHero(id);
 
+/**
+ * One deal. The discount is the whole reason the row exists, so it's the one thing set large;
+ * the two prices read as a line underneath rather than competing in their own columns.
+ */
 export function DealRow({ d, i = 0 }: { d: Deal; i?: number }) {
   const c = d.card;
   const graded = d.data?.grader;
@@ -41,17 +46,42 @@ export function DealRow({ d, i = 0 }: { d: Deal; i?: number }) {
       <div class="row-main">
         <div class="row-title"><span class="t">{c.name}</span><JumboBadge set={c.set} />{graded && <GradeBadge grader={d.data.grader} grade={d.data.grade} />}</div>
         <CardSub c={c} extra={d.variantLabel} />
-        <div class="row-reason"><span class="badge kind">{d.kindLabel}</span><span class="ellipsis">{dealReason(d)}</span></div>
+        {/* A low ask says the same sentence on every row, which reads as filler once it's the
+            twentieth time; the badge and the prices already carry it. Dips and listings each say
+            something of their own, so those keep the line. */}
+        <div class="row-reason">
+          <span class="badge kind">{d.kindLabel}</span>
+          {d.kind !== 'ask' && <span class="ellipsis">{dealReason(d)}</span>}
+        </div>
       </div>
-      <div class="row-right deal-prices">
-        <div class="row-value">{money(d.price)}</div>
-        <div class="row-meta">worth {money(d.value)}</div>
-      </div>
-      <div class="row-right deal-off">
+      <div class="deal-off">
         <div class="off">−{pct(d.discount, { signed: false, digits: 0 })}</div>
-        <div class="row-meta">{signedMoney(d.upside)}</div>
+        <div class="deal-money">{money(d.price)} <span class="muted deal-worth">· worth {money(d.value)}</span></div>
       </div>
-      <Score value={d.score} />
+    </Link>
+  );
+}
+
+/**
+ * The best thing on the page, given the room to say so. The card is shown at a size worth looking
+ * at and the saving is written out in words, because "$675 under" is what a person actually wants
+ * to know — not a score out of a hundred.
+ */
+export function DealLead({ d }: { d: Deal }) {
+  const c = d.card;
+  return (
+    <Link href={cardHref(c.id)} prefetchUrl={cardApi(c.id)} class="deal-lead" onClick={heroClick(c.id)}>
+      <Thumb card={c} size="lg" />
+      <div class="deal-lead-main">
+        <div class="deal-lead-kicker">{d.kindLabel} · best right now</div>
+        <h2>{c.name}</h2>
+        <CardSub c={c} extra={d.variantLabel} />
+        <div class="deal-lead-off">−{pct(d.discount, { signed: false, digits: 0 })}</div>
+        <p class="deal-lead-line">
+          Asking <b>{money(d.price)}</b>, worth <b>{money(d.value)}</b> — <b>{money(d.upside, { whole: true })}</b> under.
+        </p>
+        <p class="deal-lead-why">{dealReason(d)}</p>
+      </div>
     </Link>
   );
 }

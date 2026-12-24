@@ -2,9 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { useData, get } from '../lib/api';
 import { usePageLocation, setQuery } from '../lib/router';
 import type { Deal } from '../lib/types';
-import { Segmented, Empty, SkRows } from '../components/ui';
-import { DealRow } from '../components/Rows';
-import { IconTag } from '../components/icons';
+import { Segmented, Empty, SkRows, Sheet } from '../components/ui';
+import { DealRow, DealLead } from '../components/Rows';
+import { IconTag, IconFilter } from '../components/icons';
 import { Header, PokemonFilters, DealsTabs } from './shared';
 import { MarketplaceFinds } from '../components/Marketplace';
 
@@ -16,6 +16,31 @@ const KINDS = [
   { value: 'dip', label: 'Dips' },
   { value: 'ask', label: 'Low asks' },
 ];
+
+const SORTS = [
+  { value: 'score', label: 'Best score' },
+  { value: 'upside', label: 'Most upside ($)' },
+  { value: 'discount', label: 'Deepest discount' },
+  { value: 'price', label: 'Lowest price' },
+];
+
+/**
+ * Ordered by discount, the list reads as bands rather than one long ribbon of near-identical rows,
+ * so you can see where the real finds stop. Only there: in any other order the discounts don't
+ * descend, and the headings would flip back and forth down the page saying nothing.
+ */
+const BANDS = [
+  { at: 0.4, label: '40% and more under' },
+  { at: 0.3, label: '30 to 40% under' },
+  { at: 0.2, label: '20 to 30% under' },
+  { at: 0, label: 'Under 20%' },
+];
+// Banded on the rounded figure the row shows, not the raw one: 39.8% prints as −40%, and a row
+// marked −40% sitting under "30 to 40% under" reads as a bug.
+function band(d: Deal) {
+  const shown = Math.round(d.discount * 100) / 100;
+  return BANDS.find((b) => shown >= b.at) ?? BANDS[BANDS.length - 1];
+}
 
 export function DealsPage() {
   const { query } = usePageLocation();
@@ -35,6 +60,7 @@ export function DealsPage() {
   const [more, setMore] = useState<Deal[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [maxDraft, setMaxDraft] = useState(max);
+  const [filtering, setFiltering] = useState(false);
   useEffect(() => setMore([]), [url]);
   useEffect(() => {
     const t = setTimeout(() => maxDraft !== max && setQuery({ max: maxDraft }), 400);
@@ -44,6 +70,12 @@ export function DealsPage() {
   const items = [...(data?.items ?? []), ...more];
   const counts = data?.counts ?? {};
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
+  // Everything that isn't the deal type, which has its own place in the bar.
+  const narrowed = [series !== 'all', Boolean(rarity), Boolean(max), sort !== 'score'].filter(Boolean).length;
+  const grouped = sort === 'discount';
+  // The best one gets the room; the rest are the list.
+  const lead = items[0];
+  const rest = items.slice(1);
 
   const loadMore = async () => {
     setLoadingMore(true);
@@ -53,33 +85,23 @@ export function DealsPage() {
     } finally { setLoadingMore(false); }
   };
 
+  let seen = '';
   return (
     <div class="page">
       <Header title="Deals">
-        <span>{mp ? 'Facebook Marketplace listings priced under what the card is worth.' : "Cards priced under what they're worth, ranked by discount, dollar upside and data confidence."}</span>
+        <span>{mp ? 'Facebook Marketplace listings priced under what the card is worth.' : 'Cards selling for less than they’re worth right now.'}</span>
       </Header>
 
       <DealsTabs value={mp ? 'marketplace' : 'undervalued'} />
       {mp ? <MarketplaceFinds /> : <>
-      <div class="toolbar">
+      {/* One bar, not five. Everything else is behind Filters, which says when it's holding something. */}
+      <div class="toolbar deal-bar">
         <Segmented value={kind} scroll label="Deal type" onChange={(v) => setQuery({ kind: v })}
           options={KINDS.map((k) => ({ ...k, count: k.value === 'all' ? all || undefined : counts[k.value] }))} />
-      </div>
-      <div class="toolbar">
-        <PokemonFilters series={series} rarity={rarity} onSeries={(v) => setQuery({ series: v })} onRarity={(v) => setQuery({ rarity: v })} />
-      </div>
-      <div class="toolbar">
         <span class="spacer" />
-        <div class="input-wrap deal-min">
-          <span class="prefix">$</span>
-          <input class="input sm num" inputMode="decimal" placeholder="Max price" value={maxDraft} onInput={(e) => setMaxDraft((e.target as HTMLInputElement).value.replace(/[^0-9.]/g, ''))} aria-label="Maximum price" />
-        </div>
-        <select class="select" value={sort} onChange={(e) => setQuery({ sort: (e.target as HTMLSelectElement).value })} aria-label="Sort">
-          <option value="score">Best score</option>
-          <option value="upside">Most upside ($)</option>
-          <option value="discount">Deepest discount</option>
-          <option value="price">Lowest price</option>
-        </select>
+        <button class={`btn sm deal-filter${narrowed ? ' on' : ''}`} onClick={() => setFiltering(true)}>
+          <IconFilter size={15} />Filters{narrowed > 0 && <span class="count">{narrowed}</span>}
+        </button>
       </div>
 
       {loading && !data && <SkRows n={8} />}
@@ -87,16 +109,53 @@ export function DealsPage() {
         <Empty icon={<IconTag size={26} />} title="Nothing under value here">
           {kind === 'listing'
             ? 'No live listings under value right now. They’re checked every few hours.'
-            : 'Try another filter. Deals are recomputed after every price refresh.'}
+            : 'Try another filter. Deals are worked out again after every price refresh.'}
         </Empty>
       )}
       <div class={loading && data ? 'refetching' : ''}>
-        {items.map((d, i) => <DealRow d={d} i={i} key={d.id} />)}
+        {lead && <DealLead d={lead} />}
+        {rest.map((d, i) => {
+          const b = grouped ? band(d) : null;
+          const head = b && b.label !== seen ? ((seen = b.label), b.label) : null;
+          return (
+            <>
+              {head && <h3 class="deal-band">{head}</h3>}
+              <DealRow d={d} i={i} key={d.id} />
+            </>
+          );
+        })}
       </div>
       {data && items.length < data.total && (
         <div class="list-more">
           <button class="btn" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : `Show more (${data.total - items.length})`}</button>
         </div>
+      )}
+
+      {filtering && (
+        <Sheet title="Filters" onClose={() => setFiltering(false)} footer={(close) => (
+          <>
+            <button class="btn" onClick={() => { setMaxDraft(''); setQuery({ series: null, rarity: null, max: null, sort: null }); }}>Clear</button>
+            <button class="btn primary" onClick={close}>Done</button>
+          </>
+        )}>
+          <div class="sheet-body deal-filters">
+            <label class="field"><span>Era</span>
+              <PokemonFilters series={series} rarity={rarity} onSeries={(v) => setQuery({ series: v })} onRarity={(v) => setQuery({ rarity: v })} />
+            </label>
+            <label class="field"><span>Most you'd pay</span>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input class="input num" inputMode="decimal" placeholder="Any price" value={maxDraft}
+                  onInput={(e) => setMaxDraft((e.target as HTMLInputElement).value.replace(/[^0-9.]/g, ''))} aria-label="Maximum price" />
+              </div>
+            </label>
+            <label class="field"><span>Order</span>
+              <select class="select" value={sort} onChange={(e) => setQuery({ sort: (e.target as HTMLSelectElement).value })} aria-label="Sort">
+                {SORTS.map((o) => <option value={o.value}>{o.label}</option>)}
+              </select>
+            </label>
+          </div>
+        </Sheet>
       )}
       </>}
     </div>

@@ -21,23 +21,6 @@ export function Delta({ value, pill = false, digits = 1 }: { value: number | nul
 }
 
 /** Deal score 0–100 as a small ring. */
-export function Score({ value }: { value: number }) {
-  const r = 16;
-  const c = 2 * Math.PI * r;
-  const [shown, setShown] = useState(0);
-  useEffect(() => { const id = requestAnimationFrame(() => setShown(value)); return () => cancelAnimationFrame(id); }, [value]);
-  const color = value >= 60 ? 'var(--up)' : value >= 40 ? 'var(--accent)' : 'var(--label-3)';
-  return (
-    <div class="score" style={{ '--sc': color }} title={`Deal score ${value} of 100`} aria-label={`Score ${value}`}>
-      <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
-        <circle class="track" cx="19" cy="19" r={r} fill="none" stroke-width="3" />
-        <circle class="val" cx="19" cy="19" r={r} fill="none" stroke-width="3" stroke-dasharray={c} stroke-dashoffset={c * (1 - shown / 100)} />
-      </svg>
-      <span>{value}</span>
-    </div>
-  );
-}
-
 /** iOS-style segmented control with a spring-animated thumb. */
 export function Segmented<T extends string>({ value, options, onChange, scroll = false, label }: {
   value: T; options: { value: T; label: string; count?: number }[]; onChange: (v: T) => void; scroll?: boolean; label?: string;
