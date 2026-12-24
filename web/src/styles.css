@@ -441,14 +441,6 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .delta.pill.down { background: var(--down-fill); }
 .delta.flat { color: var(--label-3); }
 
-.score {
-  position: relative; width: 38px; height: 38px; flex: none; display: grid; place-items: center;
-  font: 600 13px/1 var(--font); font-variant-numeric: tabular-nums;
-}
-.score svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-.score .track { stroke: var(--fill); }
-.score .val { stroke: var(--sc, var(--accent)); stroke-linecap: round; transition: stroke-dashoffset 900ms var(--smooth); }
-
 /* ---------- Skeleton & empty ---------- */
 
 .sk { background: var(--fill-2); border-radius: 6px; position: relative; overflow: hidden; }
