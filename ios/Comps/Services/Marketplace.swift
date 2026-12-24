@@ -73,8 +73,7 @@ enum Marketplace {
         let (data, response) = try await URLSession.shared.data(for: request)
         // Not set up on this site yet (or a hiccup): just nothing to show.
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { return [] }
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let decoder = Wire.decoder
         let rows = try decoder.decode([Row].self, from: data)
 
         await Catalog.shared.ensureLoaded()

@@ -36,10 +36,6 @@ export function upsertQuotes(db, quotes) {
   return quotes.length;
 }
 
-/** Drops quotes a provider no longer reports (e.g. card fell under min price). */
-export function pruneQuotes(db, source, olderThan, idPrefix = '') {
-  return db.run('DELETE FROM quotes WHERE source = ? AND updated_at < ? AND card_id LIKE ?', source, olderThan, `${idPrefix}%`).changes;
-}
 
 export function setJob(db, name, patch) {
   const cur = db.get('SELECT * FROM jobs WHERE name = ?', name) ?? { name };

@@ -17,7 +17,7 @@ struct Trader: Codable, Identifiable, Hashable {
 }
 
 /// One card as trading sees it: on a trade list, in an offer, or in a shared collection.
-struct TradeCard: Codable, Hashable, Identifiable {
+struct TradeCard: Codable, Hashable, Identifiable, CardFacing {
     var id: String?
     var userId: String?
     var kind: String?
@@ -37,10 +37,7 @@ struct TradeCard: Codable, Hashable, Identifiable {
 
     /// Stable within a list even for cards without a row id (offers, shared collections).
     var key: String { id ?? "\(cardId)|\(variant ?? "")|\(grader ?? "")|\(grade ?? "")|\(holdingId ?? "")" }
-    var imageURL: URL? { ImageURL.others(cardID: cardId, image) }
-    var detail: String {
-        [setName, number.map { "#\($0)" }, grader.map { "\($0) \(grade ?? "")" } ?? condition].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
+    var detail: String { detailLine(grader.map { "\($0) \(grade ?? "")" } ?? condition) }
 
     func same(_ o: TradeCard) -> Bool {
         cardId == o.cardId && variant == o.variant && grader == o.grader && grade == o.grade && holdingId == o.holdingId
@@ -133,11 +130,7 @@ enum TradeError: LocalizedError {
 @MainActor
 enum TradeAPI {
     private static var account: Account { Account.shared }
-    private static let decoder: JSONDecoder = {
-        let d = JSONDecoder()
-        d.keyDecodingStrategy = .convertFromSnakeCase
-        return d
-    }()
+    private static var decoder: JSONDecoder { Wire.decoder }
 
     /// Every row, however many: the account server hands back at most 1,000 rows per request, so
     /// ask again from where the last page ended until an empty page comes back.

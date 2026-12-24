@@ -256,8 +256,7 @@ final class CollectionSync {
         defer { syncing = false }
         do {
             var state = loadState(user)
-            let decoder = JSONDecoder()
-            decoder.keyDecodingStrategy = .convertFromSnakeCase
+            let decoder = Wire.decoder
 
             // 1. What changed on the server (a 5 s overlap guards against slow commits).
             var rows: [Row] = []

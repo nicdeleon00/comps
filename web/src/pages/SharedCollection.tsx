@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { usePaged } from '../lib/paging';
 import { Link, setHero } from '../lib/router';
 import { money, cardHref, cardApi, ago, othersImage } from '../lib/format';
 import { sharedProfile, sharedCards, sharedTrade, withValues, appUrl, shareUrl, type SharedProfile, type SharedCard, type SharedTradeCard } from '../lib/share';
@@ -57,8 +58,7 @@ export function SharedPage({ token }: { token: string }) {
   const [filter, setFilter] = useState<'all' | 'raw' | 'graded'>('all');
   const [sort, setSort] = useState<Sort>('value');
   const [layout, setLayout] = useState<'list' | 'grid'>('list');
-  const [limit, setLimit] = useState(PAGE);
-  const more = useRef<HTMLDivElement>(null);
+
 
   useEffect(() => {
     let live = true;
@@ -102,14 +102,7 @@ export function SharedPage({ token }: { token: string }) {
     };
     return [...xs].sort(by[sort]);
   }, [cards, trade, tab, filter, sort, query]);
-  useEffect(() => setLimit(PAGE), [tab, filter, sort, query, layout]);
-  useEffect(() => {
-    const el = more.current;
-    if (!el) return;
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) setLimit((n) => n + PAGE); }, { rootMargin: '600px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [shown.length > limit, layout]);
+  const { limit, end: more } = usePaged(PAGE, shown.length, [tab, filter, sort, query, layout]);
 
   const total = useMemo(() => (cards ?? []).reduce((n, c) => n + (c.value ?? 0) * c.quantity, 0), [cards]);
   const foundValue = shown.reduce((n, c) => n + (c.value ?? 0) * c.quantity, 0);
