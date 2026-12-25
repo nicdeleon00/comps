@@ -21,7 +21,17 @@ struct DealsView: View {
     /// Raw → Graded is switched off for now (the Open TCG API has no graded prices). Its code stays: add `.grading` back here.
     private static let panes: [Pane] = [.undervalued, .marketplace]
 
-    private let kinds: [(String?, String)] = [(nil, "All"), ("listing", "Live listings"), ("dip", "Dips"), ("ask", "Low asks")]
+    private static let allKinds: [(String?, String)] = [(nil, "All"), ("listing", "Live listings"), ("dip", "Dips"), ("ask", "Low asks")]
+
+    /// A kind with nothing under it is not a filter, it's a dead end: tapping it shows an empty
+    /// page and leaves you wondering what you broke. So a kind only appears once something is
+    /// there. Both of the quiet ones come back by themselves — dips once the price source has ten
+    /// days of history, live listings the day eBay credentials are set. The one you are already on
+    /// stays whatever it holds, or the bar would shuffle under your finger as the page loads.
+    private var kinds: [(String?, String)] {
+        let present = Set(allDeals.map(\.kind))
+        return Self.allKinds.filter { $0.0 == nil || $0.0 == kind || present.contains($0.0!) }
+    }
 
     var body: some View {
         NavigationStack {
