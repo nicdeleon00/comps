@@ -122,6 +122,17 @@ struct TradeMatch: Codable, Hashable {
     var theyWant: Int
 }
 
+/// Someone who already owns a card, for "do we have this one?" in a shop.
+struct CardOwner: Codable, Hashable, Identifiable {
+    var userId: String
+    var handle: String
+    var name: String?
+    var quantity: Int
+
+    var id: String { userId }
+    var shown: String { name?.isEmpty == false ? name! : "@\(handle)" }
+}
+
 enum TradeError: LocalizedError {
     case message(String)
     var errorDescription: String? { if case .message(let m) = self { m } else { nil } }
@@ -195,6 +206,11 @@ enum TradeAPI {
         return try await get("traders?user_id=in.(\(ids.joined(separator: ",")))&select=*")
     }
     static func matches() async throws -> [TradeMatch] { try await rpc("trade_matches", [:]) }
+
+    /// Who already owns this card, among collectors who share their collection. Different question
+    /// from whoHas, which is about trade lists: this is what someone has, which is what you want to
+    /// know while standing in a shop holding a copy.
+    static func whoOwns(_ cardId: String) async throws -> [CardOwner] { try await rpc("who_owns", ["card": cardId]) }
 
     // Trade lists
     static func list(of user: String) async throws -> [TradeCard] { try await all("trade_cards?user_id=eq.\(user)&select=*&order=created_at.desc,id.asc") }

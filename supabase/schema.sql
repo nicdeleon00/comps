@@ -452,6 +452,30 @@ $$;
 revoke execute on function public.trader_collection(uuid) from public;
 grant execute on function public.trader_collection(uuid) to authenticated;
 
+-- Who else already owns this card.
+--
+-- The point is the shop: you are holding a card, and you want to know whether the person you
+-- collect with already has it before you buy it. Same contract as trader_collection() — only
+-- people who turned sharing on, only for someone signed in — and it tells you strictly less than
+-- that function already would, since anyone who can read their whole collection can see this too.
+create or replace function public.who_owns(card text) returns table (
+  user_id uuid, handle text, name text, quantity integer)
+  language sql stable security definer set search_path = public as $$
+  select h.user_id, t.handle, t.name, sum(h.quantity)::int
+  from holdings h join traders t on t.user_id = h.user_id
+  where h.card_id = card
+    and t.share_collection
+    and not h.deleted
+    and h.user_id <> auth.uid()
+    and auth.uid() is not null
+  group by h.user_id, t.handle, t.name
+  having sum(h.quantity) > 0
+  order by t.handle
+  limit 50
+$$;
+revoke execute on function public.who_owns(text) from public;
+grant execute on function public.who_owns(text) to authenticated;
+
 -- Traders worth a look: who has cards you want, and who wants cards you have (on trade lists).
 create or replace function public.trade_matches() returns table (user_id uuid, they_have integer, they_want integer)
   language sql stable security definer set search_path = public as $$
