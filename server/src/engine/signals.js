@@ -5,6 +5,15 @@ import { clamp, median, safeJSON, daysAgo, groupBy } from '../lib/util.js';
 import { gradeEV, eraOf, ERA_RATES } from './grading.js';
 import { gradeKey } from './valuation.js';
 
+/**
+ * How far a card may fall below its own median and still count as a dip.
+ *
+ * Two thirds off is already an extraordinary move for a real card. Below that the cause is nearly
+ * always the price source revising a number, not the market, and presenting it as a deal would be
+ * worse than saying nothing: the figures would look absurd and the "deal" would not be buyable.
+ */
+const DIP_FLOOR = 0.35;
+
 export const KINDS = {
   listing: { label: 'Live listing', weight: 1 },
   dip: { label: 'Price dip', weight: 0.85 },
@@ -68,7 +77,11 @@ export function computeSignals(db, { costs }) {
     const base = pts.filter((p) => p.day < recent);
     if (base.length < 10) continue;
     const m = median(base.map((p) => p.raw));
-    if (m > 0 && v.raw <= m * 0.78) {
+    // A dip is a card that slipped, so the drop has to be big enough to notice and small enough to
+    // believe. Past about two thirds off it is almost always the source changing its mind rather
+    // than the market moving: a Shadowless 1st Edition Charizard went from $100,000 to $500 in a
+    // day, and whichever of those is wrong, calling it "down 99%" would be the site lying to you.
+    if (m > 0 && v.raw <= m * 0.78 && v.raw >= m * DIP_FLOOR) {
       push('dip', v, v.raw, m, v.confidence * clamp(base.length / 25, 0.5, 1), { median30: r2(m), points: base.length });
     }
   }

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { gradeEV, ERA_RATES, eraOf } from '../src/engine/grading.js';
 import { classifyListing, parseGrade } from '../src/engine/listings.js';
 import { valuate, holdingValue, gradeKey } from '../src/engine/valuation.js';
-import { scoreSignal } from '../src/engine/signals.js';
+import { openDatabase } from '../src/db.js';
+import { scoreSignal, computeSignals } from '../src/engine/signals.js';
 import { mapProduct, mapPricing, prepareSets, cleanSetName, seriesFor, variantKey, isJumboSet } from '../src/providers/catalog.js';
 import { parseCSV, similarity, money } from '../src/lib/util.js';
 import { byPrinting } from '../src/export.js';
@@ -216,4 +217,46 @@ test('history is thinned to daily, weekly for two years, then monthly, and never
   assert.ok(rows.filter((d) => age(d) > 730).every((d) => new Date(d).getUTCDate() <= 7 && new Date(d).getUTCDay() === 1), 'monthly after that');
   assert.ok(age(rows[0]) > 1300, 'the oldest points are still there');
   assert.ok(rows.length < 400, `stays small: ${rows.length} points`);
+});
+
+/**
+ * Dips have to be believable.
+ *
+ * A real card slipping 25% is a deal worth showing. A card that "fell" 99% did not fall: the price
+ * source changed its mind. A Shadowless 1st Edition Charizard went from $100,000 to $500 in a day,
+ * and whichever of those two is wrong, calling it "down 99% from its median" would be a lie.
+ */
+function dipDb({ median, now }) {
+  const db = openDatabase(':memory:');
+  db.run(`INSERT INTO cards (id, game, name, set_name, number) VALUES ('tcg:1', 'pokemon', 'Charizard', 'Base Set', '004')`);
+  db.run(`INSERT INTO valuations (card_id, variant, raw, confidence, updated_at) VALUES ('tcg:1', 'holofoil', ?, 0.9, ?)`, now, Date.now());
+  // Twelve days of history ending two days ago, so the base window is long enough to count.
+  for (let i = 14; i >= 2; i--) {
+    const day = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    db.run(`INSERT INTO history (card_id, variant, day, raw) VALUES ('tcg:1', 'holofoil', ?, ?)`, day, median);
+  }
+  return db;
+}
+
+/** computeSignals writes its findings to the signals table and returns how many it wrote. */
+function dips({ median, now }) {
+  const db = dipDb({ median, now });
+  computeSignals(db, { costs: {} });
+  return db.all(`SELECT * FROM signals WHERE kind = 'dip'`);
+}
+
+test('a believable dip is reported', () => {
+  const [dip, ...rest] = dips({ median: 100, now: 70 });
+  assert.ok(dip, 'down 30% from the median should be a dip');
+  assert.equal(rest.length, 0);
+  assert.equal(JSON.parse(dip.data).median30, 100);
+});
+
+test('a dip too shallow to matter is not reported', () => {
+  assert.deepEqual(dips({ median: 100, now: 90 }), [], 'down 10% is noise, not a dip');
+});
+
+test('a collapse too large to believe is not reported as a dip', () => {
+  assert.deepEqual(dips({ median: 100000, now: 500 }), [],
+    'a 200x move is the source changing its mind, not a card going on sale');
 });
