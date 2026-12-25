@@ -17,6 +17,21 @@ const KINDS = [
   { value: 'ask', label: 'Low asks' },
 ];
 
+/**
+ * A kind with nothing in it is not a filter, it's a dead end: tapping it shows an empty page and
+ * leaves you wondering what you broke. So a kind only appears once there is something under it.
+ *
+ * Both of the quiet ones come back by themselves. Dips need ten days of history from the price
+ * source, so they return once that much has built up. Live listings need eBay credentials, so they
+ * return the day those are set. Keep the one you are already looking at, whatever it holds, or the
+ * bar would shuffle under your finger as the page loads.
+ */
+function kindOptions(counts: Record<string, number>, all: number, current: string) {
+  return KINDS
+    .filter((k) => k.value === 'all' || k.value === current || counts[k.value] > 0)
+    .map((k) => ({ ...k, count: k.value === 'all' ? all || undefined : counts[k.value] }));
+}
+
 const SORTS = [
   { value: 'score', label: 'Best score' },
   { value: 'upside', label: 'Most upside ($)' },
@@ -97,7 +112,7 @@ export function DealsPage() {
       {/* One bar, not five. Everything else is behind Filters, which says when it's holding something. */}
       <div class="toolbar deal-bar">
         <Segmented value={kind} scroll label="Deal type" onChange={(v) => setQuery({ kind: v })}
-          options={KINDS.map((k) => ({ ...k, count: k.value === 'all' ? all || undefined : counts[k.value] }))} />
+          options={kindOptions(counts, all, kind)} />
         <span class="spacer" />
         <button class={`btn sm deal-filter${narrowed ? ' on' : ''}`} onClick={() => setFiltering(true)}>
           <IconFilter size={15} />Filters{narrowed > 0 && <span class="count">{narrowed}</span>}
