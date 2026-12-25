@@ -70,14 +70,17 @@ export function SealedPage() {
 export function SealedProductPage({ id }: { id: string }) {
   const [doc, setDoc] = useState<SealedDoc | null | undefined>(undefined);
   const [sets, setSets] = useState<Record<string, string>>({});
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
+    setDoc(undefined);
     sealedDoc().then((d) => live && setDoc(d)).catch(() => live && setDoc(null));
     sealedSetNames().then((s) => live && setSets(s)).catch(() => {});
     return () => { live = false; };
-  }, []);
+  }, [attempt]);
   const i = doc?.items.find((x) => String(x[0]) === id);
   if (doc === undefined) return <div class="page"><SkRows n={4} /></div>;
+  if (doc === null) return <div class="page"><Empty title="Couldn't load this product." action={<button class="btn" onClick={() => setAttempt(attempt + 1)}>Try again</button>} /></div>;
   if (!i) return <div class="page"><Empty title="Product not found" action={<Link class="btn" href="/sealed">Back to Sealed</Link>}>It may no longer be listed.</Empty></div>;
   return (
     <div class="page">
@@ -86,8 +89,8 @@ export function SealedProductPage({ id }: { id: string }) {
         <div class="sealed-art">{i[6] ? <img src={i[6]} alt={i[1]} width="240" height="240" /> : <span class="muted">{i[2]}</span>}</div>
         <div>
           <div class="muted">Market value · Sealed</div>
-          <div class="sealed-price num">{i[4] != null ? money(i[4]) : 'No market price'}</div>
-          {i[5] != null && <div class="muted num">lowest ask {money(i[5])} · updated {ago(doc!.updatedAt)}</div>}
+          <div class="price-big num">{i[4] != null ? money(i[4]) : 'No market price'}</div>
+          <div class="muted num">{i[5] != null && <>lowest ask {money(i[5])} · </>}updated {ago(doc.updatedAt)}</div>
           {i[4] == null && <p class="muted ms-note">Not counted in collection value: we never work a price out from packs.</p>}
           <p class="muted ms-note">Price source: TCGplayer market price.</p>
         </div>
