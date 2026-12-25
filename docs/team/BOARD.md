@@ -42,6 +42,11 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 | T35 | ios | done | Profit/loss in the app, from `docs/design/profit.md` | Build green; screenshots |
 | T36 | web | doing | Sealed products on the website, from `docs/design/sealed.md` (real prices only) | Build green; screenshots |
 | T37 | uiux | todo | Apply `docs/design/system.md` screen by screen on the website (Collection, card page, Stock, Deals); small PRs | Before/after shots per screen |
+| T38 | web | todo | **Web, do first (owner, 2026-12-25).** Sealed product page: save a daily market price for sealed products, then show the price chart (the shared chart) and the 7-day and 30-day change (`docs/design/sealed.md`). Real saved prices only: show nothing for a period we don't have yet | History test; build green; screenshots |
+| T39 | web | todo | **Web, second (owner).** Watch star on the sealed product page, using the existing watchlist | A watched box shows on the Watchlist with its price; screenshots |
+| T40 | web | todo | **Web, third (owner).** `Add to collection` for sealed products, with totals and the `Sealed` filter as in `docs/design/sealed.md`. No `holdings` change; existing cards must be untouched | Tests; build green; screenshots |
+
+Web's order: T38, T39, T40, ahead of its other `todo` tasks. The owner asked for the chart, watch star and add to collection "on card pages". Card pages already have them, so these tasks are for sealed product pages.
 
 ## Checked against the code on 2026-12-25
 
