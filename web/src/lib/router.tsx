@@ -22,6 +22,10 @@ function parse(href: string, bg?: string | null): Loc {
   const u = new URL(href, location.origin);
   let path = u.pathname;
   if (BASE && path.startsWith(BASE)) path = path.slice(BASE.length) || '/';
+  // Each page has a real file now, at <path>/index.html, and GitHub Pages redirects /deals to
+  // /deals/ to reach it. That trailing slash is the server's business, not a different page: a
+  // link someone pastes arrives here with it, and without this the router would not recognise it.
+  if (path.length > 1 && path.endsWith('/')) path = path.replace(/\/+$/, '') || '/';
   return { path, query: u.searchParams, bg: bg ? parse(bg) : null };
 }
 
