@@ -3,6 +3,7 @@ import { money, ago } from '../lib/format';
 import { sealedDoc, sealedSetNames, type SealedDoc } from '../lib/static';
 import { Segmented, Empty, SkRows } from '../components/ui';
 import { Header } from './shared';
+import { Link } from '../lib/router';
 
 const TYPES = ['All', 'Booster Box', 'Elite Trainer Box', 'Booster Bundle', 'Booster Pack', 'Blister', 'Tin', 'Collection Box', 'Build & Battle', 'Case', 'Display'];
 const ALIAS: Record<string, string> = { etb: 'Elite Trainer Box', bb: 'Booster Box' };
@@ -47,7 +48,7 @@ export function SealedPage() {
       {rows.length > 0 && (
         <div class="list">
           {rows.map((i) => (
-            <div class="row sealed-row" key={i[0]}>
+            <Link class="row sealed-row" href={`/sealed/${i[0]}`} key={i[0]}>
               <div class="thumb sealed-thumb">{i[6] && <img src={i[6]} alt="" loading="lazy" width="48" height="48" />}</div>
               <div class="row-main">
                 <div class="row-title ellipsis">{i[1]}</div>
@@ -57,10 +58,43 @@ export function SealedPage() {
                 {i[4] != null ? <span class="num">{money(i[4])}</span> : <span class="muted">No market price</span>}
                 {i[4] == null && i[5] != null && <div class="row-sub">lowest ask {money(i[5])}</div>}
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** One sealed product: market value, lowest ask and how old the price is. No grading, printings or conditions. */
+export function SealedProductPage({ id }: { id: string }) {
+  const [doc, setDoc] = useState<SealedDoc | null | undefined>(undefined);
+  const [sets, setSets] = useState<Record<string, string>>({});
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setDoc(undefined);
+    sealedDoc().then((d) => live && setDoc(d)).catch(() => live && setDoc(null));
+    sealedSetNames().then((s) => live && setSets(s)).catch(() => {});
+    return () => { live = false; };
+  }, [attempt]);
+  const i = doc?.items.find((x) => String(x[0]) === id);
+  if (doc === undefined) return <div class="page"><SkRows n={4} /></div>;
+  if (doc === null) return <div class="page"><Empty title="Couldn't load this product." action={<button class="btn" onClick={() => setAttempt(attempt + 1)}>Try again</button>} /></div>;
+  if (!i) return <div class="page"><Empty title="Product not found" action={<Link class="btn" href="/sealed">Back to Sealed</Link>}>It may no longer be listed.</Empty></div>;
+  return (
+    <div class="page">
+      <Header title={i[1]}><span>{sets[i[3]] ?? 'Set'}</span><span class="faint">·</span><span class="badge">{i[2]}</span></Header>
+      <div class="sealed-hero">
+        <div class="sealed-art">{i[6] ? <img src={i[6]} alt={i[1]} width="240" height="240" /> : <span class="muted">{i[2]}</span>}</div>
+        <div>
+          <div class="muted">Market value · Sealed</div>
+          <div class="price-big num">{i[4] != null ? money(i[4]) : 'No market price'}</div>
+          <div class="muted num">{i[5] != null && <>lowest ask {money(i[5])} · </>}updated {ago(doc.updatedAt)}</div>
+          {i[4] == null && <p class="muted ms-note">Not counted in collection value: we never work a price out from packs.</p>}
+          <p class="muted ms-note">Price source: TCGplayer market price.</p>
+        </div>
+      </div>
     </div>
   );
 }

@@ -10,7 +10,7 @@ import type { Status } from './lib/types';
 import { Mark, IconMarket, IconTag, IconStack, IconStar, IconGear, IconSearch, IconBinder, IconChecklist, IconX, IconBack, IconHistory, IconStore, IconTrade, IconPeople } from './components/icons';
 import { Palette, openPalette, type PaletteOpts } from './components/Palette';
 import { Sheet, Field } from './components/ui';
-import { SealedPage } from './pages/Sealed';
+import { SealedPage, SealedProductPage } from './pages/Sealed';
 import { MarketPage, lastRefresh } from './pages/Market';
 import { DealsPage } from './pages/Deals';
 import { GradingPage } from './pages/Grading';
@@ -52,6 +52,8 @@ function route(path: string, panel = false) {
   if (path === '/market') return { title: 'Market', el: <MarketPage /> };
   if (path === '/deals') return { title: 'Deals', el: <DealsPage /> };
   if (path === '/grading') return { title: 'Deals', el: <GradingPage /> };
+  const sp = /^\/sealed\/(\d+)$/.exec(path);
+  if (sp) return { title: 'Sealed', el: <SealedProductPage id={sp[1]} /> };
   if (path === '/sealed') return { title: 'Sealed', el: <SealedPage /> };
   if (path === '/stock') return { title: 'Stock', el: <StockPage /> };
   const ss = /^\/stock\/store\/([^/]+)$/.exec(path);
@@ -202,7 +204,7 @@ function CardPanel({ children }: { children: preact.ComponentChildren }) {
 }
 
 const TOP_LEVEL = new Set(['/', '/collection', '/trade', '/deals', '/grading', '/stock', '/mastersets', '/market']);
-const parentOf = (path: string) => (path.startsWith('/sets/') ? '/sets' : path === '/sets' ? '/market' : path.startsWith('/mastersets/') ? '/mastersets' : path.startsWith('/trade/') ? '/trade' : path.startsWith('/stock/') ? '/stock' : '/');
+const parentOf = (path: string) => (path.startsWith('/sets/') ? '/sets' : path === '/sets' ? '/market' : path.startsWith('/mastersets/') ? '/mastersets' : path.startsWith('/trade/') ? '/trade' : path.startsWith('/stock/') ? '/stock' : path.startsWith('/sealed/') ? '/sealed' : '/');
 
 function App() {
   const loc = useLocation();
