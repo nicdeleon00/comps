@@ -21,8 +21,8 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 | T14 | security | done | Fix S5 from SECURITY.md: owners may update only `title`, `show_values`, `show_trade`, `hidden`, `listed` on their share links (column grants) | Schema change + test merged, OWNER-TODO entry |
 | T15 | web | done | Show condition prices on the website's card pages from `docs/design/conditions.md` | Website matches the spec, real prices only, build green, screenshots in the PR |
 | T16 | ios | review | Show condition prices in the iPhone app's card page from `docs/design/conditions.md` | App matches the spec, real prices only, "iOS app" check green, screenshots in the PR |
-| T17 | web | doing | CSV import and export on the website, from `docs/design/csv.md` (our format first, then Collectr and TCGplayer imports) | Export and re-import round-trips a collection; build green; screenshots |
-| T18 | ios | todo | CSV import and export in the iPhone app, from `docs/design/csv.md`. Import only adds cards; it never changes or removes existing ones | Same file works on web and iOS; "iOS app" check green; screenshots |
+| T17 | web | done | CSV import and export on the website, from `docs/design/csv.md` (our format first, then Collectr and TCGplayer imports) | Export and re-import round-trips a collection; build green; screenshots |
+| T18 | ios | done | CSV import and export in the iPhone app, from `docs/design/csv.md`. Import only adds cards; it never changes or removes existing ones | Same file works on web and iOS; "iOS app" check green; screenshots |
 | T19 | uiux | done | Spec for a wishlist with price alerts (free ntfy push, like stock alerts) on web and iOS | `docs/design/wishlist.md` merged |
 | T20 | security | done | Audit dependencies (`npm audit --omit=dev` in root and `web/`) and the extension's permissions; fix small things | Findings in SECURITY.md; small fixes in a PR |
 | T21 | uiux | done | Spec for several binders/portfolios per user (create, rename, move cards, each with value and chart), web and iOS. Additive data only: existing cards land in a default binder | `docs/design/binders.md` merged |
@@ -37,8 +37,30 @@ Statuses: `todo`, `doing`, `review`, `done`, `parked`.
 | T30 | web | todo | Stock reliability: use `server/src/stock/history.js` to score each store+product with real, explainable rules: same count for days and never selling down, flapping in and out every check, a count of 1 that never changes, stores whose "in stock" items keep vanishing within one check, and Best Buy "low stock" that lasts forever. Publish a flag, a score and a reason with each result, send no ntfy alerts for low-reliability results, and hide them on the website per T29 | Tests with sample histories for each rule; "Nearby stock" run green; screenshots |
 | T31 | ios | todo | Stock tab: hide low-reliability results by default, show the reason, and add "Show hidden" (uses T30's data, per T29's spec) | "iOS app" check green; screenshots |
 | T32 | web | done | Binders on the website, from `docs/design/binders.md`. Additive data only: existing cards go in a default binder; back up and test the migration | Schema + tests merged and applied; screenshots |
-| T33 | ios | todo | Binders in the app, from `docs/design/binders.md` (after T32's schema). SwiftData changes additive only | Build green; screenshots |
+| T33 | ios | done | Binders in the app, from `docs/design/binders.md` (after T32's schema). SwiftData changes additive only | Build green; screenshots |
 | T34 | web | done | Profit/loss on the website, from `docs/design/profit.md` | Build green; screenshots |
 | T35 | ios | done | Profit/loss in the app, from `docs/design/profit.md` | Build green; screenshots |
-| T36 | web | todo | Sealed products on the website, from `docs/design/sealed.md` (real prices only) | Build green; screenshots |
+| T36 | web | doing | Sealed products on the website, from `docs/design/sealed.md` (real prices only) | Build green; screenshots |
 | T37 | uiux | todo | Apply `docs/design/system.md` screen by screen on the website (Collection, card page, Stock, Deals); small PRs | Before/after shots per screen |
+
+## Checked against the code on 2026-12-25
+
+The statuses above had drifted. Verified by reading the code, not the notes:
+
+- T17/T18 CSV import and export are shipped on both: `web/src/lib/csv.ts`,
+  `csvImport.ts`, the Settings entry, and `CSVImport.swift` / `CSVExport.swift`
+  behind Collection → Import on the phone.
+- T33 binders are shipped on the phone: `BinderChips` and `BinderSheet` in
+  `CollectionBinders.swift`, used from `CollectionView`.
+- T36 sealed: browsing is live at `/sealed`. The product page is still open as
+  a pull request, so this one is genuinely part-done.
+- Wishlist (T19/T25/T26) shipped under the name Watchlist, with price alerts
+  in `PriceAlerts.tsx`, `PriceAlertsSection.swift` and `server/src/alerts.js`.
+
+Two things on the Deals page are empty, for different reasons:
+
+- Dips need ten days of history priced by the source we use now. That source
+  started on 2026-12-18, so the first dips can appear about 2026-12-30. Nothing
+  to fix; it fills itself.
+- Live listings need eBay API credentials that are not set, so that filter can
+  never fill. Either add them or drop the filter.
