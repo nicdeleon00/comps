@@ -156,6 +156,42 @@ do $$ begin
   if exists (select 1 from public.trader_collection('00000000-0000-0000-0000-00000000000a') where name = 'Pikachu' and card_id = 'tcg:2') then raise exception 'deleted card shown'; end if;
   if (select count(*) from public.holdings) <> 0 then raise exception 'sharing opened up the holdings table'; end if;
 end $$;
+-- who_owns: in a shop, whether the person you collect with already has this card.
+-- It must say nothing that trader_collection() wouldn't, and nothing at all about a non-sharer.
+do $$ declare r record; begin
+  select * into r from public.who_owns('tcg:1');
+  if r.user_id <> '00000000-0000-0000-0000-00000000000a' then raise exception 'A shares and holds tcg:1, so A should be named'; end if;
+  if r.quantity <> 5 then raise exception 'should add up A''s copies, got %', r.quantity; end if;
+  if r.handle <> 'ash_k' then raise exception 'should carry the handle to link to, got %', r.handle; end if;
+  -- tcg:2 is A's deleted card: a card someone got rid of is not a card they own.
+  if exists (select 1 from public.who_owns('tcg:2')) then raise exception 'deleted card counted as owned'; end if;
+  -- You are not news to yourself.
+  if exists (select 1 from public.who_owns('tcg:1') where user_id = auth.uid()) then raise exception 'listed the asker'; end if;
+end $$;
+reset role;
+-- With sharing off again, A disappears from it entirely.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+update public.traders set share_collection = false where user_id = auth.uid();
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+do $$ begin
+  if exists (select 1 from public.who_owns('tcg:1')) then raise exception 'who_owns leaked a collection that is not shared'; end if;
+end $$;
+reset role;
+-- Signed out, it says nothing to anyone.
+set role anon;
+do $$ begin
+  begin
+    if exists (select 1 from public.who_owns('tcg:1')) then raise exception 'who_owns answered a signed-out caller'; end if;
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+-- Put sharing back for the tests that follow.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+update public.traders set share_collection = true where user_id = auth.uid();
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+
 -- Matches: B has what A wants, and wants what A has.
 reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');

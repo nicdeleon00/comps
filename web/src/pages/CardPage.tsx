@@ -9,10 +9,12 @@ import { AreaChart, type Pt } from '../components/Chart';
 import { Delta, Segmented, Counter, GradeBadge, Sheet, Field, MoneyInput, toast, Empty, JumboBadge } from '../components/ui';
 import { HoldingSheet } from '../components/HoldingSheet';
 import { dealReason } from '../components/Rows';
-import { IconExternal, IconPlus, IconStar, IconStarFill, IconPencil, IconBack } from '../components/icons';
+import { IconExternal, IconPlus, IconStar, IconStarFill, IconPencil, IconBack, IconChevron } from '../components/icons';
 import { ListingRow } from '../components/Marketplace';
 import { useAlertSetup } from '../components/PriceAlerts';
 import { useListings } from '../lib/marketplace';
+import { whoOwns, type Owner } from '../lib/trade';
+import { accountsEnabled, currentUser } from '../lib/supabase';
 
 const RANGES = [
   { value: '30', label: '1M' },
@@ -225,6 +227,41 @@ function WatchSheet({ d, variant, onClose }: { d: CardDetail; variant: string; o
 }
 
 /** "Also a Jumbo card · $16.20 →" on a regular card; "Regular size: Charizard EX · XY Promos · $4.10 →" on a Jumbo. */
+/**
+ * Who else already has this one.
+ *
+ * The moment this is for is a shop: you are holding a card and want to know whether the person you
+ * collect with already has it, before you buy it again. It only knows about collectors who turned
+ * sharing on, and it keeps quiet rather than showing an empty heading when nobody has.
+ */
+function AlsoOwnedBy({ cardId }: { cardId: string }) {
+  const [owners, setOwners] = useState<Owner[] | null>(null);
+
+  useEffect(() => {
+    setOwners(null);
+    if (!accountsEnabled || !currentUser()) return;
+    let live = true;
+    whoOwns(cardId).then((rows) => live && setOwners(rows)).catch(() => live && setOwners([]));
+    return () => { live = false; };
+  }, [cardId]);
+
+  if (!owners?.length) return null;
+  return (
+    <section class="section">
+      <div class="section-head"><h2>Already in their collection</h2></div>
+      {owners.map((o) => (
+        <Link href={`/trade/u/${encodeURIComponent(o.handle)}`} class="row owner-row" key={o.user_id}>
+          <div class="row-main">
+            <div class="row-title"><span class="t">{o.name || `@${o.handle}`}</span></div>
+            <div class="row-sub">has {o.quantity === 1 ? 'one' : o.quantity}</div>
+          </div>
+          <IconChevron size={16} class="muted" />
+        </Link>
+      ))}
+    </section>
+  );
+}
+
 function SizeLink({ other, jumbo }: { other: Card; jumbo: boolean }) {
   const price = other.price != null ? money(other.price) : null;
   return (
@@ -410,6 +447,8 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               ))}
             </section>
           )}
+
+          {d && <AlsoOwnedBy cardId={d.card.id} />}
 
           {v && v.sources.length > 0 && (
             <section class="section">

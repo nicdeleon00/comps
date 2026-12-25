@@ -20,6 +20,8 @@ export type Offer = {
 };
 export type Message = { id: string; offer_id: string; from_user: string; body: string; created_at: number };
 export type Match = { user_id: string; they_have: number; they_want: number };
+/** Someone who already owns a card, for "do we have this one?" in a shop. */
+export type Owner = { user_id: string; handle: string; name: string | null; quantity: number };
 
 const enc = encodeURIComponent;
 
@@ -82,6 +84,14 @@ export async function listCounts(): Promise<Map<string, { have: number; want: nu
 }
 /** Who has a card for trade (or wants it). */
 export const whoHas = (cardId: string, kind: 'have' | 'want' = 'have') => rest<ListCard[]>(`trade_cards?card_id=eq.${enc(cardId)}&kind=eq.${kind}&select=*&limit=200`);
+
+/**
+ * Who already owns this card, among collectors who share their collection.
+ *
+ * Different question from whoHas, which is about trade lists — what someone will part with. This
+ * is what they have, which is what you want to know while standing in a shop holding a copy.
+ */
+export const whoOwns = (cardId: string) => rpc<Owner[]>('who_owns', { card: cardId });
 
 export async function addToList(kind: 'have' | 'want', cards: TradeCard[]) {
   const rows = cards.map((c) => ({

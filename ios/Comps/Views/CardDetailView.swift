@@ -21,6 +21,7 @@ struct CardDetailView: View {
     @State private var watching = false
     /// The same card in the other size (regular ↔ Jumbo), when there is one.
     @State private var otherSize: CardSummary?
+    @State private var owners: [CardOwner] = []
     /// The big price grows with the text size setting instead of staying at 44 pt.
     @ScaledMetric(relativeTo: .largeTitle) private var priceSize: CGFloat = 44
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -105,6 +106,7 @@ struct CardDetailView: View {
                     .padding(.horizontal).padding(.top, 8)
                 if let c = conditionPrices { c.padding(.horizontal).padding(.top, 28) }
                 if let h = holding { holdingCard(h).padding(.horizontal).padding(.top, 24) }
+                if !owners.isEmpty { alsoOwned.padding(.horizontal).padding(.top, 24) }
                 if let v = current, let g = v.grades, !g.ladder.isEmpty {
                     ladder(v, g).padding(.horizontal).padding(.top, 28)
                 } else if isJumbo, card != nil {
@@ -184,6 +186,8 @@ struct CardDetailView: View {
     private func load() async {
         loading = true
         defer { loading = false }
+        owners = []
+        Task { owners = (try? await TradeAPI.whoOwns(cardID)) ?? [] }
         // The other size's line appears when it's found; nothing shows while looking or if it fails.
         Task {
             await Catalog.shared.ensureLoaded()
@@ -258,6 +262,30 @@ struct CardDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Who else already has this one.
+    ///
+    /// The moment this is for is a shop: you are holding a card and want to know whether the person
+    /// you collect with already has it, before buying it again. Only collectors who share their
+    /// collection are in it, and it shows nothing at all rather than an empty heading.
+    private var alsoOwned: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Already in their collection").font(.title3.bold())
+            // Not a link: this page is pushed from the scanner, the collection and Deals, and only
+            // some of those stacks know how to show a trader. Their page is a tap away under Trade.
+            ForEach(owners) { o in
+                AdaptiveStack {
+                    Text(o.shown).font(.subheadline.weight(.medium))
+                    if !typeSize.isAccessibilitySize { Spacer() }
+                    Text(o.quantity == 1 ? "has one" : "has \(o.quantity)")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(16)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func holdingCard(_ h: Holding) -> some View {
