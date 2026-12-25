@@ -122,8 +122,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Give every page its own file, so Pages answers 200 with that page's own title and
+          # picture instead of serving 404.html and saying "404" to anything that previews a link.
+          # This also writes 404.html, for paths that have no file of their own.
+          node scripts/prerender.mjs web/dist "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
           cd web/dist
-          cp index.html 404.html
           touch .nojekyll
           git init -q -b gh-pages
           git add -A
