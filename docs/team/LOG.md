@@ -2,6 +2,10 @@
 
 Newest first. A few plain-English lines per Manager run: what shipped, what's next, what's blocked.
 
+## 2026-12-25
+
+- Sealed boxes now have their own page on the website: the market price, the lowest asking price and how old the price is. Still to come: adding them to your collection, price changes, a chart and the watch star.
+
 ## 2026-12-21
 
 - Master Set values are live on the website: set value, what you own, what's missing, and a price on every slot (real prices only, Near Mint where that's all we have). It had no screenshots, so please look at the Master Sets page. The app version comes next.
