@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { setImageMode } from './store.js';
 import { safeJSON, log } from './lib/util.js';
 import { buildIndex, byPrinting } from './catalogIndex.js';
-import { sealedIndex } from './sealed.js';
+import { sealedIndex, sealedHistory } from './sealed.js';
 import { buildJapaneseIndex } from './japan.js';
 
 const SHARDS = 128;
@@ -77,6 +77,10 @@ export async function exportStatic({ db, api, outDir, minDetailUsd = 1 }) {
   const cards = index.cards;
   write(outDir, 'index.json', index);
   write(outDir, 'sealed.json', sealedIndex(db));
+  // Sealed price history, sharded like card detail so a product page loads one small file.
+  const boxes = Array.from({ length: SHARDS }, () => ({}));
+  for (const [id, points] of sealedHistory(db)) boxes[shardOf(id)][id] = points;
+  boxes.forEach((items, i) => write(outDir, `sealed/${i}.json`, { items }));
   // Japanese cards, in their own file (see japan.js).
   const japan = buildJapaneseIndex(db);
   if (japan.cards.length) write(outDir, 'index-ja.json', japan);

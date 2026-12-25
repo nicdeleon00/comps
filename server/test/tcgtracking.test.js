@@ -36,6 +36,15 @@ const reply = (calls, etag = '"abc"') => async (url, init) => {
   return new Response(JSON.stringify(set[kind]), { status: 200, headers: kind === 'sets' ? {} : { etag } });
 };
 
+test('a new /pricing answer updates sealed prices even when the product list is unchanged', async () => {
+  const db = openDatabase(':memory:');
+  await refreshTcgtracking(db, {}, () => {}, { fetchImpl: reply([]), pause: 0 });
+  const id = db.get('SELECT id FROM sealed').id;
+  db.run('UPDATE sealed SET market = 1 WHERE id = ?', id);
+  await refreshTcgtracking(db, {}, () => {}, { fetchImpl: reply([]), pause: 0 });
+  assert.equal(db.get('SELECT market FROM sealed WHERE id = ?', id).market, set.pricing.prices[id].tcg && Object.values(set.pricing.prices[id].tcg).find((x) => x.market > 0).market);
+});
+
 test('refresh fills catalog, prices, conditions and sealed; uses ETag next time', async () => {
   const db = openDatabase(':memory:');
   const calls = [];

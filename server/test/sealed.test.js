@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sealedType, isSealedAccessory, sealedTypeAlias } from '../src/sealed.js';
+import { sealedIndex, sealedHistory } from '../src/sealed.js';
+import { openDatabase } from '../src/db.js';
+import { rebuildValuations } from '../src/engine/valuation.js';
+import { currentPrices } from '../src/alerts.js';
 
 test('product types follow the design order', () => {
   const cases = {
@@ -57,4 +61,21 @@ test('an older sealed table (keyed by group_id) is replaced on open', async () =
   old.close();
   const db = openDatabase(dir);
   assert.ok(db.all('PRAGMA table_info(sealed)').some((c) => c.name === 'set_id'));
+});
+
+test('sealed prices follow /pricing, are saved daily, and give a 7-day change only when a week is saved', () => {
+  const db = openDatabase(':memory:');
+  db.run(`INSERT INTO sealed (id, name, set_id, type, market, low, image, updated_at) VALUES (5,'Box','1','Booster Box',110,100,NULL,0)`);
+  const now = Date.now();
+  const ago = (n) => new Date(now - n * 86_400_000).toISOString().slice(0, 10);
+  const row = () => sealedIndex(db, now).items[0];
+  assert.equal(row()[7], null, 'no history yet');
+  const save = (d, p) => db.run(`INSERT INTO history (card_id, variant, day, raw) VALUES ('tcg:5','sealed',?,?)`, d, p);
+  save(ago(19), 50);
+  assert.equal(row()[7], null, 'a price from 19 days ago is not a week ago');
+  save(ago(7), 100);
+  assert.equal(row()[7], 0.1);
+  rebuildValuations(db);
+  assert.equal(sealedHistory(db).get(5).at(-1)[1], 110, "today's price is saved");
+  assert.equal(currentPrices(db)['tcg:5|sealed'], 110, 'watched boxes can alert');
 });
