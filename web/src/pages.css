@@ -848,3 +848,6 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 /* "Already in their collection" on a card page: who they are, then a chevron. */
 .owner-row { grid-template-columns: minmax(0, 1fr) auto; }
 .owner-row + .owner-row::before { left: 12px; }
+.sealed-actions { margin-top: var(--s-4, 16px); max-width: 320px; }
+.hs-sealed .thumb { aspect-ratio: 1; }
+.hs-sealed .thumb img { object-fit: contain; }

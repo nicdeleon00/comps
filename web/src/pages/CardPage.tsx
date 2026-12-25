@@ -15,6 +15,7 @@ import { useAlertSetup } from '../components/PriceAlerts';
 import { useListings } from '../lib/marketplace';
 import { whoOwns, type Owner } from '../lib/trade';
 import { accountsEnabled, currentUser } from '../lib/supabase';
+import { SealedProductPage } from './Sealed';
 
 const RANGES = [
   { value: '30', label: '1M' },
@@ -180,7 +181,7 @@ function MarketplaceListings({ cardId }: { cardId: string }) {
   );
 }
 
-function WatchSheet({ d, variant, onClose }: { d: CardDetail; variant: string; onClose: () => void }) {
+export function WatchSheet({ d, variant, onClose }: { d: CardDetail; variant: string; onClose: () => void }) {
   const cur = d.watch.find((w) => w.variant === variant);
   const [target, setTarget] = useState(cur?.target != null ? String(cur.target) : '');
   const [alert, setAlert] = useState<boolean>(cur ? Boolean(cur.alert) : true);
@@ -206,7 +207,7 @@ function WatchSheet({ d, variant, onClose }: { d: CardDetail; variant: string; o
         </>
       )}>
       <div class="sheet-body">
-        <p class="note sheet-intro">Watched cards are checked for live listings first. Set a target to be told when the price gets there.</p>
+        <p class="note sheet-intro">{d.sealed ? 'Set a target to be told when the price gets there.' : 'Watched cards are checked for live listings first. Set a target to be told when the price gets there.'}</p>
         <Field label="Target price (optional)" hint={price != null ? `Today: ${money(price)} market, raw · Near Mint` : 'No market price yet'}>
           <MoneyInput value={target} onValue={setTarget} placeholder="" />
         </Field>
@@ -297,6 +298,9 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
   }, [d, v?.variant, series, range]);
 
   if (error) return <div class="page"><Empty title="Card not found">It may have dropped out of the catalog.</Empty></div>;
+
+  // A sealed product opened by its card link (from Collection or Watchlist) gets the sealed page.
+  if (d?.sealed) return <SealedProductPage id={d.card.id.slice(4)} />;
 
   const c = d?.card ?? null;
   const jumbo = isJumbo(c?.set);
@@ -438,7 +442,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               <div class="section-head"><h2>In your collection</h2></div>
               {d.holdings.map((h) => (
                 <button type="button" class="row holding-mini" onClick={() => setSheet({ edit: h.id })}>
-                  <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} />
+                  <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} sealed={h.sealedType} />
                   <div class="row-main left"><div class="row-text">{h.language === 'zh' && <span class="lang-pill lead">Chinese</span>}{h.quantity} × {money(h.value)}</div>
                     <div class="row-sub">{h.costBasis != null ? <>Paid {money(h.costBasis * h.quantity)}{h.value != null && <> · Profit <span class={h.value >= h.costBasis ? 'up' : 'down'}>{signedMoney((h.value - h.costBasis) * h.quantity)}{h.costBasis > 0 ? ` (${pct(h.value / h.costBasis - 1, { digits: Math.abs(h.value / h.costBasis - 1) >= 0.1 ? 0 : 1 })})` : ''}</span></>}</> : <span class="accent-text">Add what you paid</span>}{h.acquiredAt ? ` · ${longDate(h.acquiredAt)}` : ''}</div></div>
                   <div class="row-right"><div class="row-value">{money(h.total)}</div></div>

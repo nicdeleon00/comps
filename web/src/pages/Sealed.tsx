@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { money, ago } from '../lib/format';
-import { sealedDoc, sealedSetNames, type SealedDoc } from '../lib/static';
-import { Segmented, Empty, SkRows } from '../components/ui';
+import { money, ago, longDate, cardApi } from '../lib/format';
+import { sealedDoc, sealedSetNames, sealedHistory, type SealedDoc } from '../lib/static';
+import { useData } from '../lib/api';
+import { changeOver } from '../lib/sealedChange';
+import type { CardDetail } from '../lib/types';
+import { AreaChart, RANGES, inRange, type Pt } from '../components/Chart';
+import { HoldingSheet } from '../components/HoldingSheet';
+import { WatchSheet } from './CardPage';
+import { IconPlus, IconStar, IconStarFill, IconPencil } from '../components/icons';
+import { Segmented, Empty, SkRows, Delta } from '../components/ui';
 import { Header } from './shared';
 import { Link } from '../lib/router';
 
@@ -71,6 +78,18 @@ export function SealedProductPage({ id }: { id: string }) {
   const [doc, setDoc] = useState<SealedDoc | null | undefined>(undefined);
   const [sets, setSets] = useState<Record<string, string>>({});
   const [attempt, setAttempt] = useState(0);
+  const [history, setHistory] = useState<Pt[] | null>(null);
+  const [range, setRange] = useState('90');
+  const [scrub, setScrub] = useState<Pt | null>(null);
+  const [sheet, setSheet] = useState<null | 'add' | 'watch' | { edit: string }>(null);
+  // Watch and collection state come from the same place as a card page's.
+  const { data: d } = useData<CardDetail>(cardApi(`tcg:${id}`));
+  useEffect(() => {
+    let live = true;
+    setHistory(null); setScrub(null); setSheet(null);
+    sealedHistory(id).then((h) => live && setHistory(h.map(([day, v]) => ({ d: day, v }))));
+    return () => { live = false; };
+  }, [id]);
   useEffect(() => {
     let live = true;
     setDoc(undefined);
@@ -82,19 +101,61 @@ export function SealedProductPage({ id }: { id: string }) {
   if (doc === undefined) return <div class="page"><SkRows n={4} /></div>;
   if (doc === null) return <div class="page"><Empty title="Couldn't load this product." action={<button class="btn" onClick={() => setAttempt(attempt + 1)}>Try again</button>} /></div>;
   if (!i) return <div class="page"><Empty title="Product not found" action={<Link class="btn" href="/sealed">Back to Sealed</Link>}>It may no longer be listed.</Empty></div>;
+  const points = inRange(history ?? [], Number(range));
+  const shown = scrub?.v ?? i[4];
+  const rangeChange = points[0] && shown != null ? shown / points[0].v - 1 : null;
+  const d7 = changeOver(history ?? [], i[4], 7, doc.updatedAt);
+  const d30 = changeOver(history ?? [], i[4], 30, doc.updatedAt);
+  const watched = Boolean(d?.watch.length);
   return (
     <div class="page">
       <Header title={i[1]}><span>{sets[i[3]] ?? 'Set'}</span><span class="faint">·</span><span class="badge">{i[2]}</span></Header>
       <div class="sealed-hero">
         <div class="sealed-art">{i[6] ? <img src={i[6]} alt={i[1]} width="240" height="240" /> : <span class="muted">{i[2]}</span>}</div>
         <div>
-          <div class="muted">Market value · Sealed</div>
-          <div class="price-big num">{i[4] != null ? money(i[4]) : 'No market price'}</div>
+          <div class="muted">{scrub ? longDate(scrub.d) : 'Market value · Sealed'}</div>
+          <div class="price-big num">{shown != null ? money(shown) : 'No market price'}</div>
+          <div class="price-deltas">
+            {scrub ? <Delta value={rangeChange} pill /> : <>
+              {d7 != null && <><Delta value={d7} pill /><span class="muted">7 days</span></>}
+              {d30 != null && <><Delta value={d30} /><span class="muted">30 days</span></>}
+            </>}
+          </div>
           <div class="muted num">{i[5] != null && <>lowest ask {money(i[5])} · </>}updated {ago(doc.updatedAt)}</div>
           {i[4] == null && <p class="muted ms-note">Not counted in collection value: we never work a price out from packs.</p>}
           <p class="muted ms-note">Price source: TCGplayer market price.</p>
+          {d && (
+            <div class="aside-actions sealed-actions">
+              <button class="btn primary" onClick={() => setSheet('add')}><IconPlus size={17} />Add to collection</button>
+              <button class={`btn icon ${watched ? 'watching' : ''}`} onClick={() => setSheet('watch')} aria-label={watched ? 'Watching' : 'Watch'} title={watched ? 'Watching' : 'Watch'}>
+                {watched ? <IconStarFill size={18} /> : <IconStar size={18} />}
+              </button>
+            </div>
+          )}
         </div>
       </div>
+      <div class="chart-block">
+        <div class="toolbar chart-tools"><span class="spacer" /><Segmented value={range} options={[...RANGES]} onChange={setRange} label="Range" /></div>
+        {points.length > 1
+          ? <AreaChart points={points} onScrub={setScrub} label={`${i[1]} price history`} />
+          : history && <div class="chart-empty muted">The chart fills in as daily prices are saved. Check back in a few days.</div>}
+      </div>
+      {d && d.holdings.length > 0 && (
+        <section class="section">
+          <div class="section-head"><h2>In your collection</h2></div>
+          {d.holdings.map((h) => (
+            <button type="button" class="row holding-mini" key={h.id} onClick={() => setSheet({ edit: h.id })}>
+              <div class="row-main left"><div class="row-text">{h.quantity} × {money(h.value)}</div>
+                {h.costBasis != null && <div class="row-sub">Paid {money(h.costBasis * h.quantity)}</div>}</div>
+              <div class="row-right"><div class="row-value">{money(h.total)}</div></div>
+              <IconPencil size={16} class="muted" />
+            </button>
+          ))}
+        </section>
+      )}
+      {sheet === 'add' && <HoldingSheet cardId={`tcg:${id}`} onClose={() => setSheet(null)} />}
+      {sheet === 'watch' && d && <WatchSheet d={d} variant="sealed" onClose={() => setSheet(null)} />}
+      {sheet && typeof sheet === 'object' && d && <HoldingSheet cardId={`tcg:${id}`} holding={d.holdings.find((h) => h.id === sheet.edit)} onClose={() => setSheet(null)} />}
     </div>
   );
 }

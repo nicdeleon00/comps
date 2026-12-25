@@ -129,7 +129,7 @@ export function HistoryPage() {
                               <div class="row-sub">{h.setName}{h.number ? ` · #${h.number}` : ''}</div>
                             </div>
                           </Link>
-                          <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} />
+                          <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} sealed={h.sealedType} />
                           <div class="row-right"><div class="row-value">{money(h.total)}</div></div>
                           <button class="btn icon sm" onClick={() => setEditing(h)} aria-label={`Fix ${h.name}`} title="Fix this card"><IconPencil size={15} /></button>
                         </div>

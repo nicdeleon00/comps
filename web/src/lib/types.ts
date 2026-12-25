@@ -3,6 +3,8 @@ export type Game = 'pokemon' | 'mtg' | 'yugioh' | 'sports' | 'other';
 export type Grades = Partial<Record<'g7' | 'g8' | 'g9' | 'g95' | 'psa10' | 'bgs10' | 'cgc10' | 'sgc10', number>>;
 
 export interface Card {
+  /** Sealed product type ('Booster Box'), for sealed products only. */
+  sealed?: string;
   id: string;
   game: Game;
   name: string;
@@ -88,6 +90,7 @@ export interface Status {
 }
 
 export interface Holding {
+  sealedType?: string | null;
   id: string;
   cardId: string;
   game: Game;
@@ -165,6 +168,8 @@ export interface VariantDetail {
 export interface Listing { itemId: string; variant: string; title: string; price: number; shipping: number | null; total: number; grader: string | null; grade: string | null; url: string; image: string | null; seller: string | null; feedback: number | null; fetchedAt: number }
 
 export interface CardDetail {
+  /** True for a sealed product (booster box, tin…): no printings, grading or conditions. */
+  sealed?: boolean;
   card: Card;
   ext: Record<string, any>;
   variants: VariantDetail[];

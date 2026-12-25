@@ -61,7 +61,8 @@ export function JumboBadge({ set }: { set?: string | null }) {
 
 const GRADER_COLOR: Record<string, string> = { PSA: 'var(--psa)', BGS: 'var(--bgs)', CGC: 'var(--cgc)', SGC: 'var(--sgc)' };
 
-export function GradeBadge({ grader, grade, condition }: { grader?: string | null; grade?: string | null; condition?: string | null }) {
+export function GradeBadge({ grader, grade, condition, sealed }: { grader?: string | null; grade?: string | null; condition?: string | null; sealed?: string | null }) {
+  if (sealed) return <span class="badge">{sealed}</span>;
   if (grader && grade) return <span class="badge grade" style={{ '--gc': GRADER_COLOR[grader.toUpperCase()] ?? 'var(--label)' }}>{grader.toUpperCase()} {grade}</span>;
   return <span class="badge">Raw{condition && condition !== 'NM' ? ` · ${condition}` : ''}</span>;
 }
