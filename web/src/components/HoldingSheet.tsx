@@ -58,6 +58,9 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
   // Your own value wins; a Chinese card has no market price.
   const unit = mine !== '' ? Number(mine) : lang === 'zh' ? null : market;
 
+  // Sealed products have one printing and no condition, grade or language.
+  const sealed = Boolean(data?.sealed);
+
   const save = async (close: () => void) => {
     setSaving(true);
     const card = swapped && data ? { name: data.card.name, setName: data.card.set ?? null, number: data.card.number ?? null, image: data.card.image ?? null } : {};
@@ -95,17 +98,17 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
           <button class="btn primary" disabled={saving || !data} onClick={() => save(close)}>{holding ? 'Save' : 'Add'}</button>
         </>
       )}>
-      <div class="sheet-body">
+      <div class={`sheet-body ${sealed ? 'hs-sealed' : ''}`}>
         {data && (
           <div class="hs-card">
             <Thumb card={data.card} size="md" banner={lang === 'zh' ? 'Chinese' : undefined} />
             <div class="hs-card-main">
               <div class="hs-card-name ellipsis">{data.card.name}</div>
-              <div class="hs-card-sub">{data.card.set}{data.card.number ? ` · #${data.card.number}` : ''}</div>
+              <div class="hs-card-sub">{data.card.set}{data.card.number ? ` · #${data.card.number}` : ''}{sealed ? (data.card.set ? ' · Sealed' : 'Sealed') : ''}</div>
               <div class="hs-card-value">
                 <span class="muted">{mine !== '' ? 'Your value ' : nmOnly ? 'Near Mint price ' : 'Est. value '}</span><b class="num">{lang === 'zh' && mine === '' ? 'No price' : money(unit)}</b>{qty > 1 && <span class="muted"> × {qty} = <b class="num strong">{money(unit != null ? unit * qty : null)}</b></span>}
               </div>
-              {holding && (
+              {holding && !sealed && (
                 <button class="btn sm hs-swap"
                   onClick={() => openPalette({ placeholder: 'Find the right card', onPick: (c) => { setCardId(c.id); setVariant(null); } })}>
                   {swapped ? 'Pick a different card' : 'Wrong card? Change it'}
@@ -125,6 +128,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
               <Segmented value={v?.variant ?? ''} options={data.variants.map((x) => ({ value: x.variant, label: x.label || 'Standard' }))} onChange={setVariant} scroll />
             </Field>
           )}
+          {!sealed && <>
           <Field label="Language">
             <Segmented value={lang} options={[{ value: 'card', label: 'As listed' }, { value: 'zh', label: 'Chinese' }]} onChange={setLang} />
           </Field>
@@ -157,6 +161,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
               </Field>
             </div>
           )}
+          </>}
           <div class="hs-numbers">
             <Field label="Quantity">
               <input class="input num" type="number" min={1} value={qty} onInput={(e) => setQty(Math.max(1, Number((e.target as HTMLInputElement).value) || 1))} />

@@ -12,6 +12,7 @@ const money = (n) => `$${n >= 100 ? Math.round(n).toLocaleString('en-US') : n.to
 export function currentPrices(db) {
   const out = {};
   for (const r of db.all(`SELECT card_id, variant, raw FROM valuations WHERE raw > 0 AND card_id LIKE 'tcg:%'`)) out[`${r.card_id}|${r.variant}`] = r.raw;
+  for (const r of db.all('SELECT id, market FROM sealed WHERE market > 0')) out[`tcg:${r.id}|sealed`] = r.market;
   return out;
 }
 
@@ -67,6 +68,7 @@ export async function runPriceAlerts(db, { supabaseUrl, serviceKey, site = '', n
   for (let i = 0; i < ids.length; i += 500) {
     const part = ids.slice(i, i + 500);
     for (const c of db.all(`SELECT id, name, number, printed_total, set_name FROM cards WHERE id IN (${part.map(() => '?').join(',')})`, ...part)) cards.set(c.id, c);
+    for (const c of db.all(`SELECT 'tcg:' || id AS id, name FROM sealed WHERE 'tcg:' || id IN (${part.map(() => '?').join(',')})`, ...part)) cards.set(c.id, c);
   }
   let sent = 0;
   let count = 0;

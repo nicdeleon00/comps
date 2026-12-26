@@ -79,6 +79,8 @@ export function rebuildValuations(db, { historyMinUsd = 0 } = {}) {
       if ((v.raw ?? 0) >= historyMinUsd) db.run(hist, cardId, variant, today, v.raw, v.g9, v.psa10);
       n++;
     }
+    // Sealed products: one real market price a day, under the printing 'sealed'.
+    for (const s of db.all('SELECT id, market FROM sealed WHERE market > 0')) db.run(hist, `tcg:${s.id}`, 'sealed', today, s.market, null, null);
   });
   return n;
 }

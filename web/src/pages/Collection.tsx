@@ -31,7 +31,7 @@ const PAGE = 80;
 /** Every word has to appear in the card's name, set, number, grade or printing (the same rule as the iPhone app). */
 function matches(h: Holding, words: string[]) {
   const number = (h.number ?? '').toLowerCase();
-  const hay = [h.name, h.setName ?? '', number, `#${number}`, number.replace(/^0+/, ''), h.language === 'zh' ? 'chinese' : '', h.grader ?? '', h.grade ?? '', h.grader ? 'graded' : 'raw', h.variant ?? '', h.condition ?? '']
+  const hay = [h.name, h.setName ?? '', number, `#${number}`, number.replace(/^0+/, ''), h.language === 'zh' ? 'chinese' : '', h.grader ?? '', h.grade ?? '', h.sealedType ? `sealed ${h.sealedType}` : h.grader ? 'graded' : 'raw', h.sealedType ? '' : h.variant ?? '', h.sealedType ? '' : h.condition ?? '']
     .join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   return words.every((w) => hay.includes(w));
 }
@@ -74,7 +74,7 @@ export function CollectionPage() {
   const { data, loading } = useData<Res>(`/api/collection?days=${days === '0' ? 3650 : days}&binder=${encodeURIComponent(binder)}`);
   // The whole collection (for the backup and the import's "already have"), whatever binder is shown.
   const { data: allData } = useData<Res>(binder === 'all' ? `/api/collection?days=${days === '0' ? 3650 : days}&binder=all` : '/api/collection?days=90&binder=all');
-  const [filter, setFilter] = useState<'all' | 'raw' | 'graded'>('all');
+  const [filter, setFilter] = useState<'all' | 'raw' | 'graded' | 'sealed'>('all');
   const [sort, setSort] = useState<Sort>('value');
   const [query, setQuery] = useState('');
   const [layout, setLayoutState] = useState<Layout>(readLayout);
@@ -91,7 +91,8 @@ export function CollectionPage() {
 
   const items = useMemo(() => {
     let xs = data?.items ?? [];
-    if (filter === 'raw') xs = xs.filter((h) => !h.grader);
+    if (filter === 'raw') xs = xs.filter((h) => !h.grader && !h.sealedType);
+    if (filter === 'sealed') xs = xs.filter((h) => h.sealedType);
     if (filter === 'graded') xs = xs.filter((h) => h.grader);
     const gain = (h: Holding) => (h.costBasis != null && h.value != null ? (h.value - h.costBasis) * h.quantity : -Infinity);
     const words = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -102,6 +103,8 @@ export function CollectionPage() {
   const { limit, end: more } = usePaged(PAGE, items.length, [filter, sort, query, layout]);
 
   const graded = useMemo(() => (data?.items ?? []).reduce((n, h) => n + (h.grader ? h.quantity : 0), 0), [data]);
+
+  const sealed = useMemo(() => (data?.items ?? []).filter((h) => h.sealedType).reduce((a, h) => ({ count: a.count + h.quantity, unpriced: a.unpriced + (h.value == null ? h.quantity : 0), rows: a.rows + 1 }), { count: 0, unpriced: 0, rows: 0 }), [data]);
 
   const points: Pt[] = (s?.history ?? []).map(([d, v]) => ({ d, v }));
   const first = points[0]?.v;
@@ -166,6 +169,9 @@ export function CollectionPage() {
                   <Delta value={s.change7dPct} /><span class="muted">{s.change7dSince ? `since ${shortDate(s.change7dSince)}` : 'this week'}</span>
                 </>}
               </div>
+              {!scrub && sealed.unpriced > 0 && (
+                <div class="price-meta">{sealed.unpriced === 1 ? '1 sealed item has no market price and isn’t counted.' : `${sealed.unpriced.toLocaleString()} sealed items have no market price and aren’t counted.`}</div>
+              )}
               {!scrub && nmFallbackCount > 0 && (
                 <div class="price-meta">
                   {nmFallbackCount === 1 ? '1 played card is' : `${nmFallbackCount.toLocaleString()} played cards are`} valued at Near Mint. There's no price for their condition yet.
@@ -173,9 +179,10 @@ export function CollectionPage() {
               )}
               {!scrub && (
                 <div class="stat-tiles">
-                  <div class="stat-tile"><b class="num">{s.count.toLocaleString()}</b><span>Cards</span></div>
-                  <div class="stat-tile"><b class="num">{s.unique.toLocaleString()}</b><span>Unique</span></div>
+                  <div class="stat-tile"><b class="num">{(s.count - sealed.count).toLocaleString()}</b><span>Cards</span></div>
+                  <div class="stat-tile"><b class="num">{(s.unique - sealed.rows).toLocaleString()}</b><span>Unique</span></div>
                   <div class="stat-tile"><b class="num">{graded.toLocaleString()}</b><span>Graded</span></div>
+                  {sealed.count > 0 && <div class="stat-tile"><b class="num">{sealed.count.toLocaleString()}</b><span>Sealed</span></div>}
                 </div>
               )}
               {!scrub && (pl.covered > 0 ? (
@@ -210,7 +217,7 @@ export function CollectionPage() {
           </div>
 
           <div class="toolbar coll-tools">
-            <Segmented value={filter} onChange={setFilter} label="Filter" options={[{ value: 'all', label: 'All' }, { value: 'raw', label: 'Raw' }, { value: 'graded', label: 'Graded' }]} />
+            <Segmented value={filter} onChange={setFilter} label="Filter" options={[{ value: 'all', label: 'All' }, { value: 'raw', label: 'Raw' }, { value: 'graded', label: 'Graded' }, ...(sealed.count > 0 ? [{ value: 'sealed' as const, label: 'Sealed' }] : [])]} />
             <div class="input-wrap coll-search">
               <span class="prefix"><IconSearch size={14} /></span>
               <input class="input sm" type="search" placeholder="Search your cards" value={query} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} aria-label="Search your cards" />
@@ -264,7 +271,7 @@ export function CollectionPage() {
                       <div class="row-sub">{h.setName}{h.number ? ` · #${h.number}` : ''}{(h.grader || (h.condition && h.condition !== 'NM')) && <span class="phone-only"> · {h.grader ? `${h.grader} ${h.grade}` : h.condition}</span>}</div>
                     </div>
                   </Link>
-                  <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} />
+                  <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} sealed={h.sealedType} />
                   <div class="row-right h-gain">
                     {gain != null ? <><div class={`row-value ${gain >= 0 ? 'up' : 'down'}`}>{signedMoney(gain)}</div><div class="row-meta">paid {money(h.costBasis! * h.quantity)}</div></> : h.costBasis == null ? <button class="btn sm add-paid" onClick={() => setSheet({ cardId: h.cardId, holding: h })}>Add paid</button> : <div class="row-meta">—</div>}
                   </div>

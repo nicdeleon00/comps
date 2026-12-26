@@ -26,10 +26,14 @@ function file<T = any>(name: string): Promise<T> {
 
 // ---------------------------------------------------------------- sealed products
 /** [productId, name, type, setId, market, lowestAsk, image]. Market is null when TCGplayer has no market price. */
-export type SealedItem = [number, string, string, string, number | null, number | null, string | null];
-export type SealedDoc = { updatedAt: number; items: SealedItem[] };
+export type SealedItem = [number, string, string, string, number | null, number | null, string | null, (number | null)?];
+export type SealedDoc = { updatedAt: number; items: SealedItem[]; unpriced?: SealedItem[] };
 /** Sealed products (sealed.json). Rejects when the file isn't published yet. */
 export const sealedDoc = () => file<SealedDoc>('sealed.json');
+/** Saved daily prices of one sealed product, oldest first. Empty until the first refresh has saved one. */
+export const sealedHistory = async (id: string): Promise<[string, number][]> => {
+  try { return (await file<{ items: Record<string, [string, number][]> }>(`sealed/${shardOf(`tcg:${id}`)}.json`)).items[id] ?? []; } catch { return []; }
+};
 /** Set names for the sealed list, from the card index. */
 export async function sealedSetNames(): Promise<Record<string, string>> {
   const { idx } = await index();
@@ -56,7 +60,8 @@ const costs = (): Costs => {
 // ---------------------------------------------------------------- catalog index
 /** Printing: [variant, raw (Near Mint), g9, psa10, change7d, real prices by condition when known]. */
 type IndexVariant = [string, number | null, number | null, number | null, number | null, Record<string, number>?];
-type IndexRow = [number, string, string, string | null, string | null, string | null, IndexVariant[]];
+/** The 8th entry is set for sealed products only (they aren't in the card index). */
+type IndexRow = [number, string, string, string | null, string | null, string | null, IndexVariant[], { type: string; image: string | null }?];
 type Index = { changeSince?: string; updatedAt: number; imageBase: string; sets: Record<string, [string, string | null, string, string | null]>; cards: IndexRow[] };
 
 let indexMap: Promise<{ idx: Index; byId: Map<string, IndexRow> }> | null = null;
@@ -89,9 +94,15 @@ let catalogMap: Promise<{ idx: Index; byId: Map<string, IndexRow>; ja: Index }> 
 /** English and Japanese cards together: for search, card pages and valuing a collection. */
 function catalog() {
   if (!catalogMap) {
-    catalogMap = Promise.all([index(), japan()]).then(([en, ja]) => {
+    const sealed = sealedDoc().then((d) => [...d.items, ...(d.unpriced ?? [])]).catch(() => []);
+    catalogMap = Promise.all([index(), japan(), sealed]).then(([en, ja, boxes]) => {
       const byId = new Map(en.byId);
       for (const r of ja.cards) byId.set(`tcg:${r[0]}`, r);
+      // Sealed products can be owned and watched like cards. They're only looked up by id, never searched.
+      for (const [id, name, type, setId, market, , image, change7d] of boxes) {
+        const key = `tcg:${id}`;
+        if (!byId.has(key)) byId.set(key, [Number(id), name, setId, null, null, null, [['sealed', market, null, null, change7d ?? null]], { type, image }]);
+      }
       return { idx: { ...en.idx, sets: { ...en.idx.sets, ...ja.sets } }, byId, ja };
     });
   }
@@ -109,6 +120,7 @@ function cardFromRow(r: IndexRow, idx: Index, variant?: string): Card {
     year: set?.[3] ? Number(set[3].slice(0, 4)) : null, image: `${idx.imageBase}${r[0]}_200w.jpg`, imageLarge: `${idx.imageBase}${r[0]}_400w.jpg`,
     variant: v?.[0], price: v?.[1] ?? null, change7d: v?.[4] ?? null, grades: v && (v[2] || v[3]) ? { g9: v[2] ?? undefined, psa10: v[3] ?? undefined } : null,
     ...({ series: set?.[2], setId: r[2] } as object),
+    ...(r[7] ? { sealed: r[7].type, image: r[7].image, imageLarge: r[7].image } : {}),
   };
 }
 
@@ -192,7 +204,7 @@ function pairJumbos<R extends IndexRow>(rows: R[], jumbo: (r: R) => boolean): R[
 }
 
 // ---------------------------------------------------------------- collection
-type LocalHolding = Omit<Holding, 'value' | 'basis' | 'total' | 'change7d' | 'variantResolved' | 'imageUrl'> & { deleted?: boolean };
+type LocalHolding = Omit<Holding, 'value' | 'basis' | 'total' | 'change7d' | 'variantResolved' | 'imageUrl' | 'sealedType'> & { deleted?: boolean };
 /** Everything stored, including deletions kept for sync. */
 const allHoldings = () => LS.get<LocalHolding[]>('holdings', []);
 const holdings = () => allHoldings().filter((h) => !h.deleted);
@@ -230,6 +242,7 @@ async function valued(): Promise<Holding[]> {
     return {
       ...h, imageUrl: card?.image ?? h.image, value, basis, total: value != null ? Math.round(value * h.quantity * 100) / 100 : null,
       change7d: v?.[4] ?? null, variantResolved: v?.[0] ?? h.variant,
+      sealedType: h.variant === 'sealed' ? r?.[7]?.type ?? 'Sealed' : null,
     } as Holding;
   });
 }
@@ -343,6 +356,7 @@ async function cardDetail(id: string) {
       card, ext: {}, set: { id: r[2], name: idx.sets[r[2]]?.[0], series: idx.sets[r[2]]?.[2] },
       variants: r[6].map((v) => ({ variant: v[0], label: v[0], price: v[1], priceLow: null, confidence: null, change7d: v[4], change7dSince: idx.changeSince ?? null, change30d: null, grades: v[2] || v[3] ? { g9: v[2], psa10: v[3] } : null, cond: v[5] ?? null, volume: null, sources: [], grading: null })),
       history: {}, rates: { era: 'modern', custom: false, p10: 0.45, p9: 0.42, p8: 0.1 }, signals: [], listings: [],
+      sealed: Boolean(r[7]),
       links: { tcgplayer: `https://www.tcgplayer.com/product/${r[0]}`, ebaySold: `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(`${r[1]} ${r[3] ?? ''}${japanese ? ' japanese' : ''}`)}&LH_Sold=1&LH_Complete=1` },
     };
   }

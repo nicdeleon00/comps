@@ -202,6 +202,16 @@ export async function refreshTcgtracking(db, settings, progress = () => {}, { fe
 
 /** Stores a set's sealed products (needs /sealed once, then keeps them current from /pricing). */
 async function refreshSealed(db, s, pricing, fetchImpl, now) {
+  // Prices move far more often than the product list, so every new /pricing answer updates them.
+  // A product listed in the answer without a market price loses its old one: never show a stale price as today's.
+  db.tx(() => {
+    for (const { id } of db.all(`SELECT id FROM sealed WHERE set_id = ?`, String(s.id))) {
+      const subs = pricing?.prices?.[id]?.tcg;
+      if (!subs) continue;
+      const best = Object.values(subs).find((x) => price(x?.market) != null);
+      db.run(`UPDATE sealed SET market = ?, low = ?, updated_at = ? WHERE id = ?`, price(best?.market), price(best?.low), now, id);
+    }
+  });
   if (!db.get(`SELECT 1 x FROM sealed WHERE set_id = ? LIMIT 1`, String(s.id)) || s.products_modified !== db.get(`SELECT value FROM settings WHERE key = ?`, `_sealedAt:${s.id}`)?.value) {
     const { body } = await get(db, `${BASE}/${POKEMON}/sets/${s.id}/sealed`, fetchImpl, true);
     if (body) {
