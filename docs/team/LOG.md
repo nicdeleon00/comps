@@ -2,6 +2,12 @@
 
 Newest first. A few plain-English lines per Manager run: what shipped, what's next, what's blocked.
 
+## 2026-12-26
+
+- Sealed boxes on the website now have a price chart, the 7 and 30 day change, a watch star and Add to collection. They count in your total.
+- The chart starts from today's price, so it needs a few days to fill in. Also fixed: box prices could be out of date.
+- Not yet: boxes in search, and the iPhone app shows a saved box without a price.
+
 ## 2026-12-25
 
 - Sealed boxes now have their own page on the website: the market price, the lowest asking price and how old the price is. Still to come: adding them to your collection, price changes, a chart and the watch star.
