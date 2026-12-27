@@ -103,6 +103,7 @@ struct DetectionOverlay: View {
     /// Where the card guide sits, in frame coordinates (Single mode reads what's inside it).
     var onGuide: (Quad) -> Void = { _ in }
     @State private var pulse = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The card-shaped guide shown when no card is found.
     static func guideRect(_ view: CGSize) -> CGRect {
@@ -138,14 +139,17 @@ struct DetectionOverlay: View {
                     .shadow(color: .black.opacity(0.25), radius: 6)
                     .transition(.opacity)
                 } else {
-                    // Guide: card-shaped corner brackets.
+                    // Guide: card-shaped corner brackets. With Reduce Motion it just sits there,
+                    // at the brighter end of the breath it would otherwise take.
+                    let lit = pulse || reduceMotion
                     CornerBrackets()
-                        .stroke(.white.opacity(pulse ? 0.9 : 0.55), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .stroke(.white.opacity(lit ? 0.9 : 0.55), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                         .frame(width: guide.width, height: guide.height)
                         .position(x: guide.midX, y: guide.midY)
-                        .scaleEffect(pulse ? 1.0 : 0.985)
+                        .scaleEffect(lit ? 1.0 : 0.985)
                         .transition(.opacity)
                         .onAppear {
+                            guard !reduceMotion else { return }
                             withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { pulse = true }
                         }
                 }

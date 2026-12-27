@@ -15,7 +15,9 @@ struct ScannerView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            CameraPreview(session: model.camera.session, fill: model.mode != .binder,
+            // Framed to the frames the camera is handing back right now, not to the mode just
+            // tapped: the two are a beat apart while the camera changes over.
+            CameraPreview(session: model.camera.session, fill: !model.pageFraming,
                           onTap: { device, view in model.tapFocus(device: device, view: view) },
                           onPinch: { model.pinch($0) })
                 .ignoresSafeArea()
@@ -27,7 +29,9 @@ struct ScannerView: View {
             if let mark = model.focusMark {
                 FocusMark().position(mark.point).id(mark.id).ignoresSafeArea().allowsHitTesting(false)
             }
-            if model.mode == .binder {
+            // Also the camera's framing, not the tapped mode: a page guide drawn over 16:9 frames
+            // is the wrong shape, and the card brackets over a 4:3 one sit off the card.
+            if model.pageFraming {
                 BinderOverlay(layout: model.layout, quads: model.pageQuads, frameSize: model.frameSize)
                     .ignoresSafeArea()
                     .transition(.opacity)
