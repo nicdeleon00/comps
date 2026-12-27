@@ -2,6 +2,12 @@
 
 Newest first. A few plain-English lines per Manager run: what shipped, what's next, what's blocked.
 
+## 2026-12-27
+
+- Shipped: sealed boxes in search, CSV and the app; a Together view of two collections; the scanner says when you or a collector already have a card; record a sale (with a sales spreadsheet); sale lists; duplicates, weekly movers and lot prices; a warning on doubtful prices; sealed products on set pages. Database updated after a backup; no rows lost.
+- Waiting for Security: shared wishlist (#180), give a card (#181), the iPhone version of those and of sales (#185), and the new animations (#190, #191).
+- eBay needs your own keys (docs/EBAY.md).
+
 ## 2026-12-26
 
 - Sealed boxes on the website now have a price chart, the 7 and 30 day change, a watch star and Add to collection. They count in your total.
