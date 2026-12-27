@@ -63,13 +63,24 @@
 .deal-lead-why { margin: var(--s-1) 0 0; font: var(--t-sub); color: var(--label-2); }
 
 .deal-bar { align-items: center; }
-.deal-filter.on { box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
-.deal-filters { display: flex; flex-direction: column; gap: var(--s-5); }
-.deal-filters .field > span { font: var(--t-caption); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+/* Deals and Stock answer the same question — show me the ones worth looking at — so they ask it
+   the same way: what the list is on the left, what narrows it behind this button. It carries a
+   count because a filter you cannot see is a filter you forget you set. */
+.filter-btn.on { box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+.deal-filters, .stock-filters { display: flex; flex-direction: column; gap: var(--s-5); }
+.deal-filters .field > span, .stock-filters .field > span { font: var(--t-caption); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.stock-filters .field { display: grid; gap: var(--s-2); justify-items: start; }
+.stock-filters .stock-switch { justify-content: space-between; min-height: 44px; }
 @media (max-width: 700px) {
   /* One line, scrolling, with Filters pinned at its end: no second row of chrome to scroll past. */
   .deal-bar { flex-wrap: nowrap; }
-  .deal-bar .deal-filter { flex: none; }
+  .deal-bar .filter-btn { flex: none; }
+  /* Stock's bar is Deals' bar plus a search box, which needs the width to itself on a phone, as
+     it has on Collection and Sealed. Two rows: what the list is and Filters, then the search. */
+  .stock-bar { flex-wrap: wrap; }
+  .stock-bar .seg { flex: 0 1 auto; min-width: 0; }
+  .stock-bar .filter-btn { flex: none; order: 1; margin-left: auto; }
+  .stock-bar .stock-search { order: 2; flex: 1 1 100%; }
   .off { font-size: 23px; }
   .deal-money { font-size: 12px; }
   /* There isn't room for all three of a name, a reason and two prices, and the reason truncated to
