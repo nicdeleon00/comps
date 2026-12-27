@@ -170,6 +170,10 @@ struct HoldingEditor: View {
                 }
                 }
 
+                if let existing, replacement == nil {
+                    HoldingActions(holding: existing) { dismiss() }
+                }
+
                 Section("Details") {
                     Stepper("Quantity: \(quantity)", value: $quantity, in: 1...999)
                     HStack {

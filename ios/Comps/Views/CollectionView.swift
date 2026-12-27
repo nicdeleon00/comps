@@ -20,6 +20,8 @@ struct CollectionView: View {
     @State private var together = false
     @State private var exported: SharedFile?
     @State private var exportFailed = false
+    @State private var extra: Extra?
+    private enum Extra: String, Identifiable { case sales, gifts, wishlists; var id: String { rawValue } }
     @State private var fillingPaid = false
     @State private var picking = false
     @State private var importing: ImportFile?
@@ -119,11 +121,27 @@ struct CollectionView: View {
                                 if let url = CSVExport.write(holdings) { exported = SharedFile(url: url) } else { exportFailed = true }
                             } label: { Label("Export as CSV", systemImage: "square.and.arrow.up") }
                         }
+                        Divider()
+                        Button { extra = .sales } label: { Label("Sales", systemImage: "dollarsign.circle") }
+                        Button { extra = .gifts } label: { Label("Gifts", systemImage: "gift") }
+                        Button { extra = .wishlists } label: { Label("Wishlists", systemImage: "star") }
                     } label: { Image(systemName: "ellipsis.circle") }
                         .accessibilityLabel("More")
                 }
             }
             .topBarButtons(first: true)
+            .sheet(item: $extra) { which in
+                switch which {
+                case .sales: SalesView()
+                case .gifts: GiftsView()
+                case .wishlists: WishlistsView()
+                }
+            }
+            .task {
+                guard Account.shared.isSignedIn, let gifts = try? await CollectorAPI.gifts(),
+                      gifts.contains(where: { $0.toUser == Account.shared.userID }) else { return }
+                flash("A card is waiting for you: More, then Gifts.")
+            }
             .navigationDestination(for: Holding.self) { h in CardDetailView(cardID: h.cardID, holding: h) }
             .navigationDestination(for: HistoryRoute.self) { route in
                 switch route {
