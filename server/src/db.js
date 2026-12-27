@@ -233,8 +233,14 @@ export function openDatabase(dataDir) {
   for (const [table, col, type] of [['valuations', 'change_7d_since', 'TEXT'], ['valuations', 'change_30d_since', 'TEXT']]) {
     if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
   }
-  // Open TCG API only: clear what the retired price sources (Cardmarket via TCGdex, PriceCharting) left behind.
-  db.exec(`DELETE FROM quotes WHERE source IN ('cardmarket', 'pricecharting');
+  // Open TCG API only: clear what the retired price sources left behind. Cardmarket (via TCGdex) and
+  // PriceCharting went when they were dropped; 'ppt' (Pokémon Price Tracker) was retired at the same
+  // time but its rows were never cleared, so 2,112 of them sat in the database for another nine days
+  // and the card page went on drawing them a source panel of its own — a $15,000 PSA 10 beside a
+  // $91.74 market price, under a heading reading `ppt`, from a provider nobody had called since
+  // 18 December. They priced nothing (valuate and signals both ask only for 'tcgplayer', and no
+  // valuation row carries a graded price), so this removes a display of stale numbers, not a price.
+  db.exec(`DELETE FROM quotes WHERE source IN ('cardmarket', 'pricecharting', 'ppt');
     DELETE FROM cards WHERE id LIKE 'pc:%';
     DROP TABLE IF EXISTS links;
     DROP TABLE IF EXISTS tcgdex_map;`);
