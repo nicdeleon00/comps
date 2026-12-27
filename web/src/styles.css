@@ -368,6 +368,10 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .row-main { min-width: 0; }
 .row-title { font: var(--t-body); font-weight: 600; letter-spacing: -0.012em; display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .row-title .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A row title that is only text carries `.ellipsis` instead of wrapping the name in `.t`. The flex
+   box never passed `text-overflow` down to that bare text, so long product and set names were cut
+   off mid-letter against the price. Laying the title out as a block gives them their ellipsis. */
+.row-title.ellipsis { display: block; }
 .row-sub { color: var(--label-2); font-size: 13px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-sub.split { display: flex; min-width: 0; }
 .row-sub.split > span { white-space: pre; }

@@ -7,7 +7,7 @@ import type { CardDetail } from '../lib/types';
 import { AreaChart, RANGES, inRange, type Pt } from '../components/Chart';
 import { HoldingSheet } from '../components/HoldingSheet';
 import { WatchSheet } from './CardPage';
-import { IconPlus, IconStar, IconStarFill, IconPencil } from '../components/icons';
+import { IconPlus, IconStar, IconStarFill, IconPencil, IconSearch } from '../components/icons';
 import { Segmented, Empty, SkRows, Delta } from '../components/ui';
 import { Header } from './shared';
 import { Link } from '../lib/router';
@@ -46,7 +46,10 @@ export function SealedPage() {
     <div class="page">
       <Header title="Sealed">{doc && <span>Updated {ago(doc.updatedAt)}</span>}</Header>
       <div class="toolbar">
-        <input class="input" type="search" placeholder="Search sealed: surging sparks etb" aria-label="Search sealed products" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
+        <div class="input-wrap sealed-search">
+          <span class="prefix"><IconSearch size={14} /></span>
+          <input class="input sm" type="search" placeholder="Search sealed: surging sparks etb" aria-label="Search sealed products" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
+        </div>
       </div>
       <div class="scroll-chips"><Segmented scroll label="Type" value={type} onChange={setType} options={TYPES.map((t) => ({ value: t, label: t }))} /></div>
       {doc === undefined && <SkRows n={8} />}
@@ -62,8 +65,8 @@ export function SealedPage() {
                 <div class="row-sub">{sets[i[3]] ?? 'Set'} · {i[2]}</div>
               </div>
               <div class="row-right">
-                {i[4] != null ? <span class="num">{money(i[4])}</span> : <span class="muted">No market price</span>}
-                {i[4] == null && i[5] != null && <div class="row-sub">lowest ask {money(i[5])}</div>}
+                {i[4] != null ? <div class="row-value">{money(i[4])}</div> : <div class="row-meta">No market price</div>}
+                {i[4] == null && i[5] != null && <div class="row-meta">lowest ask {money(i[5])}</div>}
               </div>
             </Link>
           ))}
