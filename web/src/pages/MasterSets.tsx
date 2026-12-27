@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
+import { missingList } from '../lib/missingList';
 import { useData, post, patch, del, invalidate } from '../lib/api';
 import { Link, navigate } from '../lib/router';
 import { money, num, cardHref } from '../lib/format';
@@ -198,6 +199,7 @@ export function MasterSetPage({ id }: { id: string }) {
 
           <div class="toolbar">
             <Segmented value={mode} options={MODES} onChange={setMode} label="Count" />
+            {!done && <button class="btn sm" onClick={async () => { try { await navigator.clipboard.writeText(missingList(set?.[0] ?? 'This set', slots, mode)); toast('Missing list copied.'); } catch { toast("Couldn't copy. Your browser blocked the clipboard."); } }}>Copy missing list</button>}
             <Segmented value={filter} options={[{ value: 'all' as Filter, label: 'All' }, { value: 'missing' as Filter, label: 'Missing' }, { value: 'have' as Filter, label: 'Have' }]} onChange={setFilter} label="Show" />
             <span class="spacer" />
             <select class="select" value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as 'number' | 'price')} aria-label="Sort">
