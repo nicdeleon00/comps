@@ -805,6 +805,25 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .gap-top-lg { margin-top: var(--s-5); }
 .deal-min { width: 128px; }
 .list-more { text-align: center; margin-top: var(--s-5); }
+/* The sheet behind Collection's "More". Rows, not buttons: a name, a line saying what it is, and a
+   chevron, under a quiet group heading, so nine destinations are scannable instead of nine
+   identical pills you have to read one at a time. */
+.menu-list { display: grid; padding-bottom: var(--s-3); }
+.menu-list .nav-label { margin: var(--s-5) var(--s-0) var(--s-1); }
+.menu-list > div:first-child .nav-label { margin-top: 0; }
+.menu-row {
+  display: flex; align-items: center; gap: var(--s-3); width: 100%;
+  min-height: 52px; padding: var(--s-2); margin: 0 calc(-1 * var(--s-2));
+  border-radius: var(--r-md); color: var(--label); text-align: left; transition: background 140ms;
+}
+.menu-row:hover { background: var(--fill-hover); }
+.menu-row[disabled] { opacity: 0.4; pointer-events: none; }
+.menu-row > svg { flex: none; color: var(--label-2); }
+.menu-row > svg:last-child { margin-left: auto; color: var(--label-3); }
+.menu-main { min-width: 0; }
+.menu-main b { display: block; font: var(--t-body); font-weight: 600; }
+.menu-main span { display: block; font: var(--t-sub); color: var(--label-2); }
+
 /* Binders on Collection (docs/design/binders.md). */
 .binder-chips { margin: 0 0 14px; }
 .binder-label { display: flex; align-items: center; gap: 8px; }

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { usePaged } from '../lib/paging';
 import { useData, patch, post, invalidate, STATIC } from '../lib/api';
@@ -6,10 +7,10 @@ import { money, pct, signedMoney, shortDate, GAME_LABEL, cardHref, cardApi } fro
 import type { Holding, CollectionSummary, Game } from '../lib/types';
 import { Thumb } from '../components/Thumb';
 import { AreaChart, type Pt } from '../components/Chart';
-import { Segmented, Delta, Counter, GradeBadge, Empty, SkRows, toast, JumboBadge } from '../components/ui';
+import { Segmented, Delta, Counter, GradeBadge, Empty, SkRows, toast, JumboBadge, Sheet } from '../components/ui';
 import { HoldingSheet } from '../components/HoldingSheet';
 import { openPalette } from '../components/Palette';
-import { IconPlus, IconStack, IconPencil, IconHistory, IconDownload, IconUpload, IconSearch, IconGrid, IconList, IconShare, IconPeople } from '../components/icons';
+import { IconPlus, IconStack, IconPencil, IconHistory, IconDownload, IconUpload, IconSearch, IconGrid, IconList, IconShare, IconPeople, IconTag, IconTrade, IconChevron } from '../components/icons';
 import { ShareSheet } from '../components/ShareSheet';
 import { GiftsWaiting } from '../components/Gifts';
 import { downloadBackup } from '../lib/backup';
@@ -25,6 +26,39 @@ import { useAccount } from '../components/Account';
 import { accountsEnabled } from '../lib/supabase';
 
 type Res = { items: Holding[]; summary: CollectionSummary };
+
+type MenuItem = { icon: ComponentChildren; label: string; desc: string; href?: string; onClick?: () => void; disabled?: boolean };
+
+/**
+ * Everything around the collection that isn't "add a card": importing, backups, the two records,
+ * the two tools and the three things involving other people. In the header these were nine ghost
+ * buttons of equal weight, which on a phone pushed the collection itself below three rows of
+ * chrome. Grouped, you find one by what sort of thing it is instead of reading all nine.
+ */
+function MoreSheet({ groups, onClose }: { groups: { label: string; items: MenuItem[] }[]; onClose: () => void }) {
+  return (
+    <Sheet title="More" onClose={onClose}>
+      <div class="sheet-body menu-list">
+        {groups.map((g) => (
+          <div key={g.label}>
+            <div class="nav-label">{g.label}</div>
+            {g.items.map((it) => {
+              const inner = <>
+                {it.icon}
+                <div class="menu-main"><b>{it.label}</b><span>{it.desc}</span></div>
+                <IconChevron size={16} />
+              </>;
+              return it.href
+                ? <Link class="menu-row" href={it.href} key={it.label} onClick={onClose}>{inner}</Link>
+                : <button type="button" class="menu-row" key={it.label} disabled={it.disabled}
+                    onClick={() => { onClose(); it.onClick?.(); }}>{inner}</button>;
+            })}
+          </div>
+        ))}
+      </div>
+    </Sheet>
+  );
+}
 const GAMES: Game[] = ['pokemon', 'mtg', 'yugioh', 'sports', 'other'];
 type Sort = 'value' | 'profit' | 'recent' | 'name' | 'number';
 type Layout = 'list' | 'grid';
@@ -101,6 +135,7 @@ export function CollectionPage() {
   const [sharing, setSharing] = useState(false);
   const [importing, setImporting] = useState(false);
   const [paidOpen, setPaidOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
   const s = data?.summary;
   const pl = useMemo(() => profitOf(data?.items ?? []), [data]);
   // Played copies valued at the Near Mint price because there's no real price for their condition yet.
@@ -145,23 +180,41 @@ export function CollectionPage() {
   const games = s ? GAMES.filter((g) => (s.byGame[g] ?? 0) > 0) : [];
   const add = () => openPalette({ placeholder: 'Find a card to add', onPick: (c) => setSheet({ cardId: c.id }) });
 
+  // Each line says what the page is, in its own words, so you can pick one without opening four.
+  // A group with nothing in it (no accounts, or the server build) doesn't get a heading.
+  const menuGroups = [
+    { label: 'Files', items: [
+      ...(STATIC ? [{ icon: <IconUpload size={18} />, label: 'Import', desc: 'Cards from a CSV or a backup file', onClick: () => setImporting(true) }] : []),
+      { icon: <IconDownload size={18} />, label: 'Download backup', desc: 'Every card as a JSON and a CSV file', disabled: !allData?.items.length,
+        onClick: async () => { if (allData) toast(`Saved ${await downloadBackup(allData.items)} cards to your Downloads`); } },
+    ] },
+    { label: 'Records', items: [
+      { icon: <IconHistory size={18} />, label: 'History', desc: 'Every time cards were added, newest first', href: '/history' },
+      { icon: <IconTag size={18} />, label: 'Sales', desc: 'Cards you have recorded as sold', href: '/sales' },
+    ] },
+    { label: 'Tools', items: [
+      { icon: <IconTrade size={18} />, label: 'Trade calculator', desc: 'Both sides of a trade at today’s prices', href: '/calc' },
+      { icon: <IconList size={18} />, label: 'Collection report', desc: 'A printable list at market prices', href: '/report' },
+    ] },
+    { label: 'People', items: STATIC && accountsEnabled ? [
+      { icon: <IconShare size={18} />, label: 'Share', desc: 'A link to your collection for someone else', onClick: () => setSharing(true) },
+      { icon: <IconPeople size={18} />, label: 'Collectors', desc: 'Collectors who chose to be listed, and what they have', href: '/collectors' },
+      { icon: <IconStack size={18} />, label: 'Together', desc: 'Your cards next to another collector’s', href: '/together' },
+    ] : [] },
+  ].filter((g) => g.items.length) as { label: string; items: MenuItem[] }[];
+
   return (
     <div class="page">
+      {/* Adding a card is the thing people came to do; the other nine were ghost buttons of the
+          same weight beside it, three rows of them on a phone before any card appeared. */}
       <Header title="Collection" actions={<>
-        {STATIC && <button class="btn" onClick={() => setImporting(true)}><IconUpload size={17} />Import</button>}
-        <button class="btn" disabled={!(allData?.items.length)} title="Download your whole collection as a JSON and a CSV file"
-          onClick={async () => { if (allData) toast(`Saved ${await downloadBackup(allData.items)} cards to your Downloads`); }}><IconDownload size={17} />Download backup</button>
-        <Link class="btn" href="/history"><IconHistory size={17} />History</Link>
-        <Link class="btn" href="/sales">Sales</Link>
-        <Link class="btn" href="/calc">Calculator</Link>
-        <Link class="btn" href="/report">Report</Link>
-        {STATIC && accountsEnabled && <Link class="btn" href="/collectors"><IconPeople size={17} />Collectors</Link>}
-        {STATIC && accountsEnabled && <Link class="btn" href="/together"><IconStack size={17} />Together</Link>}
-        {STATIC && accountsEnabled && <button class="btn" onClick={() => setSharing(true)}><IconShare size={17} />Share</button>}
+        <button class="btn" onClick={() => setMenu(true)} aria-haspopup="dialog">More</button>
         <button class="btn primary" onClick={add}><IconPlus size={17} />Add card</button>
       </>}>
         {STATIC && <span>{user ? 'Saved to your account' : 'Saved in this browser'}</span>}
       </Header>
+
+      {menu && <MoreSheet groups={menuGroups} onClose={() => setMenu(false)} />}
 
       {STATIC && accountsEnabled && !user && (
         <div class="panel signin-banner">
