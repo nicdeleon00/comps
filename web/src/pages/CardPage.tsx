@@ -16,7 +16,7 @@ import { useListings } from '../lib/marketplace';
 import { whoOwns, type Owner } from '../lib/trade';
 import { accountsEnabled, currentUser } from '../lib/supabase';
 import { SealedProductPage } from './Sealed';
-import { doubtfulFrom, confidenceLabel } from '../lib/priceDoubt';
+import { doubtfulFrom, confidenceFacts } from '../lib/priceDoubt';
 
 const RANGES = [
   { value: '30', label: '1M' },
@@ -77,14 +77,22 @@ const newest = (v: VariantDetail) => Math.max(0, ...v.sources.map((s) => s.updat
 const METRIC_LABELS: Record<string, [string, string][]> = {
   tcgplayer: [['market', 'Market'], ['low', 'Lowest ask'], ['directLow', 'Lowest Direct ask'], ['mid', 'Middle ask'], ['high', 'Highest ask']],
   cardmarket: [['trend', 'Trend'], ['avgSell', 'Average sale'], ['avg1', '1-day average'], ['avg7', '7-day average'], ['avg30', '30-day average'], ['low', 'Lowest ask (any condition)']],
+  ppt: [...LADDER.filter((k) => k !== 'raw').map((k) => [k, GRADE_LABEL[k]] as [string, string]), ['volume', 'Sales a year']],
 };
+
+// Numbers a source sends about itself rather than about the card: when a source has no entry above,
+// these used to fall through and get printed as prices. `fetchedAt` is a millisecond timestamp, so
+// the Sources panel read "fetched at $1,797,393,576,558" — a price nobody is asking, for a card
+// worth $55. Keys we don't recognise are still shown, because a new price is worth seeing; a
+// timestamp or a yes/no never is.
+const NOT_A_PRICE = /^(found|asOf|.*At)$/;
 
 /** [label, key, value] for a source's numbers: known sources use plain names; others keep a tidied key. */
 function sourceMetrics(source: string, metrics: Record<string, unknown>): [string, string, unknown][] {
   const known = METRIC_LABELS[source];
   if (known) return known.filter(([k]) => typeof metrics[k] === 'number').map(([k, label]) => [label, k, metrics[k]]);
-  return Object.entries(metrics).filter(([k, x]) => x != null && k !== 'asOf' && typeof x !== 'object')
-    .map(([k, x]) => [k.replace(/([A-Z])/g, ' $1').toLowerCase(), k, x]);
+  return Object.entries(metrics).filter(([k, x]) => typeof x === 'number' && Number.isFinite(x) && !NOT_A_PRICE.test(k))
+    .map(([k, x]) => [GRADE_LABEL[k] ?? k.replace(/([A-Z])/g, ' $1').toLowerCase(), k, x]);
 }
 
 function GradingCalc({ d, v }: { d: CardDetail; v: VariantDetail }) {
@@ -314,7 +322,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
       {!panel && <button class="btn sm card-back" onClick={() => goBack('/')}><IconBack size={16} />Back</button>}
       <div class="card-layout">
         <aside class="card-aside">
-          {c ? <TiltCard card={c} hero={hero} /> : <div class="sk" style={{ width: '100%', aspectRatio: '63/88', borderRadius: 14 }} />}
+          {c ? <TiltCard card={c} hero={hero} /> : <div class="sk sk-art" />}
           {d && (
             <div class="aside-actions">
               <button class="btn primary" onClick={() => setSheet('add')}><IconPlus size={17} />Add to collection</button>
@@ -346,7 +354,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
               </div>
             </div>
           ) : (
-            <div><div class="sk" style={{ width: 120, height: 12, marginBottom: 12 }} /><div class="sk" style={{ width: '60%', height: 32, marginBottom: 10 }} /><div class="sk" style={{ width: '40%', height: 14 }} /></div>
+            <div class="title-block sk-title"><div class="sk" /><div class="sk" /><div class="sk" /></div>
           )}
 
           {d && d.variants.length > 1 && (
@@ -367,7 +375,18 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
                 </>}
               </div>
               {series === 'raw' && !scrub && usual != null && <p class="price-doubt" role="note">This price moved much further than usual: it was around {money(usual)}. Check recent sales before buying or selling on it.</p>}
-              {series === 'raw' && <div class="price-meta">{confidenceLabel(v.confidence, v.sources.length, usual != null && !scrub)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}{newest(v) ? ` · updated ${ago(newest(v))}` : ''}</div>}
+              {/* Four facts on one line, on a 390 px screen. As one string it broke wherever the
+                  width ran out — "updated" on one line and "13 hr ago" on the next. Each fact is
+                  its own box now, so the line wraps between them and every fact stays whole. */}
+              {series === 'raw' && (
+                <div class="price-meta facts">
+                  {[
+                    ...confidenceFacts(v.confidence, v.sources.length, usual != null && !scrub),
+                    ...(v.priceLow ? [`lowest ask ${money(v.priceLow)}`] : []),
+                    ...(newest(v) ? [`updated ${ago(newest(v))}`] : []),
+                  ].map((fact) => <span key={fact}>{fact}</span>)}
+                </div>
+              )}
               {size?.other && <SizeLink other={size.other} jumbo={jumbo} />}
             </div>
           )}
