@@ -9,11 +9,26 @@ struct ScanReviewView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var confirmClear = false
+    /// Who else has each scanned card, asked once for the whole stack.
+    @State private var others: [String: [StackOwner]] = [:]
+    @Query(filter: #Predicate<Holding> { $0.isTombstoned == false }) private var holdings: [Holding]
+
+    private var scannedIDs: [String] { Set(model.items.compactMap { $0.choice?.card.id }).sorted() }
+
+    /// "You have 2 · Sam has 1", or nil when nobody does.
+    private func haveLine(_ item: ScanItem, mine: [String: Int]) -> String? {
+        guard let id = item.choice?.card.id else { return nil }
+        var parts: [String] = []
+        if let n = mine[id] { parts.append("You have \(n)") }
+        parts += (others[id] ?? []).prefix(2).map { "\($0.shown) has \($0.quantity)" }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 
     private var addable: [ScanItem] { model.items.filter { $0.choice != nil } }
 
     var body: some View {
-        NavigationStack {
+        let mine = Dictionary(holdings.map { ($0.cardID, $0.quantity) }, uniquingKeysWith: +)
+        return NavigationStack {
             // One section that never comes or goes: changing the list's shape while a row is being
             // swiped away is what crashed it.
             List {
@@ -22,7 +37,7 @@ struct ScanReviewView: View {
                         NavigationLink {
                             ScanPager(items: model.items, start: i)
                         } label: {
-                            ReviewRow(item: item)
+                            ReviewRow(item: item, have: haveLine(item, mine: mine))
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) { model.remove(item) } label: { Label("Remove", systemImage: "trash") }
@@ -50,6 +65,13 @@ struct ScanReviewView: View {
                         .font(.footnote)
                         .textCase(nil)
                 }
+            }
+            .task(id: scannedIDs) {
+                // Offline or signed out, the line just shows your own copies.
+                guard Account.shared.isSignedIn, !scannedIDs.isEmpty else { return }
+                try? await Task.sleep(for: .milliseconds(600)) // several matches often land together
+                guard !Task.isCancelled, let rows = try? await TradeAPI.whoOwns(many: scannedIDs) else { return }
+                others = Dictionary(grouping: rows, by: \.cardId)
             }
             .navigationTitle("\(model.items.count) scanned")
             .navigationBarTitleDisplayMode(.inline)
@@ -116,6 +138,7 @@ struct ScanThumb: View {
 
 private struct ReviewRow: View {
     let item: ScanItem
+    var have: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -131,6 +154,7 @@ private struct ReviewRow: View {
                     }
                     Text([item.pocket, c.card.subtitle, Printing.shown(item, c)].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                     GradeBadge(grader: item.grader, grade: item.grade, condition: item.condition)
+                    if let have { Text(have).font(.footnote.weight(.medium)).foregroundStyle(.tint) }
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {

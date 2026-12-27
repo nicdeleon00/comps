@@ -167,6 +167,10 @@ do $$ declare r record; begin
   if exists (select 1 from public.who_owns('tcg:2')) then raise exception 'deleted card counted as owned'; end if;
   -- You are not news to yourself.
   if exists (select 1 from public.who_owns('tcg:1') where user_id = auth.uid()) then raise exception 'listed the asker'; end if;
+  -- The batch form says the same thing, per card.
+  select * into r from public.who_owns_many(array['tcg:1', 'tcg:2', 'tcg:999']);
+  if r.card_id <> 'tcg:1' or r.quantity <> 5 or r.handle <> 'ash_k' then raise exception 'who_owns_many wrong: %', row_to_json(r); end if;
+  if (select count(*) from public.who_owns_many(array['tcg:1', 'tcg:2'])) <> 1 then raise exception 'who_owns_many counted a deleted card'; end if;
 end $$;
 reset role;
 -- With sharing off again, A disappears from it entirely.
@@ -176,6 +180,7 @@ reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 do $$ begin
   if exists (select 1 from public.who_owns('tcg:1')) then raise exception 'who_owns leaked a collection that is not shared'; end if;
+  if exists (select 1 from public.who_owns_many(array['tcg:1'])) then raise exception 'who_owns_many leaked a collection that is not shared'; end if;
 end $$;
 reset role;
 -- Signed out, it says nothing to anyone.
@@ -183,6 +188,9 @@ set role anon;
 do $$ begin
   begin
     if exists (select 1 from public.who_owns('tcg:1')) then raise exception 'who_owns answered a signed-out caller'; end if;
+  exception when insufficient_privilege then null; end;
+  begin
+    if exists (select 1 from public.who_owns_many(array['tcg:1'])) then raise exception 'who_owns_many answered a signed-out caller'; end if;
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
