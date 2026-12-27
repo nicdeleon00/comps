@@ -452,6 +452,52 @@ $$;
 revoke execute on function public.trader_collection(uuid) from public;
 grant execute on function public.trader_collection(uuid) to authenticated;
 
+-- ---------------------------------------------------------------- shared wishlist
+-- Off unless the owner turns it on (settings.shareWishlist). Never shows target prices or alerts.
+-- Someone else can mark a wish as handled; the owner can't see the marks, so a present stays a surprise.
+create or replace function public.shares_wishlist(owner uuid) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select exists (select 1 from user_data d join traders t on t.user_id = d.user_id
+                  where d.user_id = owner and d.settings->>'shareWishlist' = 'true')
+$$;
+revoke execute on function public.shares_wishlist(uuid) from public, anon;
+grant execute on function public.shares_wishlist(uuid) to authenticated;
+
+create table if not exists public.wish_marks (
+  owner uuid not null references auth.users (id) on delete cascade,
+  card_key text not null check (length(card_key) <= 120),
+  by_user uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  primary key (owner, card_key, by_user)
+);
+drop trigger if exists wish_marks_limit on public.wish_marks;
+alter table public.wish_marks enable row level security;
+drop policy if exists "own marks" on public.wish_marks;
+create policy "own marks" on public.wish_marks for all to authenticated
+  using (by_user = auth.uid())
+  with check (by_user = auth.uid() and owner <> auth.uid() and public.shares_wishlist(owner));
+
+create or replace function public.wishlists() returns table (user_id uuid, handle text, name text)
+  language sql stable security definer set search_path = public as $$
+  select t.user_id, t.handle, t.name from traders t
+  where t.user_id <> auth.uid() and auth.uid() is not null and public.shares_wishlist(t.user_id)
+  order by t.handle limit 100
+$$;
+revoke execute on function public.wishlists() from public, anon;
+grant execute on function public.wishlists() to authenticated;
+
+create or replace function public.wishlist_of(owner uuid) returns table (card_id text, variant text, handled boolean, mine boolean)
+  language sql stable security definer set search_path = public as $$
+  select left(w->>'cardId', 40), left(w->>'variant', 80),
+         exists (select 1 from wish_marks m where m.owner = $1 and m.card_key = left(w->>'cardId', 40) || '|' || coalesce(left(w->>'variant', 80), '')),
+         exists (select 1 from wish_marks m where m.owner = $1 and m.card_key = left(w->>'cardId', 40) || '|' || coalesce(left(w->>'variant', 80), '') and m.by_user = auth.uid())
+  from user_data d, jsonb_array_elements(case when jsonb_typeof(d.watchlist) = 'array' then d.watchlist else '[]'::jsonb end) w
+  where d.user_id = $1 and $1 <> auth.uid() and auth.uid() is not null and public.shares_wishlist($1)
+    and w->>'cardId' is not null
+  limit 500
+$$;
+revoke execute on function public.wishlist_of(uuid) from public, anon;
+grant execute on function public.wishlist_of(uuid) to authenticated;
+
 -- Who else already owns this card.
 --
 -- The point is the shop: you are holding a card, and you want to know whether the person you

@@ -403,6 +403,12 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
     }
   }
 
+  // Card facts for a list of ids (someone else's wishlist).
+  if (path === '/api/lookup' && method === 'POST') {
+    const { byId, idx } = await catalog();
+    return { items: (body.items ?? []).map((it: { cardId: string; variant?: string | null }) => { const r = byId.get(it.cardId); return r ? cardFromRow(r, idx, it.variant ?? undefined) : null; }) };
+  }
+
   // Market values for a list of cards (trading shows what each side is worth).
   if (path === '/api/prices' && method === 'POST') {
     const { byId } = await catalog();
