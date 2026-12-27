@@ -2,6 +2,19 @@
 
 The Manager owns this list and keeps it in priority order. The goal: everything a collector wants from Collectr, plus what it lacks, for free.
 
+## Next, as of 2026-12-27
+
+Ordered by what matters most to someone who collects and sells.
+
+1. **Copy a sale list** from selected cards (built, in review).
+2. **Record a sale.** What it sold for and the fees, the card leaves the collection, and profit shows what you really made. Needs a database change and a spec first; nothing may be deleted.
+3. **Doubtful price warning.** A quiet note on a card whose price moved far more than we believe.
+4. **Give a card to the other collector** in one step, keeping what it cost.
+5. **A shared wishlist** the other person can see, with a quiet "handled" mark.
+6. **iPhone catch-up:** the Together view, sale list, and sealed CSV import.
+7. **Sealed polish:** the chart once history builds, and a Sealed section in Master Sets or Sets.
+8. **Live eBay listings in Deals** (needs free eBay developer keys from the owner).
+
 ## Now (Collectr parity, pro-level)
 
 The owner wants parity with Collectr and the other trackers first, built to a pro standard that doesn't look AI-made (see "Quality bar" in RULES.md). Each feature: UI/UX spec first, then Web and iOS from that spec.
