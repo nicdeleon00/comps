@@ -27,8 +27,9 @@ The stock job scores every **in-stock** result (one store + one product) and wri
   difference between 0.55 and 0.1 as precise.
 - `why` — one line of plain English, for a person, naming the pattern and the evidence. Null when
   `ok`. The first rule that fires in the table order below wins, so a result shows one reason, not a
-  list. Every reason fits one line at 390 px (46 characters or fewer; the longest the live file
-  produces is 43).
+  list. Every reason fits one line at 390 px, 46 characters or fewer. The longest a live file has
+  produced is 44 (`Same count (14) for 10 days, never sold down`); the widest pattern reaches 46 only
+  at a three-digit count and a three-digit day count, so the budget holds without being watched.
 
 Results that are not in stock carry no `rel` at all. An older `stock.json` without `rel` shows as it
 always did, with nothing hidden.
@@ -210,8 +211,10 @@ whole 5 off while the store reads 5, and that branch wins, so **the floor change
 earns its keep only when that store reads 17 again: then the default does not apply, the floor does,
 and the result shows 12 rather than 17. Both cases have tests.
 
-The ceiling is worth knowing: 327 of 734 series have never read 0, 51 of those have three or more
-points, and exactly 1 of those returns to the same floor twice. So this rule will stay rare here
+The ceiling is worth knowing, and it has been the same every time it has been counted: of 734 series,
+the ones that have never read 0 (305 on 27 December, 327 that morning) narrow to about 50 with three
+or more points, and to **exactly one** that returns to the same floor twice. The first two numbers
+shrink as more rows record their first 0; the last has not moved. So this rule will stay rare here
 whatever the window length — which is the right shape for a mechanism that rewrites a count rather
 than flagging it.
 
@@ -243,12 +246,30 @@ flag already keeps a flagged store out of alerts on its own, in `findRestocks`.
   "5 copys" for weeks. Before a rule's first real firing, make it fire on purpose and look at what it
   prints.
 
-One thing to watch, not yet worth changing: `phantomFloor` only looks at the last
-`floorWindowDays` (45) and needs the points inside that window to span `floorDays` (10). A store that
-settles on a floor and then goes completely silent for 45 days drops out of the window, falls below
-three points and stops having its floor taken off — even though it has not started telling the truth,
-it has stopped saying anything. No data reaches that far yet, so there is nothing here to justify a
-change; it is a question for whoever has a history longer than two months.
+### One gap, found by running the clock forward and left for the owner to decide
+
+`phantomFloor` looks only at the last `floorWindowDays` (45) and needs the points inside that window
+to span `floorDays` (10). A store that settles on a floor and then goes **completely silent for 45
+days** has all its points fall outside the window, drops below three points, and stops having its
+floor taken off — though it has not started telling the truth, it has stopped saying anything.
+
+The reason this is worth writing down rather than shrugging at is that **nothing catches it on the way
+down.** Driven past the threshold on made-up-but-real-shaped points, the row publishes as `in: true,
+qty: 8` with `rel: { ok: true, score: 1, why: null }` — a phantom count shown as ordinary stock, with
+no reason line and nothing hiding it. `stuck` does not cover it, and cannot: the floor pattern's
+settle-back (14 → 8) is a fall inside the current stretch, so `stuck` reads it as stock that sold down
+and declines to judge it, for as long as the row stays in stock. That is exactly why the floor is a
+separate mechanism, and exactly why its expiry leaves a hole.
+
+No alert goes out, at least: `since` does not reset when the floor stops applying, so `findRestocks`
+never sees the row as new.
+
+It cannot bite today. Only one series has a floor at all, and `sameEverywhere` covers that one. It
+needs a store whose floor is *not* also a fleet-wide default, which then goes silent for 45 days —
+mid-February at the earliest. Three ways to close it suggest themselves (keep a floor applying while
+the series stays silent; let `stuck` ignore a fall that returns to the same number; widen the window),
+and there is no data here to choose between them, so none has been taken. Whoever has a longer history
+should pick one.
 
 ## Done when
 
