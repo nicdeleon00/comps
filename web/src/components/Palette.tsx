@@ -85,7 +85,7 @@ export function Palette({ opts, onClose }: { opts: PaletteOpts; onClose: () => v
             <button type="button" class="row" data-i={i} role="option" aria-selected={i === sel} onMouseMove={() => setSel(i)} onClick={() => choose(c)}>
               <Thumb card={c} />
               <div class="row-main" style={{ textAlign: 'left' }}>
-                <div class="row-title"><span class="t">{c.name}</span><JumboBadge set={c.set} /></div>
+                <div class="row-title"><span class="t">{c.name}</span><JumboBadge set={c.set} />{c.sealed && <span class="badge">{c.sealed}</span>}</div>
                 <CardSub c={c} />
               </div>
               <div class="row-right"><div class="row-value">{money(c.price)}</div></div>

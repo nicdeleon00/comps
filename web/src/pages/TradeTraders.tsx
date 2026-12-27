@@ -65,7 +65,7 @@ export function TradersTab({ me, reload }: { me: Trader; reload: number }) {
                 <Link class="tr-person" href={`/trade/u/${t.handle}`} key={r.id}>
                   <Avatar t={t} />
                   <span class="tr-person-main"><b>{displayName(t)}</b><span class="muted">@{t.handle}{t.area ? ` · ${t.area}` : ''}</span></span>
-                  <span class="tr-person-note">{[r.grader ? `${r.grader} ${r.grade}` : r.condition, r.quantity > 1 ? `×${r.quantity}` : ''].filter(Boolean).join(' · ')}</span>
+                  <span class="tr-person-note">{[r.variant === 'sealed' ? 'Sealed' : r.grader ? `${r.grader} ${r.grade}` : r.condition, r.quantity > 1 ? `×${r.quantity}` : ''].filter(Boolean).join(' · ')}</span>
                   <IconChevron size={15} />
                 </Link>
               );

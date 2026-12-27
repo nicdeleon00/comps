@@ -2,6 +2,7 @@
 import type { Holding } from './types';
 import { compsCsv } from './csv';
 import { get } from './api';
+import { loadSales } from './sales';
 
 const FIELDS = ['id', 'cardId', 'name', 'setName', 'number', 'variant', 'grader', 'grade', 'condition', 'quantity',
   'costBasis', 'acquiredAt', 'notes', 'createdAt', 'updatedAt', 'value', 'total', 'image'] as const;
@@ -21,8 +22,9 @@ export async function downloadBackup(items: Holding[]): Promise<number> {
   const day = new Date().toISOString().slice(0, 10);
   const cards = items.reduce((n, h) => n + (h.quantity || 1), 0);
   const rows = items.map((h) => Object.fromEntries(FIELDS.map((f) => [f, (h as unknown as Record<string, unknown>)[f] ?? null])));
+  const sales = await loadSales().catch(() => []);
   save(`comps-backup-${day}-${cards}-cards.json`, 'application/json',
-    JSON.stringify({ exportedAt: new Date().toISOString(), cards, lines: rows.length, holdings: rows }, null, 1));
+    JSON.stringify({ exportedAt: new Date().toISOString(), cards, lines: rows.length, holdings: rows, sales }, null, 1));
   // The CSV is the readable "Comps CSV" (docs/design/csv.md) that Import reads back; the JSON is the full copy.
   // Set sizes from the catalog, so Number reads as printed (125/197). Without them, the number alone.
   const totals = new Map<string, string | null>();

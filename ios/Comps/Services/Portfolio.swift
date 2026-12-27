@@ -57,6 +57,10 @@ enum Portfolio {
             c = set(h, \.rawPrice, a.raw ?? h.rawPrice) || c
             c = set(h, \.change7d, a.change7d) || c
             c = set(h, \.priceBasis, a.basis) || c
+            // A box that lost its market price shows none, rather than yesterday's as today's.
+            if a.basis == SealedProduct.printing && a.value == nil && h.customValue == nil {
+                c = set(h, \.unitValue, nil) || c
+            }
             if h.variant == nil, a.variant != nil { c = set(h, \.variant, a.variant) || c }
             if c || h.priceUpdatedAt == nil {
                 h.priceUpdatedAt = .now

@@ -116,7 +116,7 @@ export function ImportSheet({ have, onClose }: { have: Holding[]; onClose: () =>
                     {dup ? <div class="row-meta muted">Already in your collection</div> : x.reasons.length > 0 && <div class="row-meta muted">{x.reasons.join(' · ')}</div>}
                   </div>
                   {x.status !== 'missing' && <span class="qty num">×{x.row.quantity}</span>}
-                  {x.status !== 'missing' && <GradeBadge grader={x.row.grader} grade={x.row.grade} condition={x.row.condition} />}
+                  {x.status !== 'missing' && <GradeBadge grader={x.row.grader} grade={x.row.grade} condition={x.row.condition} sealed={x.card?.sealed} />}
                   {x.status === 'check' && (
                     <button class="btn icon sm" aria-label={`Remove ${x.card?.name ?? 'row'}`} onClick={() => setItems(items.filter((y) => y !== x))}><IconX size={14} /></button>
                   )}

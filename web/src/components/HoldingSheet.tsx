@@ -7,6 +7,8 @@ import { Thumb } from './Thumb';
 import { GiveCard } from './Gifts';
 import { openPalette } from './Palette';
 import { useBinders, binderOf, lastBinder, MAIN } from '../lib/binders';
+import { saveSale } from '../lib/sales';
+import { estimateFees } from '../lib/saleMath';
 
 const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC'];
 const GRADES = ['10', '9.5', '9', '8.5', '8', '7', '6', '5'];
@@ -62,6 +64,32 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
   // Sealed products have one printing and no condition, grade or language.
   const sealed = Boolean(data?.sealed);
 
+  const [selling, setSelling] = useState(false);
+  const [sold, setSold] = useState({ price: '', fees: '', qty: 1, date: new Date().toISOString().slice(0, 10) });
+  const { data: costs } = useData<{ sellFeePct: number; sellFixed: number }>('/api/settings');
+  const feeGuess = costs ? estimateFees(Number(sold.price), sold.qty, Number(costs.sellFeePct), Number(costs.sellFixed)) : 0;
+  // The sale is written down first; only then do the copies leave the collection.
+  const sell = async (close: () => void) => {
+    if (!holding) return;
+    const qtySold = Math.min(sold.qty, holding.quantity);
+    setSaving(true);
+    try {
+      saveSale({
+        id: crypto.randomUUID(), card_id: holding.cardId, name: holding.name, set_name: holding.setName ?? null, number: holding.number ?? null,
+        image: holding.imageUrl ?? holding.image ?? null, variant: holding.variant ?? null, grader: holding.grader ?? null, grade: holding.grade ?? null,
+        condition: holding.condition ?? 'NM', language: holding.language ?? null, quantity: qtySold, price: Number(sold.price), fees: Number(sold.fees) || 0,
+        cost: holding.costBasis ?? null, sold_at: sold.date, created_at: Date.now(), deleted: false,
+      });
+      if (qtySold >= holding.quantity) await del(`/api/collection/${holding.id}`);
+      else await patch(`/api/collection/${holding.id}`, { quantity: holding.quantity - qtySold });
+      invalidate('/api/');
+      toast('Sale recorded. It’s under Sales.');
+      close();
+    } catch (e) {
+      toast((e as Error).message);
+    } finally { setSaving(false); }
+  };
+
   const save = async (close: () => void) => {
     setSaving(true);
     const card = swapped && data ? { name: data.card.name, setName: data.card.set ?? null, number: data.card.number ?? null, image: data.card.image ?? null } : {};
@@ -94,9 +122,12 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
     <Sheet title={holding ? 'Edit holding' : 'Add to collection'} onClose={onClose}
       footer={(close) => (
         <>
-          {holding && <button class="btn danger push-left" onClick={() => remove(close)}>Remove</button>}
-          <button class="btn" onClick={close}>Cancel</button>
-          <button class="btn primary" disabled={saving || !data} onClick={() => save(close)}>{holding ? 'Save' : 'Add'}</button>
+          {holding && !selling && <button class="btn danger push-left" onClick={() => remove(close)}>Remove</button>}
+          {holding && !selling && !swapped && <button class="btn" onClick={() => setSelling(true)}>Record a sale</button>}
+          <button class="btn" onClick={selling ? () => setSelling(false) : close}>{selling ? 'Back' : 'Cancel'}</button>
+          {selling
+            ? <button class="btn primary" disabled={saving || sold.price === '' || !(Number(sold.price) >= 0)} onClick={() => sell(close)}>Record sale</button>
+            : <button class="btn primary" disabled={saving || !data} onClick={() => save(close)}>{holding ? 'Save' : 'Add'}</button>}
         </>
       )}>
       <div class={`sheet-body ${sealed ? 'hs-sealed' : ''}`}>
@@ -123,7 +154,21 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
             Was {holding.name}{holding.setName ? ` · ${holding.setName}` : ''}{holding.number ? ` #${holding.number}` : ''}. Saves as this card, in the same place in History.
           </div>
         )}
-        <div class="hs-form">
+        {selling && holding && (
+          <div class="hs-form">
+            <div class="hs-numbers">
+              <Field label="Sold for (each)"><MoneyInput value={sold.price} onValue={(price) => setSold({ ...sold, price })} placeholder="0.00" /></Field>
+              <Field label="Fees and shipping (total)"><MoneyInput value={sold.fees} onValue={(fees) => setSold({ ...sold, fees })} placeholder="0.00" /></Field>
+              {holding.quantity > 1 && <Field label={`How many of ${holding.quantity}`}>
+                <input class="input num" type="number" min={1} max={holding.quantity} value={sold.qty} onInput={(e) => setSold({ ...sold, qty: Math.min(holding.quantity, Math.max(1, Number((e.target as HTMLInputElement).value) || 1)) })} />
+              </Field>}
+              <Field label="Sold on"><input class="input" type="date" value={sold.date} onInput={(e) => setSold({ ...sold, date: (e.target as HTMLInputElement).value })} /></Field>
+            </div>
+            {feeGuess > 0 && <button type="button" class="link-btn" onClick={() => setSold({ ...sold, fees: feeGuess.toFixed(2) })}>Use an estimate of fees: {money(feeGuess)}</button>}
+            <div class="hs-hint">{holding.costBasis == null ? 'You didn’t record what you paid, so no profit is worked out.' : `You paid ${money(holding.costBasis)} each.`}</div>
+          </div>
+        )}
+        <div class="hs-form" hidden={selling}>
           {data && data.variants.length > 1 && (
             <Field label="Printing">
               <Segmented value={v?.variant ?? ''} options={data.variants.map((x) => ({ value: x.variant, label: x.label || 'Standard' }))} onChange={setVariant} scroll />

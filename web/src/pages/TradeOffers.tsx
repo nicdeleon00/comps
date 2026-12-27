@@ -103,7 +103,7 @@ function Side({ title, cards, total, onRemove, onQty, actions, suggestions, onSu
           <Thumb card={cardOf(c)} />
           <div class="tr-line-main">
             <div class="ellipsis"><b>{c.name}</b></div>
-            <div class="muted ellipsis">{[c.set_name, c.number && `#${c.number}`, c.grader ? `${c.grader} ${c.grade}` : c.condition].filter(Boolean).join(' · ')}</div>
+            <div class="muted ellipsis">{[c.set_name, c.number && `#${c.number}`, c.variant === 'sealed' ? 'Sealed' : c.grader ? `${c.grader} ${c.grade}` : c.condition].filter(Boolean).join(' · ')}</div>
           </div>
           <select class="select sm tr-qty" value={c.quantity} onChange={(e) => onQty(c, Number((e.target as HTMLSelectElement).value))} aria-label="Copies">
             {Array.from({ length: Math.max(10, c.quantity) }, (_, k) => k + 1).map((n) => <option value={n}>×{n}</option>)}
@@ -282,7 +282,7 @@ function ReadSide({ title, cards, cash }: { title: string; cards: TradeCard[]; c
           <Thumb card={cardOf(c)} />
           <div class="tr-line-main">
             <div class="ellipsis"><b>{c.name}</b>{c.quantity > 1 && <span class="qty">×{c.quantity}</span>}</div>
-            <div class="muted ellipsis">{[c.set_name, c.number && `#${c.number}`, c.grader ? `${c.grader} ${c.grade}` : c.condition].filter(Boolean).join(' · ')}</div>
+            <div class="muted ellipsis">{[c.set_name, c.number && `#${c.number}`, c.variant === 'sealed' ? 'Sealed' : c.grader ? `${c.grader} ${c.grade}` : c.condition].filter(Boolean).join(' · ')}</div>
           </div>
           <span class="num tr-line-val">{c.value != null ? money(c.value * c.quantity) : '—'}</span>
         </div>

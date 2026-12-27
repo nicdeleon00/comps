@@ -4,15 +4,14 @@ The Manager owns this list and keeps it in priority order. The goal: everything 
 
 ## Next, as of 2026-12-27
 
-Ordered by what matters most to someone who collects and sells.
+Built and waiting for review: #171 to #175, #178 to #183, #185, #187 and #188.
 
-1. **Copy a sale list** from selected cards (built, in review).
-2. **Record a sale.** What it sold for and the fees, the card leaves the collection, and profit shows what you really made. Needs a database change and a spec first; nothing may be deleted.
-3. **Doubtful price warning.** A quiet note on a card whose price moved far more than we believe.
-4. **Give a card to the other collector** in one step, keeping what it cost.
-5. **A shared wishlist** the other person can see, with a quiet "handled" mark.
-6. **iPhone catch-up:** the Together view, sale list, and sealed CSV import.
-7. **Sealed polish:** the chart once history builds, and a Sealed section in Master Sets or Sets.
+Merge order (tested to merge cleanly): #171, #172, #173, #174, #175, #178, #179, #180, #181, #182, #183, #185, #187, #188.
+#173, #179, #180 and #181 change the database: back up and run `apply-schema` after merging them.
+
+Once they're all live: write the owner one summary (what went live, what's open), and send one phone ping.
+
+Open after that: eBay listings need the owner's keys (`docs/EBAY.md`); there is no allowed source of sold prices.
 
 ## Now (Collectr parity, pro-level)
 

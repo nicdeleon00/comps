@@ -125,14 +125,45 @@ function pickVariant(card: CatalogRow, label: string): { variant: string | null;
   return have.includes(want) ? { variant: want, flagged: false } : { variant: regular, flagged: true };
 }
 
+/** Sealed products for matching, as in sealed.json: [productId, name, type, setId, ...]. */
+export function indexSealed(items: [number, string, string, string, ...unknown[]][], sets: Catalog['sets']) {
+  const byId = new Map<string, { id: string; set: string }>();
+  const byName = new Map<string, { id: string; set: string }[]>();
+  for (const [id, name, , setId] of items) {
+    const hit = { id: `tcg:${id}`, set: words(sets[setId]?.[0] ?? '') };
+    byId.set(hit.id, hit);
+    const k = words(name);
+    const xs = byName.get(k);
+    if (xs) xs.push(hit); else byName.set(k, [hit]);
+  }
+  return { byId, byName };
+}
+export type SealedIndex = ReturnType<typeof indexSealed>;
+
+/** A sealed product: by product id, or (for a row with no card number) by its exact name. */
+function matchSealed(row: FileRow, sealed: SealedIndex): Match | null {
+  const byId = row.id ? sealed.byId.get(row.id) : undefined;
+  const set = words(row.set);
+  let hit = byId;
+  if (!hit && !num(row.number)) {
+    const hits = sealed.byName.get(words(row.name)) ?? [];
+    hit = hits.find((h) => set && h.set === set) ?? (hits.length === 1 ? hits[0] : undefined);
+  }
+  if (!hit) return null;
+  const sure = Boolean(byId) || !set || hit.set === set;
+  return { row: { ...row, condition: 'NM', conditionRead: true, grader: null, grade: null }, status: sure ? 'ready' : 'check', reasons: sure ? [] : ['Matched by name only'], cardId: hit.id, variant: 'sealed' };
+}
+
 /** Matches one file row to a card: id, then set + number, name + number, name + set, then a unique name. */
-export function matchRow(row: FileRow, en: CatalogIndex, ja?: CatalogIndex): Match {
+export function matchRow(row: FileRow, en: CatalogIndex, ja?: CatalogIndex, sealed?: SealedIndex): Match {
   const reasons: string[] = [];
   const miss = (why: string): Match => ({ row, status: 'missing', reasons: [why], cardId: null, variant: null });
   if (row.language == null) return miss('Language not supported yet');
   if (row.quantity == null) return miss('Quantity not read');
   const ix = row.language === 'ja' ? ja : en;
   if (!ix) return miss('Language not supported yet');
+  const box = sealed && row.language === 'en' ? matchSealed(row, sealed) : null;
+  if (box) return box;
 
   let card: CatalogRow | undefined;
   let sure = false;
