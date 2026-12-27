@@ -593,3 +593,24 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .fx-dot { position: absolute; left: 50%; top: 45%; width: 10px; height: 10px; border-radius: 50%; background: var(--up); }
 .fx-dot.alt { background: var(--accent); }
 .fx-amount { position: absolute; left: 50%; top: 45%; padding: 12px 22px; border-radius: 999px; background: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.25); font: 700 28px/1.1 var(--font-display, inherit); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Small controls still need a thumb-sized target.
+   Thirteen kinds of control on the phone are drawn under the 44 px minimum: the
+   segmented chips and the icon buttons at 28, the era chips at 30, the stock
+   switch at 31, the header and empty-state buttons at 34. The back button is 28,
+   which is the one that matters most — it is the way out of every page.
+   Rather than make everything chunkier, which would cost the trim look, each box
+   keeps exactly the size it is drawn at and a transparent ::after carries the
+   touch target out to 44.
+   Vertical only. These sit shoulder to shoulder in scrolling rows, so widening
+   them would let a chip steal the tap meant for its neighbour. Measured before
+   writing this: the closest vertical neighbour anywhere is the Deals sort row,
+   20 px below the filter chips, which need 8 — so the tightest clearance left on
+   any page is 12 px, and nothing overlaps. */
+@media (max-width: 900px) {
+  .btn, .chip, .switch { position: relative; }
+  .btn::after, .seg button::after, .chip::after, .switch::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 50%;
+    transform: translateY(-50%); height: 44px;
+  }
+}
