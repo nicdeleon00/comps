@@ -137,10 +137,7 @@ struct CollectorRow: View {
     @ViewBuilder private var fan: some View {
         let urls = Array(collector.previewURLs.prefix(3))
         if urls.isEmpty {
-            Circle()
-                .fill(LinearGradient(colors: [.accentColor, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 52, height: 52)
-                .overlay(Text(String(collector.displayName.drop { $0 == "@" }.prefix(1)).uppercased()).font(.title3.bold()).foregroundStyle(.white))
+            TraderAvatar(name: collector.displayName, size: 52)
         } else {
             ZStack {
                 ForEach(Array(urls.enumerated()), id: \.offset) { i, url in

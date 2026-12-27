@@ -328,9 +328,7 @@ struct SharedCollectionView: View {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 14) {
-                        Circle().fill(LinearGradient(colors: [.accentColor, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .frame(width: 56, height: 56)
-                            .overlay(Text(String(p.displayName.drop { $0 == "@" }.prefix(1)).uppercased()).font(.title2.bold()).foregroundStyle(.white))
+                        TraderAvatar(name: p.displayName, size: 56)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Shared collection").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor)
                             Text(p.displayName).font(.title2.bold()).lineLimit(1)

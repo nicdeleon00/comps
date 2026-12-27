@@ -185,18 +185,41 @@ struct ProfileForm: View {
     }
 }
 
+/// A collector's circle: one letter on one colour, the same everywhere a person appears.
+///
+/// Collectors and the shared-collection page each drew their own version of this, both on an
+/// accent-to-purple gradient, and this one was a two-stop hue ramp. Purple isn't one of the app's
+/// colours and a gradient on a 28 pt circle is decoration carrying no meaning, so the colour is now
+/// a single muted one picked from the handle — which still tells two collectors apart at a glance
+/// (docs/design/system.md, Colour: "Avatars are a muted single colour, not a gradient").
 struct TraderAvatar: View {
-    let trader: Trader?
+    /// What picks the colour: the same person always gets the same one.
+    private let seedText: String
+    private let name: String
     var size: CGFloat = 40
 
+    init(trader: Trader?, size: CGFloat = 40) {
+        self.seedText = trader?.handle ?? "?"
+        self.name = (trader?.name?.isEmpty == false ? trader?.name : trader?.handle) ?? "?"
+        self.size = size
+    }
+
+    /// For the screens that only have a display name (Collectors, a shared collection).
+    init(name: String, size: CGFloat = 40) {
+        let bare = name.drop { $0 == "@" }
+        self.seedText = String(bare)
+        self.name = String(bare)
+        self.size = size
+    }
+
     var body: some View {
-        let seed = (trader?.handle ?? "?").unicodeScalars.reduce(7) { ($0 * 31 + Int($1.value)) % 360 }
-        let hue = Double(seed) / 360
+        let seed = seedText.unicodeScalars.reduce(7) { ($0 * 31 + Int($1.value)) % 360 }
         Circle()
-            .fill(LinearGradient(colors: [Color(hue: hue, saturation: 0.6, brightness: 0.85), Color(hue: (hue + 0.11).truncatingRemainder(dividingBy: 1), saturation: 0.7, brightness: 0.65)],
-                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .fill(Color(hue: Double(seed) / 360, saturation: 0.34, brightness: 0.52))
             .frame(width: size, height: size)
-            .overlay(Text(String((trader?.name?.isEmpty == false ? trader?.name : trader?.handle)?.prefix(1) ?? "?").uppercased())
+            // Sized to the circle, like the card placeholder's letter: a monogram is a mark, not text
+            // you read, so it scales with the circle rather than with Dynamic Type.
+            .overlay(Text(String(name.prefix(1)).uppercased())
                 .font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(.white))
             .accessibilityHidden(true)
     }
