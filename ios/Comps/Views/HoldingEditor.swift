@@ -167,6 +167,10 @@ struct HoldingEditor: View {
                     if isJumbo && !graded { Text("Jumbo cards are tracked raw.") }
                 }
 
+                if let existing, replacement == nil {
+                    HoldingActions(holding: existing) { dismiss() }
+                }
+
                 Section("Details") {
                     Stepper("Quantity: \(quantity)", value: $quantity, in: 1...999)
                     HStack {
