@@ -16,6 +16,7 @@ import { ImportSheet } from '../components/ImportSheet';
 import { BinderChips, BinderSheet } from '../components/Binders';
 import { useBinders, lastBinder } from '../lib/binders';
 import { PaidSheet } from '../components/PaidSheet';
+import { saleList } from '../lib/saleList';
 import { profitOf, missingPaid } from '../lib/profit';
 import { Header } from './shared';
 import { useAccount } from '../components/Account';
@@ -310,6 +311,10 @@ export function CollectionPage() {
             {binders.all.map((b) => <option value={b.id}>{b.name}</option>)}
             <option value="__new">New binder…</option>
           </select>
+          <button class="btn" disabled={!sel.size} onClick={async () => {
+            const picked = (data?.items ?? []).filter((h) => sel.has(h.id)).map((h) => ({ ...h, variant: h.variantResolved ?? h.variant }));
+            try { await navigator.clipboard.writeText(saleList(picked)); toast('Sale list copied. Paste it into your post.'); } catch { toast("Couldn't copy. Your browser blocked the clipboard."); }
+          }}>Copy sale list</button>
           <button class="btn" onClick={stopSelecting}>Cancel</button>
         </div>
       )}
