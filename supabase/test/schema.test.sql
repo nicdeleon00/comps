@@ -200,6 +200,47 @@ update public.traders set share_collection = true where user_id = auth.uid();
 reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 
+-- Shared wishlist: off until the owner turns it on; marks are invisible to the owner.
+insert into public.user_data (user_id, watchlist, settings, updated_at)
+  values ('00000000-0000-0000-0000-00000000000a', '[{"cardId":"tcg:1","variant":"holofoil","target":5}]', '{}', 1)
+  on conflict (user_id) do update set watchlist = excluded.watchlist, settings = excluded.settings;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+do $$ begin
+  if exists (select 1 from public.wishlist_of('00000000-0000-0000-0000-00000000000a')) then raise exception 'wishlist shown without opt-in'; end if;
+  begin
+    insert into public.wish_marks (owner, card_key) values ('00000000-0000-0000-0000-00000000000a', 'tcg:1|holofoil');
+    raise exception 'marked a list that is not shared';
+  exception when insufficient_privilege or check_violation then null; end;
+end $$;
+reset role;
+update public.user_data set settings = '{"shareWishlist": true}' where user_id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+insert into public.wish_marks (owner, card_key) values ('00000000-0000-0000-0000-00000000000a', 'tcg:1|holofoil');
+do $$ declare r record; begin
+  select * into r from public.wishlist_of('00000000-0000-0000-0000-00000000000a');
+  if r.card_id <> 'tcg:1' or not r.handled or not r.mine then raise exception 'wishlist wrong: %', row_to_json(r); end if;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+do $$ begin
+  if exists (select 1 from public.wish_marks) then raise exception 'the owner saw the marks'; end if;
+  if exists (select 1 from public.wishlist_of('00000000-0000-0000-0000-00000000000a')) then raise exception 'owner read own handled marks through wishlist_of'; end if;
+end $$;
+reset role;
+delete from public.wish_marks;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+insert into public.wish_marks (owner, card_key) select '00000000-0000-0000-0000-00000000000a', 'k' || g from generate_series(1, 2000) g;
+do $$ begin
+  begin
+    insert into public.wish_marks (owner, card_key) values ('00000000-0000-0000-0000-00000000000a', 'one-too-many');
+    raise exception 'no limit on marked wishes';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+delete from public.wish_marks;
+update public.user_data set watchlist = '[]', settings = '{"gradingFee":20}' where user_id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+
 -- Matches: B has what A wants, and wants what A has.
 reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');

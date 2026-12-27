@@ -9,6 +9,9 @@ import { openPalette } from '../components/Palette';
 import { IconPlus, IconStar, IconX, IconBell } from '../components/icons';
 import { useAlertSetup } from '../components/PriceAlerts';
 import { Header } from './shared';
+import { SharedWishlists } from '../components/SharedWishlists';
+import { useAccount } from '../components/Account';
+import { accountsEnabled } from '../lib/supabase';
 
 type Item = { card: Card; variant: string; variantLabel: string; target: number | null; bestAsk: number | null; hit: boolean; alert?: boolean; createdAt: number };
 
@@ -26,6 +29,7 @@ export function WatchlistPage() {
   const hits = items.filter((i) => i.hit).length;
   const alerting = items.filter((i) => i.alert).length;
   const setup = useAlertSetup();
+  const user = useAccount();
 
   return (
     <div class="page">
@@ -68,6 +72,7 @@ export function WatchlistPage() {
           </div>
         );
       })}
+      {accountsEnabled && user && <SharedWishlists />}
     </div>
   );
 }
