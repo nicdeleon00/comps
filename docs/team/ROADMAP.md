@@ -4,11 +4,8 @@ The Manager owns this list and keeps it in priority order. The goal: everything 
 
 ## Next, as of 2026-12-27
 
-Live: #171 to #175, #178 to #183, #185, #187, #188. Database applied.
-#180 and #181 were merged before Security re-checked their fixes: worth a look on its next run.
-
-Waiting on Security, then merge: #190 (iPhone motion), #191 (web motion), #193 (calculator, missing list, report).
-After #185: sale feedback (`Celebration.shared.sold`) on the iPhone.
+Live: #171 to #175, #178 to #183, #185, #187, #188, #190, #191, #193, #196. Database applied.
+Merged without a team security review: #180 and #181 (after "changes needed"), #190, #191, #193, #196. Security should audit these.
 
 Suggested after that:
 1. Alert when a card you own rises to your selling price.

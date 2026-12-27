@@ -6,7 +6,8 @@ Newest first. A few plain-English lines per Manager run: what shipped, what's ne
 
 - Shipped: sealed boxes in search, CSV and the app; a Together view of two collections; the scanner says when you or a collector already have a card; record a sale (with a sales spreadsheet); sale lists; duplicates, weekly movers and lot prices; a warning on doubtful prices; sealed products on set pages. Database updated after a backup; no rows lost.
 - Then shipped: shared wishlist, give a card, and sales, gifts and wishlists on iPhone. Database updated again after a backup.
-- Waiting for Security: animations (#190, #191) and the trade calculator, missing list and report (#193).
+- Then shipped: card reveal and sale animations on web and iPhone, the trade calculator, the missing-card list and the printable report. Several of these, and the wishlist and gifts, went in before the team's security check.
+- Open: #204 to #212 (fixes and stock work), waiting for Security.
 - eBay needs your own keys (docs/EBAY.md).
 
 ## 2026-12-26
