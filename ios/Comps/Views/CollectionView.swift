@@ -17,6 +17,7 @@ struct CollectionView: View {
     @State private var query = ""
     @AppStorage("collection.layout") private var layoutRaw = Layout.list.rawValue
     @State private var sharing = Screenshots.flag("-shareSheet")
+    @State private var together = false
     @State private var exported: SharedFile?
     @State private var exportFailed = false
     @State private var fillingPaid = false
@@ -98,6 +99,7 @@ struct CollectionView: View {
                 }
             }
             .navigationTitle("Collection")
+            .sheet(isPresented: $together) { TogetherView() }
             .searchable(text: $query, prompt: "Search your cards")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
@@ -106,6 +108,11 @@ struct CollectionView: View {
                     Menu {
                         if layout == .list { Button { selecting = true; picked = [] } label: { Label("Select cards", systemImage: "checkmark.circle") } }
                         Button { sharing = true } label: { Label("Share your collection", systemImage: "link") }
+                        Button { together = true } label: { Label("Together", systemImage: "person.2") }
+                        if !holdings.isEmpty {
+                            // What's on screen: the binder, filter and search apply.
+                            ShareLink(item: SaleList.text(visible)) { Label("Share sale list", systemImage: "list.bullet.rectangle") }
+                        }
                         Button { picking = true } label: { Label("Import from file", systemImage: "square.and.arrow.down") }
                         if !holdings.isEmpty {
                             Button {
