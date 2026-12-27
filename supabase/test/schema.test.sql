@@ -211,8 +211,8 @@ end $$;
 -- Giving a card: nothing moves until the other person accepts.
 reset role;
 update public.traders set share_collection = true where user_id = '00000000-0000-0000-0000-00000000000b';
-insert into public.holdings (id, user_id, card_id, name, quantity, cost, notes, created_at, updated_at)
-  values ('77777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-00000000000a', 'tcg:77', 'Gift', 3, 4, 'private', 1, 1);
+insert into public.holdings (id, user_id, card_id, name, quantity, cost, notes, image, custom_value, created_at, updated_at)
+  values ('77777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-00000000000a', 'tcg:77', 'Gift', 3, 4, 'private', 'https://tracker.example/x.png', 99999, 1, 1);
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select public.give_card('77777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-00000000000b', 2);
 do $$ declare g uuid; begin
@@ -231,6 +231,7 @@ reset role;
 do $$ declare r record; begin
   if (select quantity from public.holdings where id = '77777777-7777-7777-7777-777777777777') <> 1 then raise exception 'giver should keep one'; end if;
   select * into r from public.holdings where user_id = '00000000-0000-0000-0000-00000000000b' and card_id = 'tcg:77';
+  if r.image is not null or r.custom_value is not null then raise exception 'the giver''s picture link or value carried over: %', row_to_json(r); end if;
   if r.quantity <> 2 or r.cost <> 4 or r.notes is not null then raise exception 'gift copied wrong: %', row_to_json(r); end if;
 end $$;
 delete from public.holdings where card_id = 'tcg:77';

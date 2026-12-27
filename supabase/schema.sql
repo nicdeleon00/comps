@@ -606,8 +606,13 @@ begin
     if not found or h.quantity < g.quantity or h.card_id <> g.card_id then raise exception 'They no longer have that card'; end if;
     insert into holdings (id, user_id, card_id, name, set_name, number, image, variant, grader, grade, condition, quantity, cost,
                           acquired_at, created_at, updated_at, language, custom_value)
-      values (gen_random_uuid(), g.to_user, h.card_id, h.name, h.set_name, h.number, h.image, h.variant, h.grader, h.grade, h.condition,
-              g.quantity, h.cost, to_char(now(), 'YYYY-MM-DD'), now_ms(), now_ms(), h.language, h.custom_value);
+      -- The recipient's browser loads stored picture links as they are, so only our card-image hosts carry
+      -- over; and the giver's own value only where there is no market price to override (Chinese cards).
+      values (gen_random_uuid(), g.to_user, h.card_id, h.name, h.set_name, h.number,
+              case when h.image like 'https://tcgplayer-cdn.tcgplayer.com/%' or h.image like 'https://assets.tcgdex.net/%' then h.image end,
+              h.variant, h.grader, h.grade, h.condition,
+              g.quantity, h.cost, to_char(now(), 'YYYY-MM-DD'), now_ms(), now_ms(), h.language,
+              case when h.language = 'zh' then h.custom_value end);
     update holdings set
       quantity = case when h.quantity > g.quantity then h.quantity - g.quantity else h.quantity end,
       deleted = h.quantity <= g.quantity,
