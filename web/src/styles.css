@@ -199,7 +199,7 @@ svg { display: block; }
   border-right: 0.5px solid var(--sep-strong);
   z-index: 20;
 }
-.brand { display: flex; align-items: baseline; gap: 7px; padding: 4px 10px 16px; font: 400 22px/1 var(--serif); letter-spacing: 0; }
+.brand { display: flex; align-items: baseline; gap: var(--s-2); padding: var(--s-1) 10px var(--s-4); font: 400 24px/1 var(--serif); letter-spacing: 0; }
 .brand-sub { margin-left: 1px; font: 600 10px/1 var(--font); color: var(--label-3); letter-spacing: 0.08em; text-transform: uppercase; }
 .search-trigger {
   display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 2px 14px; padding: 0 10px;
@@ -243,7 +243,7 @@ svg { display: block; }
     border-bottom: 0.5px solid transparent; transition: border-color 200ms;
   }
   .mobile-top.scrolled { border-bottom-color: var(--sep-strong); }
-  .mobile-top .mt-title { font-weight: 600; font-size: 16px; opacity: 0; transform: translateY(4px); transition: opacity 200ms, transform 200ms var(--ease-out); }
+  .mobile-top .mt-title { font-weight: 600; font-size: 17px; opacity: 0; transform: translateY(4px); transition: opacity 200ms, transform 200ms var(--ease-out); }
   .mobile-top.scrolled .mt-title { opacity: 1; transform: none; }
   .tabbar {
     display: grid; grid-template-columns: repeat(5, 1fr);
@@ -264,7 +264,7 @@ svg { display: block; }
 .head h1 { margin: 0; font: var(--t-display); letter-spacing: -0.012em; }
 .head .sub { margin-top: 6px; color: var(--label-2); font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: 100%; }
-@media (max-width: 900px) { .head h1 { font-size: 30px; } .head { margin-bottom: 18px; } }
+@media (max-width: 900px) { .head h1 { font-size: 32px; } .head { margin-bottom: var(--s-4); } }
 
 .sample-pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: var(--r-sm); background: var(--warn-fill); color: var(--warn); font-size: 12px; font-weight: 600; }
 
@@ -451,9 +451,9 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 @media (prefers-color-scheme: dark) { .sk::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.05), transparent); } }
 @keyframes shimmer { to { transform: translateX(100%); } }
 
-.empty { padding: 30px 0 48px; color: var(--label-2); max-width: 460px; border-top: 0.5px solid var(--sep); }
-.empty h3 { margin: 12px 0 6px; color: var(--label); font: 400 26px/1.2 var(--serif); letter-spacing: -0.008em; }
-.empty p { margin: 0 0 18px; font-size: 15px; }
+.empty { padding: var(--s-6) 0 var(--s-7); color: var(--label-2); max-width: 460px; border-top: 0.5px solid var(--sep); }
+.empty h3 { margin: var(--s-3) 0 var(--s-1); color: var(--label); font: var(--t-heading); letter-spacing: -0.008em; }
+.empty p { margin: 0 0 var(--s-4); font-size: 15px; }
 .empty .icon-wrap { display: flex; color: var(--label-3); }
 
 /* ---------- Sheet / dialog ---------- */
@@ -490,7 +490,7 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .palette.out { animation: fadeout 140ms ease both; }
 @media (max-width: 700px) { .palette { top: 10px; bottom: auto; left: 50%; right: auto; border-radius: var(--r-xl); width: calc(100vw - 20px); transform: translateX(-50%); animation: palin 380ms var(--smooth) both; } }
 .palette-input { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 56px; border-bottom: 0.5px solid var(--sep); color: var(--label-3); }
-.palette-input input { flex: 1; height: 100%; border: 0; outline: none; background: none; font-size: 18px; color: var(--label); letter-spacing: -0.015em; }
+.palette-input input { flex: 1; height: 100%; border: 0; outline: none; background: none; font-size: 17px; color: var(--label); letter-spacing: -0.015em; }
 .palette-input input::placeholder { color: var(--label-3); }
 .palette-results { overflow: auto; padding: 6px 8px 8px; }
 .palette-results .row { margin: 0; grid-template-columns: auto 1fr auto; }
@@ -594,7 +594,7 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .fx-shine { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); }
 .fx-dot { position: absolute; left: 50%; top: 45%; width: 10px; height: 10px; border-radius: 50%; background: var(--up); }
 .fx-dot.alt { background: var(--accent); }
-.fx-amount { position: absolute; left: 50%; top: 45%; padding: 12px 22px; border-radius: 999px; background: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.25); font: 700 28px/1.1 var(--font-display, inherit); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fx-amount { position: absolute; left: 50%; top: 45%; padding: 12px 22px; border-radius: 999px; background: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.25); font: 700 32px/1.1 var(--font-display, inherit); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Small controls still need a thumb-sized target.
    Thirteen kinds of control on the phone are drawn under the 44 px minimum: the
