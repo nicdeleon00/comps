@@ -274,7 +274,7 @@ function App() {
       <main class="main">
         <div class={`mobile-top ${scrolled ? 'scrolled' : ''}`}>
           {TOP_LEVEL.has(path)
-            ? <Link href="/" aria-label="Comps home" style={{ color: 'var(--label)' }}><Mark size={24} /></Link>
+            ? <Link href="/" class="home-mark" aria-label="Comps home"><Mark size={24} /></Link>
             : <button class="btn icon sm back-btn" onClick={() => goBack(parentOf(path))} aria-label="Back"><IconBack size={20} /></button>}
           <span class="mt-title">{r.title}</span>
           <div style={{ display: 'flex', gap: 4 }}>
