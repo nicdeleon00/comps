@@ -157,6 +157,8 @@ struct MasterSetDetailView: View {
     @State private var selected: MSSlot?
     /// A card the printings sheet asked for, opened once the sheet has closed.
     @State private var pendingCard: String?
+    /// The narrowing controls, open.
+    @State private var filtering = Screenshots.flag("-filters")
     /// Pushes a card page onto the Sets stack (MasterSetsView owns it).
     var openCard: (String) -> Void = { _ in }
 
@@ -191,10 +193,13 @@ struct MasterSetDetailView: View {
                                      : "Cheapest printing of each card. Near Mint prices. Your own copies aren't priced here: see Collection for what they're worth.")
                     .font(.caption).foregroundStyle(.secondary)
 
-                Picker("Count", selection: $modeRaw) { ForEach(MSMode.allCases) { Text($0.rawValue).tag($0.rawValue) } }
-                    .pickerStyle(.segmented)
-                HStack(spacing: 8) {
-                    ChipBar(options: Filter.allCases.map { ($0, $0.rawValue) }, selection: $filter)
+                // One row where there were two. Master set or Cards changes what the list *is* — every
+                // printing, or one line per card — so it stays out here; All / Missing / Have only
+                // narrows it, so it is behind Filters; the order is a menu, as it already was
+                // (docs/design/navigation.md).
+                HStack(spacing: 10) {
+                    Picker("Count", selection: $modeRaw) { ForEach(MSMode.allCases) { Text($0.rawValue).tag($0.rawValue) } }
+                        .pickerStyle(.segmented)
                     Menu {
                         Picker("Sort", selection: $sortBy) {
                             Label("Card number", systemImage: "number").tag(SlotSort.number)
@@ -208,6 +213,7 @@ struct MasterSetDetailView: View {
                             .background(Color(.tertiarySystemFill), in: Circle())
                     }
                     .accessibilityLabel("Sort")
+                    FiltersButton(count: filter == .all ? 0 : 1) { filtering = true }
                 }
 
                 if shown.isEmpty {
@@ -242,6 +248,19 @@ struct MasterSetDetailView: View {
             SlotSheet(slot: s, setName: set.name, onOpenCard: { pendingCard = $0; selected = nil })
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $filtering) {
+            FiltersSheet(changed: filter != .all, reset: { filter = .all }) {
+                Section {
+                    Picker("Show", selection: $filter) {
+                        ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } footer: {
+                    Text("Missing is what you'd still have to buy. Have is what you've marked off.")
+                }
+            }
         }
     }
 
