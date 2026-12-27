@@ -228,6 +228,16 @@ do $$ begin
 end $$;
 reset role;
 delete from public.wish_marks;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+insert into public.wish_marks (owner, card_key) select '00000000-0000-0000-0000-00000000000a', 'k' || g from generate_series(1, 2000) g;
+do $$ begin
+  begin
+    insert into public.wish_marks (owner, card_key) values ('00000000-0000-0000-0000-00000000000a', 'one-too-many');
+    raise exception 'no limit on marked wishes';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+delete from public.wish_marks;
 update public.user_data set watchlist = '[]', settings = '{"gradingFee":20}' where user_id = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 

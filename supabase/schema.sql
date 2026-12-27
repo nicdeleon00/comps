@@ -501,7 +501,18 @@ create table if not exists public.wish_marks (
   by_user uuid not null default auth.uid() references auth.users (id) on delete cascade,
   primary key (owner, card_key, by_user)
 );
+-- limit_per_user() counts `user_id`; here the person adding rows is `by_user`.
+create or replace function public.limit_wish_marks() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from wish_marks where by_user = new.by_user) >= 2000 then
+    raise exception 'Limit reached: 2000 marked wishes' using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
 drop trigger if exists wish_marks_limit on public.wish_marks;
+create trigger wish_marks_limit before insert on public.wish_marks
+  for each row execute function public.limit_wish_marks();
 alter table public.wish_marks enable row level security;
 drop policy if exists "own marks" on public.wish_marks;
 create policy "own marks" on public.wish_marks for all to authenticated
