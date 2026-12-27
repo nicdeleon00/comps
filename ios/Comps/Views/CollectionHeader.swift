@@ -81,10 +81,13 @@ struct CollectionHeader: View {
                     .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // 112 pt, down from the 200 pt default: the cards are what the tab is opened for, and
-            // they started below the fold (docs/design/audit-ios-collection.md §1). The range picker
-            // stays under it. With the VStack's 6 pt, the 2 pt here is the 8 pt the audit asks for.
-            PriceChart(points: all, kind: "collection", what: "Collection value", height: 112, selected: $selected, range: $range)
+            // 120 pt, down from the 200 pt default: the cards are what the tab is opened for, and
+            // they started below the fold (docs/design/audit-ios-collection.md §1). This is a chart
+            // inside a card rather than the subject of the page, which is the 120 pt case in
+            // docs/design/charts.md, and the same height the website's header chart uses — charts
+            // match across the two. The range picker stays under it. With the VStack's 6 pt, the
+            // 2 pt here is the 8 pt the audit asks for.
+            PriceChart(points: all, kind: "collection", what: "Collection value", height: 120, selected: $selected, range: $range)
                 .padding(.top, 2)
         }
     }

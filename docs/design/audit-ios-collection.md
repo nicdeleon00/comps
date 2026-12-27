@@ -8,7 +8,7 @@ Before scrolling, the screen shows the title, a search field, the value, the gai
 
 **Change** (`CollectionHeader` in `CollectionView.swift`):
 
-- Chart height goes from **160 to 112 pt**. The range picker (`1M 3M 6M 1Y`) stays under it.
+- Chart height goes to **120 pt** — the inside-a-card height in `docs/design/charts.md`, and the same as the website's header chart, so the two match. The range picker (`1M 3M 6M 1Y`) stays under it. (The audit was written against a 160 pt chart; it had been on `PriceChart`'s 200 pt default since #110, so the saving is larger than this section assumed.)
 - Replace the three `StatTile`s with one line under the gain line, in `.footnote` `.secondary`, `.monospacedDigit()`:
   `28 cards · 18 unique · 2 graded`
   Leave out the graded part when it's 0. At accessibility text sizes the line wraps (no `AdaptiveStack` needed).
