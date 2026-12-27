@@ -134,7 +134,10 @@ struct SalesView: View {
                         LabeledContent {
                             VStack(alignment: .trailing) {
                                 Text(Fmt.money(s.received))
-                                if let made = s.made { Text(Fmt.money(made)).font(.footnote).foregroundStyle(made >= 0 ? .green : .red) }
+                                // The money colours, not the system's bright pair: every other gain
+                                // and loss in the app is Color.up / Color.down, and these sat beside
+                                // them reading as a different kind of thing (docs/design/system.md).
+                                if let made = s.made { Text(Fmt.money(made)).font(.footnote).foregroundStyle(made >= 0 ? Color.up : Color.down) }
                             }
                         } label: {
                             Text(s.quantity > 1 ? "\(s.quantity)× \(s.name)" : s.name)

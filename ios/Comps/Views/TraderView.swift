@@ -137,7 +137,10 @@ private struct TradeTile: View {
             Text(card.name).font(.caption.weight(.semibold)).lineLimit(2)
             HStack(spacing: 4) {
                 if let v = card.value { Text(Fmt.money(v)).monospacedDigit() }
-                if let g = card.grader { Text("\(g) \(card.grade ?? "")").foregroundStyle(.red) }
+                // The app's one grade badge, which carries the grader's own colour. This was a hand
+                // written red one: red means money going down everywhere else, and a PSA 10 is not
+                // bad news (docs/design/system.md, Colour).
+                if let g = card.grader { GradeBadge(grader: g, grade: card.grade ?? "") }
             }
             .font(.caption2).foregroundStyle(.secondary)
         }
