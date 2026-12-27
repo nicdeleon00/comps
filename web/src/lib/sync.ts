@@ -216,6 +216,7 @@ export function forgetLocalData() {
   // Synced settings too (they'll hold the price-alert topic): the next person to sign in on this
   // browser must never get them merged into their account. They come back from the account on sign-in.
   LS.del('settings');
+  LS.del('sales');
   setState(null);
   invalidate('/api/');
 }

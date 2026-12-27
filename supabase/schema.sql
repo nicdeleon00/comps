@@ -121,6 +121,38 @@ end $$;
 revoke execute on function public.upsert_holdings(jsonb) from public, anon;
 grant execute on function public.upsert_holdings(jsonb) to authenticated;
 
+-- ---------------------------------------------------------------- sales
+-- What someone sold: one row per sale, their own eyes only. Undoing marks it deleted.
+create table if not exists public.sales (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  card_id text not null check (length(card_id) <= 40),
+  name text not null check (length(name) <= 300),
+  set_name text check (length(set_name) <= 300),
+  number text check (length(number) <= 40),
+  image text check (length(image) <= 1000),
+  variant text check (length(variant) <= 80),
+  grader text check (length(grader) <= 20),
+  grade text check (length(grade) <= 20),
+  condition text not null default 'NM' check (length(condition) <= 12),
+  language text check (length(language) <= 8),
+  quantity integer not null check (quantity between 1 and 999),
+  price numeric not null check (price >= 0 and price < 100000000),
+  fees numeric not null default 0 check (fees >= 0 and fees < 100000000),
+  cost numeric check (cost >= 0 and cost < 100000000),
+  sold_at date not null,
+  created_at bigint not null default public.now_ms(),
+  deleted boolean not null default false
+);
+create index if not exists sales_user on public.sales (user_id, created_at);
+drop trigger if exists sales_limit on public.sales;
+create trigger sales_limit before insert on public.sales
+  for each row execute function public.limit_per_user('20000');
+alter table public.sales enable row level security;
+drop policy if exists "own sales" on public.sales;
+create policy "own sales" on public.sales for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
 -- ---------------------------------------------------------------- watchlist + settings
 create table if not exists public.user_data (
   user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,

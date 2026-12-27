@@ -119,6 +119,7 @@ export function CollectionPage() {
         <button class="btn" disabled={!(allData?.items.length)} title="Download your whole collection as a JSON and a CSV file"
           onClick={async () => { if (allData) toast(`Saved ${await downloadBackup(allData.items)} cards to your Downloads`); }}><IconDownload size={17} />Download backup</button>
         <Link class="btn" href="/history"><IconHistory size={17} />History</Link>
+        <Link class="btn" href="/sales">Sales</Link>
         {STATIC && accountsEnabled && <Link class="btn" href="/collectors"><IconPeople size={17} />Collectors</Link>}
         {STATIC && accountsEnabled && <button class="btn" onClick={() => setSharing(true)}><IconShare size={17} />Share</button>}
         <button class="btn primary" onClick={add}><IconPlus size={17} />Add card</button>

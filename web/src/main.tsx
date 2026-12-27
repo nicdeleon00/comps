@@ -11,6 +11,7 @@ import { Mark, IconMarket, IconTag, IconStack, IconStar, IconGear, IconSearch, I
 import { Palette, openPalette, type PaletteOpts } from './components/Palette';
 import { Sheet, Field } from './components/ui';
 import { SealedPage, SealedProductPage } from './pages/Sealed';
+import { SalesPage } from './pages/Sales';
 import { MarketPage, lastRefresh } from './pages/Market';
 import { DealsPage } from './pages/Deals';
 import { GradingPage } from './pages/Grading';
@@ -54,6 +55,7 @@ function route(path: string, panel = false) {
   if (path === '/grading') return { title: 'Deals', el: <GradingPage /> };
   const sp = /^\/sealed\/(\d+)$/.exec(path);
   if (sp) return { title: 'Sealed', el: <SealedProductPage id={sp[1]} /> };
+  if (path === '/sales') return { title: 'Collection', el: <SalesPage /> };
   if (path === '/sealed') return { title: 'Sealed', el: <SealedPage /> };
   if (path === '/stock') return { title: 'Stock', el: <StockPage /> };
   const ss = /^\/stock\/store\/([^/]+)$/.exec(path);
