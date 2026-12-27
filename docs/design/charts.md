@@ -26,7 +26,7 @@ One value over time. Used for: card price history, collection value, binder valu
 | X axis | 3 labels: first, middle, last. `Mar 4` within 10 months, `Mar 2025` beyond that. Always shown, including on the Collection header. |
 | Grid | Hairlines at the y marks only, `--chart-grid` / `.quaternary`. No vertical lines. |
 | End dot | A 9 pt dot in the line colour with a 2 pt surface ring, on the last point, while nothing is selected. |
-| Height | 200 pt on phones and 240 pt on desktop for the main chart on a page. 120 pt for a chart inside a row or a card. |
+| Height | 200 pt on phones and 240 pt on desktop when the chart **is** the page's subject: the card page. **120 pt** when it sits inside something else — a row, or the Collection and binder header card, where the subject of the page is the cards below it. The header chart was 220 on the website and 200 then 112 on iOS before this was written down; one number, both platforms. |
 | Sparkline | Line only, no axes, no fill, 1.5 pt, 64 × 24. Colour as above. |
 
 ### Range picker
@@ -58,8 +58,8 @@ One segmented control under the chart, the same options and order everywhere: `1
 ## Screen by screen
 
 1. **Card page** (web, iOS): the chart above. Series picker above it. The big price is the readout. Change pill: `+4.2%` with `in 3M` (use the range label; on web today it says `7 days` or `in range`, drop both).
-2. **Collection header** (web, iOS): chart above, `Value` big number is the readout. Under the picker, the profit line from `docs/design/profit.md`. iOS: show the x axis (today it's hidden) and drop the stat-tile row's own mini charts if any.
-3. **Binder** (`docs/design/binders.md`): same chart in the binder header, same height as Collection. The value is the binder's value.
+2. **Collection header** (web, iOS): chart above at the inside-a-card height (120), `Value` big number is the readout. It is 120 and not 200 because the page is there to show your cards: a header that fills the screen means the first card starts below the fold, which is what sent this to the owner to decide. Under the picker, the profit line from `docs/design/profit.md`. iOS: show the x axis (today it's hidden) and drop the stat-tile row's own mini charts if any.
+3. **Binder** (`docs/design/binders.md`): same chart in the binder header, 120 like Collection — stated outright rather than inherited, so changing one doesn't silently move the other. The value is the binder's value.
 4. **Profit/loss**: the chart plots profit over time (value minus paid) in green or red by sign of the last point. Only covered cards count; the line under the chart says `Based on 18 of 28 cards.`
 5. **Set progress** (Sets and Master Sets): `Cards owned` over time, accent colour, y axis in whole numbers with `of 198` as the top label. Hidden until there are 2 days of data.
 6. **Stock** (store and product history): keeps its step shape, because the count changes in jumps, but uses the same axes, grid, colours (accent, not green/red), range picker (`1D` `7D` `30D`, the only exception), selection readout and states. It's a stepped line with no fill under it.
