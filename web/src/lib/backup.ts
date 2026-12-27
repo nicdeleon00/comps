@@ -30,8 +30,13 @@ export async function downloadBackup(items: Holding[]): Promise<number> {
   const cards = items.reduce((n, h) => n + (h.quantity || 1), 0);
   const rows = items.map((h) => Object.fromEntries(FIELDS.map((f) => [f, (h as unknown as Record<string, unknown>)[f] ?? null])));
   const sales = await loadSales().catch(() => []);
+  // Binder names live in settings, not on the cards, so a backup of the cards alone restores every
+  // binderId to a binder that no longer exists — which counts as Main. Save the list with them.
+  type Settings = { binders?: unknown[]; mainBinderName?: string };
+  const settings: Settings = await get<Settings>('/api/settings').catch(() => ({}));
   save(`comps-backup-${day}-${cards}-cards.json`, 'application/json',
-    JSON.stringify({ exportedAt: new Date().toISOString(), cards, lines: rows.length, holdings: rows, sales }, null, 1));
+    JSON.stringify({ exportedAt: new Date().toISOString(), cards, lines: rows.length, holdings: rows, sales,
+      binders: settings.binders ?? [], mainBinderName: settings.mainBinderName ?? null }, null, 1));
   // The CSV is the readable "Comps CSV" (docs/design/csv.md) that Import reads back; the JSON is the full copy.
   // Set sizes from the catalog, so Number reads as printed (125/197). Without them, the number alone.
   const totals = new Map<string, string | null>();

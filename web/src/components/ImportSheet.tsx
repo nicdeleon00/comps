@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { revealCards } from '../lib/celebrate';
-import { post, invalidate } from '../lib/api';
+import { post, invalidate, get } from '../lib/api';
 import { cardLine } from '../lib/format';
 import { readImport, IMPORT_ERRORS, type FileRow, type Match } from '../lib/csvImport';
+import { readBackup, looksLikeBackup } from '../lib/restore';
+import { put } from '../lib/api';
 import type { Card, Holding } from '../lib/types';
 import { Sheet, GradeBadge, toast } from './ui';
 import { Thumb } from './Thumb';
@@ -11,7 +13,7 @@ import { IconX } from './icons';
 type Item = Match & { card: Card | null };
 type Filter = 'ready' | 'check' | 'missing';
 
-const FORMAT_LABEL: Record<string, string> = { comps: 'Comps file', tcgplayer: 'TCGplayer file', collectr: 'Collectr file', generic: 'CSV file' };
+const FORMAT_LABEL: Record<string, string> = { comps: 'Comps file', tcgplayer: 'TCGplayer file', collectr: 'Collectr file', generic: 'CSV file', backup: 'Comps backup' };
 const cards = (n: number) => `${n.toLocaleString()} card${n === 1 ? '' : 's'}`;
 
 /** Import cards from a CSV file (docs/design/csv.md). Only adds: never changes or removes a card you have. */
@@ -24,6 +26,8 @@ export function ImportSheet({ have, onClose }: { have: Holding[]; onClose: () =>
   const [filter, setFilter] = useState<Filter>('ready');
   const [skipHave, setSkipHave] = useState(true);
   const [busy, setBusy] = useState(false);
+  // Set only when the chosen file is a backup: the binders to put back before its cards go in.
+  const [binders, setBinders] = useState<{ binders: { id: string; name: string; createdAt: number; order: number }[]; mainBinderName: string | null } | null>(null);
 
   const owned = useMemo(() => new Set(have.map((h) => `${h.cardId}|${h.variantResolved ?? h.variant}|${h.condition}|${h.grader ?? ''}|${h.grade ?? ''}`)), [have]);
   const alreadyHave = (it: Item) => owned.has(`${it.cardId}|${it.variant}|${it.row.condition}|${it.row.grader ?? ''}|${it.row.grade ?? ''}`);
@@ -35,8 +39,14 @@ export function ImportSheet({ have, onClose }: { have: Holding[]; onClose: () =>
     if (file.size > 5 * 1024 * 1024) { setError(IMPORT_ERRORS.tooBig); return; }
     let text = '';
     try { text = await file.text(); } catch { setError(IMPORT_ERRORS.unreadable); return; }
-    const read = readImport(text);
+    // A backup is read as itself: its rows carry Comps IDs, which the matcher treats as exact, so
+    // it joins the same review list as any other file rather than taking a separate path.
+    const backup = looksLikeBackup(text) ? readBackup(text) : null;
+    if (backup && 'error' in backup) { setError(backup.error); return; }
+    if (!backup && text.trimStart().startsWith('{')) { setError(IMPORT_ERRORS.notBackup); return; }
+    const read = backup ? { rows: backup.rows, format: 'backup' as const } : readImport(text);
     if ('error' in read) { setError(read.error); return; }
+    setBinders(backup ? { binders: backup.binders, mainBinderName: backup.mainBinderName } : null);
     setReading(read.rows.length);
     try {
       const res = await post<{ items: Item[] }>('/api/import/match', { rows: read.rows as FileRow[] });
@@ -57,10 +67,19 @@ export function ImportSheet({ have, onClose }: { have: Holding[]; onClose: () =>
   async function add(close: () => void) {
     setBusy(true);
     try {
+      // Binders first: a card added to a binder that doesn't exist yet counts as Main, and nothing
+      // would move it later. Existing binders keep their name — a restore never renames yours.
+      if (binders?.binders.length) {
+        const now = await get<{ binders?: { id: string }[] }>('/api/settings').catch(() => ({} as { binders?: { id: string }[] }));
+        const have = new Set((now.binders ?? []).map((b) => b.id));
+        const missing = binders.binders.filter((b) => !have.has(b.id));
+        if (missing.length) await put('/api/settings', { binders: [...(now.binders ?? []), ...missing] });
+      }
       const res = await post<{ added: number }>('/api/import/add', {
         items: toAdd.map((x) => ({
           cardId: x.cardId, variant: x.variant, condition: x.row.condition, grader: x.row.grader, grade: x.row.grade, quantity: x.row.quantity,
           costBasis: x.row.paid, acquiredAt: x.row.date, notes: x.row.notes, language: x.row.language === 'zh' ? 'zh' : null, customValue: x.row.myValue,
+          binderId: x.row.binderId ?? null,
         })),
       });
       invalidate('/api/');
@@ -83,14 +102,14 @@ export function ImportSheet({ have, onClose }: { have: Holding[]; onClose: () =>
         </div>
       ) : undefined}>
       <div class="sheet-body">
-      <input ref={input} type="file" accept=".csv,text/csv,text/plain" hidden onChange={(e) => choose((e.target as HTMLInputElement).files?.[0])} />
+      <input ref={input} type="file" accept=".csv,.json,text/csv,text/plain,application/json" hidden onChange={(e) => choose((e.target as HTMLInputElement).files?.[0])} />
       {reading != null ? (
         <p class="muted import-status" role="status">Reading {reading.toLocaleString()} rows…</p>
       ) : !items ? (
         <div class="import-pick">
-          <p class="muted">A CSV from Comps, TCGplayer or Collectr, or any sheet with a card name column. Cards are only added: nothing you already have is changed.</p>
+          <p class="muted">A Comps backup file, a CSV from Comps, TCGplayer or Collectr, or any sheet with a card name column. Cards are only added: nothing you already have is changed.</p>
           {error && <p class="import-error" role="alert">{error}</p>}
-          <button class="btn primary" onClick={() => input.current?.click()}>Choose a CSV file</button>
+          <button class="btn primary" onClick={() => input.current?.click()}>Choose a file</button>
         </div>
       ) : (
         <>

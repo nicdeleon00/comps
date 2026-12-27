@@ -5,11 +5,12 @@ Task: T12. Owners after this spec: Web (website), iOS (app).
 ## The problem
 
 1. **No way in.** People moving to Comps have hundreds of cards in another tracker or on TCGplayer. Adding them one by one is the biggest reason not to switch.
-2. **Our export is for machines.** Collection → `Download backup` saves a JSON file and a CSV whose headers are code names (`cardId`, `costBasis`, `updatedAt`, `image`). It opens in Excel, but it reads badly and nothing can import it back.
+2. ~~**Our export is for machines.**~~ Fixed. `Download backup` saves two files and Import reads both: a CSV with headings a person can read, and the JSON, which is the complete copy. The JSON is the one to restore from — the CSV has no binder column, so cards restored from it all land in Main.
 3. **iOS has no export at all.**
 
 ## Rules
 
+- **Restoring a backup goes through the ordinary import.** Every row in the JSON carries its Comps ID, which the matcher already treats as an exact match, so a backup takes the same path and the same review list as any other file rather than a private one. Binders named in the file are put back first, because a card added to a binder that doesn't exist yet counts as Main and nothing would move it afterwards; a binder you already have keeps the name you gave it. Only binders a card is actually in come back, so one you emptied and deleted stays deleted.
 - **Import only adds.** It never deletes, replaces or edits a card already in the collection (hard rule 1). Every import is one add in History, so its `Remove all` button in History undoes it.
 - **The file stays on the device.** It's read in the browser or the app. Nothing is uploaded except the new holdings, through normal sync.
 - **No prices come in from other apps.** We keep what you paid (`Paid each`) and your own value if the file has one. Market prices in the file are ignored, and Comps prices the cards itself.

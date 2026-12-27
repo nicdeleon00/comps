@@ -9,6 +9,7 @@ export const IMPORT_ERRORS = {
   tooBig: 'This file is too big. Split it into files under 5 MB and 10,000 rows.',
   empty: 'No cards found in this file.',
   noName: "We couldn't find card names in this file. It needs a column called Name or Card Name.",
+  notBackup: "This JSON isn't a Comps backup. Use the file called comps-backup-….json, or a CSV.",
 } as const;
 
 /** One row as read from the file (prices from other apps are never read). */
@@ -18,6 +19,8 @@ export type FileRow = {
   condition: string; conditionRead: boolean; grader: string | null; grade: string | null;
   quantity: number | null; paid: number | null; date: string | null; language: 'en' | 'ja' | 'zh' | null;
   myValue: number | null; notes: string | null; id: string | null;
+  /** Only set when restoring a backup (lib/restore.ts); a CSV has no binder column. */
+  binderId?: string | null;
 };
 
 // Column names we read, per field, as headerKey()s. Order matters: the first one present wins.
