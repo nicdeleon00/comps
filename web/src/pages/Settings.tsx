@@ -55,7 +55,7 @@ export function SettingsPage() {
 
       <Group id="grading" title="Collection and CSV">
         <div class="g-row">
-          <div class="g-main"><div class="g-title">Import and export CSV</div><div class="g-desc">Open Collection, then Import.</div></div>
+          <div class="g-main"><div class="g-title">Import and export CSV</div><div class="g-desc">Open Collection, then More, then Import.</div></div>
           <Link class="btn sm" href="/collection">Open Collection</Link>
         </div>
         <div class="g-grid">
