@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gradeEV, ERA_RATES, eraOf } from '../src/engine/grading.js';
 import { classifyListing, parseGrade } from '../src/engine/listings.js';
-import { valuate, holdingValue, gradeKey } from '../src/engine/valuation.js';
+import { valuate, holdingValue, gradeKey, conditionPrice } from '../src/engine/valuation.js';
 import { openDatabase } from '../src/db.js';
 import { scoreSignal, computeSignals } from '../src/engine/signals.js';
 import { mapProduct, mapPricing, prepareSets, cleanSetName, seriesFor, variantKey, isJumboSet } from '../src/providers/catalog.js';
@@ -96,11 +96,14 @@ test('holding value uses grade, then condition', () => {
   assert.equal(holdingValue({ grader: 'PSA', grade: '10' }, v).value, 900);
   assert.equal(holdingValue({ grader: 'BGS', grade: '10' }, v).value, 1200);
   assert.equal(holdingValue({ grader: 'CGC', grade: '9' }, v).value, 300);
-  // Played cards: a real price for the condition when known, otherwise the Near Mint price (never a made-up cut).
+  // Played cards: the published price for the condition when there is one.
   assert.equal(holdingValue({ condition: 'LP' }, v).value, 100);
   assert.equal(holdingValue({ condition: 'LP' }, { ...v, cond: { LP: 71.5 } }).value, 71.5);
   assert.equal(holdingValue({ condition: 'LP' }, { ...v, cond: { LP: 71.5 } }).basis, 'LP');
-  assert.equal(holdingValue({ condition: 'MP' }, { ...v, cond: { LP: 71.5 } }).value, 100);
+  // No price for the condition asked: take the nearest published one, more worn first. Only LP is
+  // priced here, so a Moderately Played copy is worth at most that — never the Near Mint 100.
+  assert.equal(holdingValue({ condition: 'MP' }, { ...v, cond: { LP: 71.5 } }).value, 71.5);
+  assert.equal(holdingValue({ condition: 'MP' }, { ...v, cond: { LP: 71.5 } }).basis, 'LP');
   assert.equal(gradeKey('SGC', '9.5'), 'g95');
 });
 
@@ -259,4 +262,27 @@ test('a dip too shallow to matter is not reported', () => {
 test('a collapse too large to believe is not reported as a dip', () => {
   assert.deepEqual(dips({ median: 100000, now: 500 }), [],
     'a 200x move is the source changing its mind, not a card going on sale');
+});
+
+test('a condition the source does not price falls to the nearest one it does', () => {
+  // Real numbers: Shining Celebi, Neo Destiny, Unlimited Holo, 27 Dec 2026. The source prices LP,
+  // MP and DMG for it and no Heavily Played at all — true of 42% of printings that carry any
+  // condition price. Valuing an HP copy at the Near Mint 949.99 was the bug.
+  const v = { raw: 949.99, cond: { LP: 598, MP: 385.34, DMG: 225 } };
+  assert.equal(holdingValue({ condition: 'HP' }, v).value, 225);
+  assert.equal(holdingValue({ condition: 'HP' }, v).basis, 'DMG');
+
+  // Step down before up: a copy is never worth more than one in better condition, so a missing
+  // price resolves to a worse one where there is one.
+  assert.equal(conditionPrice('MP', { LP: 10, HP: 4 }).from, 'HP');
+  // Nothing worse is priced, so step up, and to the closest.
+  assert.equal(conditionPrice('DMG', { NM: 99, LP: 10, MP: 7 }).from, 'MP');
+  // Near Mint is the raw price itself, not a condition lookup, and unknown codes are left alone.
+  assert.equal(conditionPrice('NM', { LP: 10 }).price, null);
+  assert.equal(conditionPrice('what', { LP: 10 }).price, null);
+  // No condition prices at all: the caller falls back to Near Mint, which stays correct.
+  assert.equal(conditionPrice('HP', undefined).price, null);
+  assert.equal(holdingValue({ condition: 'HP' }, { raw: 12 }).basis, 'raw');
+  // A zero is not a price.
+  assert.equal(conditionPrice('MP', { MP: 0, LP: 5 }).from, 'LP');
 });

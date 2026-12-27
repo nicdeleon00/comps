@@ -3,6 +3,7 @@
 // browser's own collection, watchlist and settings in localStorage.
 
 import { gradeEV } from './grading';
+import { conditionPrice } from './conditions';
 import { markDirty, markDataChanged } from './sync';
 import type { Card, Costs, Deal, Holding, Spread } from './types';
 import { isJumbo } from './format';
@@ -217,11 +218,8 @@ type LocalHolding = Omit<Holding, 'value' | 'basis' | 'total' | 'change7d' | 'va
 const allHoldings = () => LS.get<LocalHolding[]>('holdings', []);
 const holdings = () => allHoldings().filter((h) => !h.deleted);
 const saveHoldings = (h: LocalHolding[], changed: string[]) => { LS.set('holdings', h); markDirty(changed); };
-/** One raw copy: a real price for its condition when known, otherwise the Near Mint price (never a made-up cut). */
-const rawPrice = (v: IndexVariant, condition: string | null | undefined) => {
-  const c = (condition ?? 'NM').toUpperCase();
-  return (c !== 'NM' ? v[5]?.[c] : null) ?? v[1];
-};
+/** One raw copy: the nearest published price for its condition, else the Near Mint price. */
+const rawPrice = (v: IndexVariant, condition: string | null | undefined) => conditionPrice(condition, v[5]).price ?? v[1];
 
 async function valued(): Promise<Holding[]> {
   const list = holdings();
@@ -237,10 +235,11 @@ async function valued(): Promise<Holding[]> {
       if (h.grader && g >= 10 && v[3]) { value = v[3]; basis = 'psa10'; }
       else if (h.grader && g >= 9 && g < 10 && v[2]) { value = v[2]; basis = 'g9'; }
       else {
-        value = h.grader ? v[1] : rawPrice(v, h.condition);
-        // basis is the condition only when a real price for it was used (otherwise it's the Near Mint price).
-        const c = (h.condition ?? 'NM').toUpperCase();
-        if (!h.grader && c !== 'NM' && v[5]?.[c] != null) basis = c;
+        // The basis names the condition the published price belongs to, which is not always the
+        // one asked for: with no Heavily Played price we use the nearest the source does publish.
+        const near = h.grader ? { price: null, from: null } : conditionPrice(h.condition, v[5]);
+        value = h.grader ? v[1] : near.price ?? v[1];
+        if (near.from) basis = near.from;
       }
     }
     const card = r ? cardFromRow(r, idx, h.variant ?? undefined) : null;
