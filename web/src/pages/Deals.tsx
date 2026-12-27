@@ -86,7 +86,7 @@ export function DealsPage() {
   const counts = data?.counts ?? {};
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
   // Everything that isn't the deal type, which has its own place in the bar.
-  const narrowed = [series !== 'all', Boolean(rarity), Boolean(max), sort !== 'score'].filter(Boolean).length;
+  const narrowed = [series !== 'all', Boolean(rarity), Boolean(max)].filter(Boolean).length;
   const grouped = sort === 'discount';
   // The best one gets the room; the rest are the list.
   const lead = items[0];
@@ -111,11 +111,16 @@ export function DealsPage() {
 
       <DealsTabs value={mp ? 'marketplace' : 'undervalued'} />
       {mp ? <MarketplaceFinds /> : <>
-      {/* One bar, not five. Everything else is behind Filters, which says when it's holding something. */}
+      {/* One bar, not five. What the list is on the left, what narrows it behind Filters, and the
+          order beside them: Collection and Sets both keep their order in the bar, and it is not a
+          filter — it changes nothing about which deals are here, only which you read first. */}
       <div class="toolbar deal-bar">
         <Segmented value={kind} scroll label="Deal type" onChange={(v) => setQuery({ kind: v })}
           options={kindOptions(counts, all, kind)} />
         <span class="spacer" />
+        <select class="select" value={sort} onChange={(e) => setQuery({ sort: (e.target as HTMLSelectElement).value })} aria-label="Sort">
+          {SORTS.map((o) => <option value={o.value}>{o.label}</option>)}
+        </select>
         <button class={`btn sm filter-btn${narrowed ? ' on' : ''}`} onClick={() => setFiltering(true)}>
           <IconFilter size={15} />Filters{narrowed > 0 && <span class="count">{narrowed}</span>}
         </button>
@@ -151,7 +156,7 @@ export function DealsPage() {
       {filtering && (
         <Sheet title="Filters" onClose={() => setFiltering(false)} footer={(close) => (
           <>
-            <button class="btn" onClick={() => { setMaxDraft(''); setQuery({ series: null, rarity: null, max: null, sort: null }); }}>Clear</button>
+            <button class="btn" onClick={() => { setMaxDraft(''); setQuery({ series: null, rarity: null, max: null }); }}>Clear</button>
             <button class="btn primary" onClick={close}>Done</button>
           </>
         )}>
@@ -165,11 +170,6 @@ export function DealsPage() {
                 <input class="input num" inputMode="decimal" placeholder="Any price" value={maxDraft}
                   onInput={(e) => setMaxDraft((e.target as HTMLInputElement).value.replace(/[^0-9.]/g, ''))} aria-label="Maximum price" />
               </div>
-            </label>
-            <label class="field"><span>Order</span>
-              <select class="select" value={sort} onChange={(e) => setQuery({ sort: (e.target as HTMLSelectElement).value })} aria-label="Sort">
-                {SORTS.map((o) => <option value={o.value}>{o.label}</option>)}
-              </select>
             </label>
           </div>
         </Sheet>

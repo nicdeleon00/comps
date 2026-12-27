@@ -72,9 +72,15 @@
 .stock-filters .field { display: grid; gap: var(--s-2); justify-items: start; }
 .stock-filters .stock-switch { justify-content: space-between; min-height: 44px; }
 @media (max-width: 700px) {
-  /* One line, scrolling, with Filters pinned at its end: no second row of chrome to scroll past. */
-  .deal-bar { flex-wrap: nowrap; }
-  .deal-bar .filter-btn { flex: none; }
+  /* Three controls will not share 390 px: on one line the deal kinds were squeezed to 90 px, and
+     at 320 to 20, which is the thing that says what the list is losing to the thing that orders
+     it. The kinds take the first line and scroll; the order and Filters take the second, as they
+     do on Collection. */
+  .deal-bar { flex-wrap: wrap; }
+  .deal-bar > .seg { flex: 1 1 100%; min-width: 0; }
+  .deal-bar > .spacer { display: none; }
+  .deal-bar > .select { order: 1; }
+  .deal-bar .filter-btn { flex: none; order: 2; margin-left: auto; }
   /* Stock's bar is Deals' bar plus a search box, which needs the width to itself on a phone, as
      it has on Collection and Sealed. Two rows: what the list is and Filters, then the search. */
   .stock-bar { flex-wrap: wrap; }
