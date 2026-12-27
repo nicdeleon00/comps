@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { money, ago } from '../lib/format';
 import { byStore, byProduct, hiddenCount, isDoubtful, stockLabel, logLabel, radiusOptions, isStale, type StockDoc, type StockEntry, type StockFilter, type StoreGroup, type ProductGroup } from '../lib/stock';
-import { Segmented, Empty, SkRows } from '../components/ui';
+import { Segmented, Empty, SkRows, Sheet } from '../components/ui';
 import { AreaChart, ChartState, type Pt } from '../components/Chart';
 import { Link, navigate } from '../lib/router';
 import { storeHistory, duration, WEEKDAYS, hourLabel, type StockHistoryDoc, type ProductHistory } from '../lib/stockHistory';
-import { IconStore, IconRefresh, IconSearch, IconPin, IconBack, IconChevron } from '../components/icons';
+import { IconStore, IconRefresh, IconSearch, IconPin, IconBack, IconChevron, IconFilter } from '../components/icons';
 import { Header } from './shared';
 
 const REPO = (import.meta.env.VITE_REPO as string | undefined) ?? '';
@@ -159,12 +159,17 @@ export function StockPage() {
   const range = Math.min(prefs.miles ?? reach, reach);
   // Results that are likely not really there start hidden on every visit.
   const [showHidden, setShowHidden] = useState(false);
+  const [filtering, setFiltering] = useState(false);
   const filter: StockFilter = { chain, miles: range, inStockOnly: prefs.inStockOnly, query, showHidden };
   const stores = useMemo(() => (doc ? byStore(doc, filter) : []), [doc, chain, range, prefs.inStockOnly, query, showHidden]);
   const products = useMemo(() => (doc ? byProduct(doc, filter) : []), [doc, chain, range, query, showHidden]);
   const hidden = useMemo(() => (doc ? hiddenCount(doc, filter) : 0), [doc, chain, range, query]);
   const count = prefs.view === 'store' ? stores.length : products.length;
   const failed = chains.filter(([, c]) => !c.ok);
+  // What the button's count means: a narrower set to its default narrows nothing, so it doesn't
+  // count. "In stock only" is on by default and counts when it is off, because off is the state
+  // that puts empty shelves back in the list.
+  const narrowed = [range !== reach, Boolean(chain), !prefs.inStockOnly].filter(Boolean).length;
 
   return (
     <div class="page">
@@ -194,31 +199,20 @@ export function StockPage() {
           </div>
         ))}
 
-        <div class="toolbar">
+        {/* Same bar as Deals: what the list is on the left, what narrows it behind Filters. The
+            three narrowers here are preferences you set once and keep, so they cost a tap you
+            make rarely; the count on the button is what tells you they are doing something. */}
+        <div class="toolbar stock-bar">
           <Segmented value={prefs.view} label="Group by" onChange={(v) => set({ view: v as Prefs['view'] })}
             options={[{ value: 'store', label: 'By store' }, { value: 'product', label: 'By product' }]} />
-          <Segmented value={String(range)} label="Distance" onChange={(v) => set({ miles: Number(v) })}
-            options={radiusOptions(reach).map((m) => ({ value: String(m), label: `${m} mi` }))} />
-          <span class="spacer" />
           <div class="input-wrap stock-search">
             <span class="prefix"><IconSearch size={14} /></span>
             <input class="input sm" type="search" placeholder="Find a product" value={query} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} aria-label="Find a product" />
           </div>
-        </div>
-        <div class="toolbar">
-          {chains.length > 1 && (
-            <div class="chips scroll-chips" role="group" aria-label="Store chain">
-              <button class="chip" aria-pressed={!chain} onClick={() => set({ chain: null })}>All stores</button>
-              {chains.map(([id, c]) => <button class="chip" key={id} aria-pressed={chain === id} onClick={() => set({ chain: id })}>{c.name}</button>)}
-            </div>
-          )}
           <span class="spacer" />
-          {prefs.view === 'store' && (
-            <label class="stock-switch">
-              <span>In stock only</span>
-              <span class="switch"><input type="checkbox" checked={prefs.inStockOnly} onChange={(e) => set({ inStockOnly: (e.target as HTMLInputElement).checked })} /><span /></span>
-            </label>
-          )}
+          <button class={`btn sm filter-btn${narrowed ? ' on' : ''}`} onClick={() => setFiltering(true)}>
+            <IconFilter size={15} />Filters{narrowed > 0 && <span class="count">{narrowed}</span>}
+          </button>
         </div>
 
         {hidden > 0 && (
@@ -237,6 +231,36 @@ export function StockPage() {
             ? stores.map((g) => <StoreCard g={g} key={g.store.id} />)
             : products.map((g) => <ProductCard g={g} key={g.product.id} />)}
         </div>
+
+        {filtering && (
+          <Sheet title="Filters" onClose={() => setFiltering(false)} footer={(close) => (
+            <>
+              <button class="btn" onClick={() => set({ miles: null, chain: null, inStockOnly: true })}>Clear</button>
+              <button class="btn primary" onClick={close}>Done</button>
+            </>
+          )}>
+            <div class="sheet-body stock-filters">
+              <label class="field"><span>Distance</span>
+                <Segmented value={String(range)} label="Distance" onChange={(v) => set({ miles: Number(v) })}
+                  options={radiusOptions(reach).map((m) => ({ value: String(m), label: `${m} mi` }))} />
+              </label>
+              {chains.length > 1 && (
+                <label class="field"><span>Store</span>
+                  <div class="chips scroll-chips" role="group" aria-label="Store chain">
+                    <button class="chip" aria-pressed={!chain} onClick={() => set({ chain: null })}>All stores</button>
+                    {chains.map(([id, c]) => <button class="chip" key={id} aria-pressed={chain === id} onClick={() => set({ chain: id })}>{c.name}</button>)}
+                  </div>
+                </label>
+              )}
+              {prefs.view === 'store' && (
+                <label class="stock-switch">
+                  <span>In stock only</span>
+                  <span class="switch"><input type="checkbox" checked={prefs.inStockOnly} onChange={(e) => set({ inStockOnly: (e.target as HTMLInputElement).checked })} /><span /></span>
+                </label>
+              )}
+            </div>
+          </Sheet>
+        )}
       </>}
     </div>
   );

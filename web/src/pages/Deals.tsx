@@ -116,7 +116,7 @@ export function DealsPage() {
         <Segmented value={kind} scroll label="Deal type" onChange={(v) => setQuery({ kind: v })}
           options={kindOptions(counts, all, kind)} />
         <span class="spacer" />
-        <button class={`btn sm deal-filter${narrowed ? ' on' : ''}`} onClick={() => setFiltering(true)}>
+        <button class={`btn sm filter-btn${narrowed ? ' on' : ''}`} onClick={() => setFiltering(true)}>
           <IconFilter size={15} />Filters{narrowed > 0 && <span class="count">{narrowed}</span>}
         </button>
       </div>
