@@ -16,6 +16,7 @@ import { ImportSheet } from '../components/ImportSheet';
 import { BinderChips, BinderSheet } from '../components/Binders';
 import { useBinders, lastBinder } from '../lib/binders';
 import { PaidSheet } from '../components/PaidSheet';
+import { GiftsWaiting } from '../components/Gifts';
 import { profitOf, missingPaid } from '../lib/profit';
 import { Header } from './shared';
 import { useAccount } from '../components/Account';
@@ -139,6 +140,8 @@ export function CollectionPage() {
       {(binder !== 'all' || (data && data.items.length > 0)) && (
         <BinderChips binders={binders.all} value={binder} onPick={pick} onNew={() => setBinderSheet('new')} />
       )}
+
+      {STATIC && <GiftsWaiting />}
 
       {loading && !data && <SkRows n={6} />}
 

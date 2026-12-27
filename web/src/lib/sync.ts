@@ -108,7 +108,7 @@ const sameList = (a: SyncItem[], b: SyncItem[]) => {
 // ---------------------------------------------------------------- sync
 let running: Promise<void> | null = null;
 
-function syncNow(): Promise<void> {
+export function syncNow(): Promise<void> {
   if (running) return running;
   running = (async () => {
     const user = currentUser();

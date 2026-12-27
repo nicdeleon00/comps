@@ -6,6 +6,7 @@ import { Sheet, Segmented, Field, MoneyInput, toast } from './ui';
 import { Thumb } from './Thumb';
 import { openPalette } from './Palette';
 import { useBinders, binderOf, lastBinder, MAIN } from '../lib/binders';
+import { GiveCard } from './Gifts';
 
 const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC'];
 const GRADES = ['10', '9.5', '9', '8.5', '8', '7', '6', '5'];
@@ -183,6 +184,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
               </select>
             </Field>
           )}
+          {holding && !swapped && <GiveCard holdingId={holding.id} quantity={holding.quantity} onDone={onClose} />}
           <Field label="Notes">
             <input class="input" value={notes} placeholder="Cert number, where you bought it…" onInput={(e) => setNotes((e.target as HTMLInputElement).value)} />
           </Field>

@@ -143,6 +143,9 @@
 .price-block { margin-top: var(--s-5); }
 .price-label { font: var(--t-sub); font-weight: 500; color: var(--label-2); height: 18px; }
 .price-big { font: 700 48px/1.08 var(--font-display); letter-spacing: -0.03em; margin: var(--s-0) 0 var(--s-2); }
+.gifts { display: grid; gap: var(--s-2); margin-bottom: var(--s-4, 16px); }
+.gift-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; justify-content: space-between; }
+.gift-actions { display: flex; gap: var(--s-2); }
 .price-deltas { display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 24px; flex-wrap: wrap; }
 .gain-line { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-2); font: var(--t-sub); }
 @media (max-width: 900px) { .price-big { font-size: 40px; } }
