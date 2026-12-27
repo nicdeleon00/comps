@@ -56,7 +56,13 @@ export function TogetherPage() {
     }).sort((x, y) => y.all.owned / y.all.total - x.all.owned / x.all.total).slice(0, 40);
   }, [bySet, mine, other]);
 
-  if (!accountsEnabled || !user) return <div class="page"><Empty icon={<IconPeople size={26} />} title="Sign in to see collections together" action={<Link class="btn primary" href="/settings#account">Sign in</Link>} /></div>;
+  // Signed out, the page still says where you are — every other top-level screen keeps its title here.
+  if (!accountsEnabled || !user) return (
+    <div class="page">
+      <Header title="Together"><span>Your cards next to another collector’s. Each copy stays its owner’s.</span></Header>
+      <Empty icon={<IconPeople size={26} />} title="Sign in to see collections together" action={<Link class="btn primary" href="/settings#account">Sign in</Link>} />
+    </div>
+  );
   const name = displayName(them);
   const loading = people.loading || theirs.loading || !col.data || !idx.data;
   const rows: Pair<Side>[] = tab === 'sets' ? [] : split[tab];
