@@ -100,8 +100,10 @@ struct ImportSheet: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                     .listRowSeparator(.hidden)
                 ChipBar(options: [(Tab.ready, "Ready \(cards(ready).formatted())"), (Tab.check, "Check \(cards(check).formatted())"),
-                                  (Tab.missing, "Not found \(missing.count.formatted())")], selection: $tab)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                                  (Tab.missing, "Not found \(missing.count.formatted())")], selection: $tab, grow: 4)
+                    // The 8 pt the chips grew by is the 8 pt this row's insets gave up, so the row is
+                    // the height it always was and the capsules are drawn where they always were.
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                     .listRowSeparator(.hidden)
                 Toggle("Skip cards I already have", isOn: $skipOwned)
                     .font(.subheadline)

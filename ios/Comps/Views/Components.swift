@@ -285,6 +285,10 @@ struct FiltersSheet<Content: View>: View {
 struct ChipBar<Value: Hashable>: View {
     let options: [(Value, String)]
     @Binding var selection: Value
+    /// Transparent space above and below each chip, taking the tap target past the capsule without
+    /// drawing a bigger one. The caller gives the same number of points back out of its own row, or
+    /// the bar simply gets taller — which is why this is asked for rather than assumed.
+    var grow: CGFloat = 0
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -299,6 +303,10 @@ struct ChipBar<Value: Hashable>: View {
                             .padding(.horizontal, 13).padding(.vertical, 7)
                             .foregroundStyle(on ? Color.white : .primary)
                             .background(on ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
+                            .padding(.vertical, grow)
+                            // Squares off the hit area even where grow is 0: a capsule's rounded ends
+                            // aren't hittable at the corners, and nothing is drawn differently.
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .sensoryFeedback(.selection, trigger: on)
