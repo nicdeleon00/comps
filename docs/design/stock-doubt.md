@@ -157,3 +157,46 @@ On every **visible, in-stock** line, a quiet text button after the since-line: `
 - [ ] Lines doubted by our own data never trigger push alerts, and lines doubted only by reports still do.
 - [ ] No user ids leave the database. The report table has no select policy.
 - [ ] Screenshots at 390 px and desktop, light and dark, on a side branch.
+
+## What `phantomFloor` has actually done so far — measured 27 December
+
+The stock pass left one finding open on purpose: `phantomFloor`'s 45-day window could, from early
+February, let a quiet store's phantom count publish as ordinary stock. It had three candidate fixes
+and no data to choose between them. Here is the data, from the live `history.json` and `stock.json`
+on the `stock` branch.
+
+**It has never fired.** The published history starts 19 December and is 8.7 days old; the rule needs
+`floorDays: 10` before it will judge anything, so **0 of 377** published in-stock entries can be
+evaluated by it today. It begins around 29 December. Nothing is wrong with it — it has not had a
+turn yet.
+
+**Silence here is not an unscanned store.** `history.js` writes a point only when the count *changes*
+(`if (last && last[1] === value) return`), so a series with one point is a store whose count has held
+steady, not one nobody looked at. That matters, because the window argument assumed the second thing.
+
+**245 of 734 series have never changed**, and 230 of those publish a non-zero count that neither rule
+can judge: `phantomFloor` needs three points, and `sameEverywhere` flagged **0** products today.
+
+**But they do not look like phantoms.** A catalogue default is one number at nearly every store. These
+are spread right across the range — for `dg:820650806568`, 39 stores carry 21 distinct counts, the
+commonest appearing 7 times:
+
+```
+14x7  15x4  3x3  1x3  46x2  27x2  13x2  2x2  4x2  8x1  31x1  9x1  6x1
+11x1  35x1  117x1  7x1  62x1  30x1  19x1  18x1
+```
+
+That is the shape of real stock, varying store to store. `dg:820650801563` (50 stores) and
+`dg:820650105838` (34) look the same.
+
+**So: no change.** Lowering `floorReturns`, widening the window or treating a flat count as suspect
+would each hide these 230 lines, and the evidence says they are ordinary stock. The failure that
+costs the most here is hiding something that is really on the shelf — the same fault the iOS pass
+found when a store's own page contradicted the list that sent you there. Tightening a rule that has
+not yet judged a single line, against data showing no phantom signature, would be trading a real
+risk for a theoretical one.
+
+**What to watch instead.** The first `phantomFloor` judgements land around 29 December. The questions
+then are whether the floors it picks are counts a store genuinely never goes below, and whether the
+45-day window starts dropping points before a slow-changing series reaches three. Revisit in February,
+with judgements to look at rather than a projection.
