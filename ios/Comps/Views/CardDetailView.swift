@@ -131,6 +131,9 @@ struct CardDetailView: View {
             }
             .padding(.bottom, 40)
         }
+        // The bar names the card. Every other pushed screen has a title; this one had a blank bar
+        // with a back arrow and two buttons floating in it.
+        .navigationTitle(card.map { Jumbo.name($0.name, setName: $0.setName) } ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -232,7 +235,7 @@ struct CardDetailView: View {
             Text(selected.map { $0.date.formatted(date: .abbreviated, time: .omitted) } ?? (series == .raw ? (variantOptions.first?.variant == "sealed" ? "Market value · Sealed" : "Market value, raw · Near Mint") : "\(series.rawValue) value"))
                 .font(.subheadline).foregroundStyle(.secondary)
             Text(Fmt.money(headline))
-                .font(.system(size: priceSize, weight: .bold))
+                .font(.system(size: priceSize, weight: .bold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .contentTransition(.numericText(value: headline ?? 0))
@@ -463,14 +466,19 @@ struct TiltingCard: View {
     let card: CardSummary
     @State private var drag: CGSize = .zero
     @State private var held = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// How far the card leans, in degrees, at the end of a full drag.
     private static let lean = 26.0
     /// A drag is turning the card, not scrolling the page, past this much sideways movement.
     private static let claim = 8.0
 
-    private var turnY: Double { Double(drag.width) / 120 * Self.lean }
-    private var turnX: Double { Double(-drag.height) / 150 * Self.lean }
+    /// Picking a card up is movement and nothing but movement, so there is no quieter version of it
+    /// to offer: with Reduce Motion the card lies flat on the page and stays there.
+    private var canTurn: Bool { !reduceMotion }
+    private var lifted: Bool { held && canTurn }
+    private var turnY: Double { canTurn ? Double(drag.width) / 120 * Self.lean : 0 }
+    private var turnX: Double { canTurn ? Double(-drag.height) / 150 * Self.lean : 0 }
 
     var body: some View {
         CardImage(url: card.largeImageURL, name: card.name, game: card.gameKind, corner: 12)
@@ -479,18 +487,19 @@ struct TiltingCard: View {
                                startPoint: UnitPoint(x: 0.0 + drag.width / 240, y: 0.0 + drag.height / 240),
                                endPoint: UnitPoint(x: 1.0 + drag.width / 240, y: 1.0 + drag.height / 240))
                     .blendMode(.softLight)
-                    .opacity(held ? 1 : 0)
+                    .opacity(lifted ? 1 : 0)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .allowsHitTesting(false)
             }
             // Held, it lifts off the page: a little bigger, with the shadow of something picked up.
-            .scaleEffect(held ? 1.04 : 1)
-            .shadow(color: .black.opacity(held ? 0.3 : 0.22), radius: held ? 26 : 18, y: held ? 18 : 12)
+            .scaleEffect(lifted ? 1.04 : 1)
+            .shadow(color: .black.opacity(lifted ? 0.3 : 0.22), radius: lifted ? 26 : 18, y: lifted ? 18 : 12)
             .rotation3DEffect(.degrees(turnY), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
             .rotation3DEffect(.degrees(turnX), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { v in
+                        guard canTurn else { return }
                         let across = abs(v.translation.width), down = abs(v.translation.height)
                         if !held {
                             guard across > Self.claim, across > down else { return }
@@ -506,6 +515,6 @@ struct TiltingCard: View {
             )
             .animation(.interactiveSpring(response: 0.25, dampingFraction: 0.8), value: drag)
             .animation(.easeOut(duration: 0.18), value: held)
-            .accessibilityLabel("\(card.name). Drag sideways to turn the card.")
+            .accessibilityLabel(canTurn ? "\(card.name). Drag sideways to turn the card." : card.name)
     }
 }

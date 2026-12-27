@@ -50,7 +50,11 @@ struct CollectionHeader: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text(Fmt.money(shown?.value ?? t.value))
-                .font(.system(size: valueSize, weight: .bold, design: .rounded))
+                // The same face as the card page's hero price. It used to be the rounded one, which
+                // made the two biggest numbers in the app look like they came from different apps.
+                // Lining digits, as every other price in the app has, so the figure doesn't shuffle
+                // sideways each time it reprices.
+                .font(.system(size: valueSize, weight: .bold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .contentTransition(.numericText(value: shown?.value ?? t.value))
