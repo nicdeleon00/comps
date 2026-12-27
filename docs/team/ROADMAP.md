@@ -4,9 +4,10 @@ The Manager owns this list and keeps it in priority order. The goal: everything 
 
 ## Next, as of 2026-12-27
 
-Live: #171 to #175, #178, #179, #182, #183, #187, #188.
+Live: #171 to #175, #178 to #183, #185, #187, #188. Database applied.
+#180 and #181 were merged before Security re-checked their fixes: worth a look on its next run.
 
-Waiting on Security, then merge in this order: #180 (then `apply-schema`), #181 (then `apply-schema`), #185, #190 (iPhone motion), #191 (web motion), #193 (calculator, missing list, report).
+Waiting on Security, then merge: #190 (iPhone motion), #191 (web motion), #193 (calculator, missing list, report).
 After #185: sale feedback (`Celebration.shared.sold`) on the iPhone.
 
 Suggested after that:
