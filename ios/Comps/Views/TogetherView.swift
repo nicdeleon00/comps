@@ -13,7 +13,33 @@ struct TogetherView: View {
     @State private var loading = true
     @State private var failed = false
 
-    private enum Tab: Hashable { case both, mine, theirs }
+    private enum Tab: Hashable { case both, mine, theirs, sets }
+
+    private struct SetLine: Identifiable {
+        var id: String
+        var name: String
+        var owned: Int
+        var total: Int
+        var yours: Int
+        var their: Int
+    }
+    @State private var sets: [MSSetInfo] = []
+
+    /// Sets either of you has started, closest to done between you first (one of each card).
+    private var setLines: [SetLine] {
+        let mine = MasterSet.ownedMap(holdings)
+        var other: [String: Int] = [:]
+        for c in theirs where c.language != "zh" { other["\(c.cardId)|\(c.variant ?? "")", default: 0] += max(1, c.quantity) }
+        let both = mine.merging(other, uniquingKeysWith: +)
+        return sets.compactMap { set in
+            let all = MasterSet.progress(set.slots, both, .base)
+            guard all.owned > 0 else { return nil }
+            return SetLine(id: set.id, name: set.name, owned: all.owned, total: all.total,
+                           yours: MasterSet.progress(set.slots, mine, .base).owned, their: MasterSet.progress(set.slots, other, .base).owned)
+        }
+        .sorted { Double($0.owned) / Double(max(1, $0.total)) > Double($1.owned) / Double(max(1, $1.total)) }
+        .prefix(40).map { $0 }
+    }
 
     private struct Line: Identifiable {
         var id: String
@@ -63,10 +89,22 @@ struct TogetherView: View {
                             Text("Both have").tag(Tab.both)
                             Text("Only you").tag(Tab.mine)
                             Text("Only them").tag(Tab.theirs)
+                            Text("Sets").tag(Tab.sets)
                         }
                         .pickerStyle(.segmented)
-                        ForEach(lines) { line in row(line, name: them.displayName) }
-                        if lines.isEmpty { Text("Nothing here yet").foregroundStyle(.secondary) }
+                        if tab == .sets {
+                            ForEach(setLines) { s in
+                                LabeledContent {
+                                    Text("\(s.owned)/\(s.total)").monospacedDigit()
+                                } label: {
+                                    Text(s.name)
+                                    Text("You \(s.yours) · \(them.displayName) \(s.their) · " + (s.owned == s.total ? "complete between you" : "\(s.total - s.owned) to go"))
+                                }
+                            }
+                        } else {
+                            ForEach(lines) { line in row(line, name: them.displayName) }
+                            if lines.isEmpty { Text("Nothing here yet").foregroundStyle(.secondary) }
+                        }
                     }
                 } else {
                     Text("Nobody is sharing a collection yet. Ask the person you collect with to turn it on in their collector profile.")
@@ -118,6 +156,7 @@ struct TogetherView: View {
                 if cards[i].variant == nil { cards[i].variant = answers[i]?.variant }
             }
             theirs = cards
+            sets = await Catalog.shared.masterSets()
         } catch {
             failed = true
         }
