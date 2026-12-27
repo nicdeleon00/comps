@@ -22,7 +22,11 @@ struct StockView: View {
             .navigationDestination(for: StockDoc.Store.self) { s in
                 let chain = model.doc?.chains[s.chain]
                 StockStoreView(store: s, chainName: chain?.name ?? s.chain, exact: chain?.exact ?? false,
-                               names: Dictionary((model.doc?.products ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }))
+                               names: Dictionary((model.doc?.products ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }),
+                               // Today's lines for this store, so its page can't contradict the list
+                               // that sent you there (docs/design/stock-doubt.md).
+                               lines: Dictionary((model.doc?.stock ?? []).filter { $0.s == s.id }.map { ($0.p, $0) },
+                                                 uniquingKeysWith: { a, _ in a }))
             }
             .task { await model.load() }
             .onChange(of: scenePhase) { _, phase in
@@ -254,7 +258,8 @@ struct StockView: View {
 }
 
 /// "In stock", "Low stock", "3 on hand" or "Sold out", colored the same as on the website.
-private struct StockBadge: View {
+/// Shared with a store's own page, so one line never reads two ways in one app.
+struct StockBadge: View {
     let entry: StockDoc.Entry
 
     var body: some View {
@@ -269,6 +274,28 @@ private struct StockBadge: View {
     }
 }
 
+/// Why a line isn't to be believed: the one reason from `rel`, or the standing count taken off it.
+/// Nothing at all when the line is sound (docs/design/stock-doubt.md). No icon and no colour — the
+/// words do the work. Shared with a store's own page.
+struct StockReason: View {
+    let entry: StockDoc.Entry
+
+    /// The words, or nil when there is nothing to doubt.
+    static func text(_ entry: StockDoc.Entry) -> String? {
+        if let phantom = entry.phantom { return phantom.why ?? "A count this store never goes below" }
+        if entry.doubted { return entry.rel?.why ?? "Probably not on the shelf" }
+        return nil
+    }
+
+    var body: some View {
+        if let why = Self.text(entry) {
+            Text(why)
+                .font(.footnote).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 /// When it came in or sold out, and up to three changes before that.
 private struct StockSince: View {
     let entry: StockDoc.Entry
@@ -277,17 +304,14 @@ private struct StockSince: View {
     var body: some View {
         let earlier = Array((entry.log ?? []).dropLast().suffix(3).reversed()).filter { $0.count >= 2 }
         VStack(alignment: .leading, spacing: 2) {
-            if let phantom = entry.phantom {
+            if entry.phantom != nil {
                 // A count this store never goes below: say so instead of a time it "sold out".
-                if entry.isIn {
-                    Text("In stock since \(Stock.when(entry.since))").font(.caption).foregroundStyle(.secondary)
-                } else {
-                    Text("Counted, but not on the shelf").font(.caption).foregroundStyle(.secondary)
-                }
-                Text(phantom.why ?? "A count this store never goes below").font(.footnote).foregroundStyle(.secondary)
+                Text(entry.isIn ? "In stock since \(Stock.when(entry.since))" : "Counted, but not on the shelf")
+                    .font(.caption).foregroundStyle(.secondary)
+                StockReason(entry: entry)
             } else if entry.doubted {
                 // The reason alone, in place of the "since" line.
-                Text(entry.rel?.why ?? "Probably not on the shelf").font(.footnote).foregroundStyle(.secondary)
+                StockReason(entry: entry)
             } else {
                 Text("\(entry.isIn ? "In stock since" : "Sold out") \(Stock.when(entry.since))")
                     .font(.caption).foregroundStyle(.secondary)
