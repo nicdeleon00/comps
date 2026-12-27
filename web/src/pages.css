@@ -184,7 +184,10 @@
 
 .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; }
 .calc-inputs { padding: 20px; display: grid; gap: 16px; align-content: start; }
-.calc-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* The grading calculator's three money fields: the same arrangement as Settings', so it gets the
+   same rule before a label there wraps too. */
+.calc-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3) var(--s-2); }
+.calc-row3 > .field { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: var(--s-2); }
 .calc-out { padding: 20px; background: var(--bg-2); border-left: 0.5px solid var(--sep); }
 .calc-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .slider { display: block; }
@@ -276,7 +279,13 @@
 .g-title { font-weight: 500; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .g-desc { font-size: 13px; color: var(--label-2); margin-top: 2px; }
 .g-desc a { color: var(--accent); }
-.g-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 16px 0 6px; }
+/* Each label and its input used to be its own flex column, so a label that wrapped carried only
+   its own input down with it: at 390 px "Shipping & insurance per card" took two lines and left
+   its box 16 px below the one beside it. The pairs share the grid's rows now, so every label in a
+   band is as tall as the tallest one and the boxes line up however the text wraps — which is what
+   has to hold when the text is larger than default and more of the labels wrap. */
+.g-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3) var(--s-4); padding: var(--s-4) 0 var(--s-2); }
+.g-grid > .field { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: var(--s-2); }
 .g-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 0 14px; border-top: 0.5px solid var(--sep); margin-top: 10px; flex-wrap: wrap; }
 @media (max-width: 760px) {
   .g-grid { grid-template-columns: 1fr 1fr; }
