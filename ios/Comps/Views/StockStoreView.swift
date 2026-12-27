@@ -8,6 +8,10 @@ struct StockStoreView: View {
     let chainName: String
     let exact: Bool
     let names: [String: String]
+    /// Today's stock lines here, by product id. The history keeps the store's own counts on purpose,
+    /// so without these the page would say "5 on hand" in green for a line the list sent you here
+    /// having hidden, or having taken a standing count off it (docs/design/stock-doubt.md).
+    var lines: [String: StockDoc.Entry] = [:]
     @State private var history: StockHistoryDoc?
     @State private var loaded = false
     @State private var days = 30
@@ -20,9 +24,9 @@ struct StockStoreView: View {
                     Text(store.name).font(.title2.bold())
                     Text([chainName, store.number.map { "#\($0)" }, store.city.map { c in store.state.map { "\(c), \($0)" } ?? c }].compactMap { $0 }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(.secondary)
-                    if store.suspect != nil {
-                        Text("Counts often wrong here").font(.caption.weight(.semibold)).foregroundStyle(.orange)
-                    }
+                    // No store-level "Counts often wrong here" any more: it shouted about the whole
+                    // store while still listing everything in green. Each product below now says
+                    // for itself what isn't to be believed (docs/design/stock-doubt.md, Website).
                 }
                 Button { openMaps() } label: {
                     Label("\(Stock.miles(store.distance).map { "\($0) · " } ?? "")Directions", systemImage: "mappin.and.ellipse")
@@ -101,16 +105,27 @@ struct StockStoreView: View {
 
         Section("Products") {
             ForEach(h.products) { p in
+                let line = lines[p.product]
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top) {
-                        Text(names[p.product] ?? history.names?[p.product] ?? "A product no longer listed")
-                            .font(.subheadline.weight(.semibold))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(names[p.product] ?? history.names?[p.product] ?? "A product no longer listed")
+                                .font(.subheadline.weight(.semibold))
+                            if let line { StockReason(entry: line) }
+                        }
                         Spacer(minLength: 8)
-                        Text(p.now > 0 ? (exact ? "\(p.now) on hand" : "In stock") : "Sold out")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(p.now > 0 ? Color.up : Color.secondary)
-                            .padding(.horizontal, 7).padding(.vertical, 3)
-                            .background((p.now > 0 ? Color.up : Color.secondary).opacity(0.13), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        // Today's line decides what this reads, exactly as it does in the list. The
+                        // history is only drawn below; it keeps the store's own counts, which is why
+                        // it can't be the one that answers "is it there now?".
+                        if let line {
+                            StockBadge(entry: line)
+                        } else {
+                            Text(p.now > 0 ? (exact ? "\(p.now) on hand" : "In stock") : "Sold out")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(p.now > 0 ? Color.up : Color.secondary)
+                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                .background((p.now > 0 ? Color.up : Color.secondary).opacity(0.13), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        }
                     }
                     ProductChart(p: p, from: max(now - Double(days) * 86_400_000, history.start), to: now)
                     let recent = p.restocks.filter { $0.t >= now - Double(days) * 86_400_000 }.count
