@@ -368,7 +368,16 @@ export function CollectionPage() {
                     <Thumb card={card} banner={h.language === 'zh' ? 'Chinese' : undefined} />
                     <div class="row-main">
                       <div class="row-title"><span class="t">{h.name}</span><JumboBadge set={h.setName} />{h.language === 'zh' && <span class="lang-pill">Chinese</span>}{h.quantity > 1 && <span class="qty">×{h.quantity}</span>}</div>
-                      <div class="row-sub">{h.setName}{h.number ? ` · #${h.number}` : ''}{(h.grader || (h.condition && h.condition !== 'NM')) && <span class="phone-only"> · {h.grader ? `${h.grader} ${h.grade}` : h.condition}</span>}</div>
+                      {/* Set, number, and on a phone the grade too, because the badge column is gone there.
+                          As one run of text the whole tail was cut at the set name's mercy: a long set name
+                          ("Miscellaneous Cards & Products") pushed " · PSA 10" off the end, and the grade is
+                          the fact on this row that decides what the card is worth. The set name truncates;
+                          the number and the grade don't. */}
+                      <div class="row-sub split">
+                        <span class="sub-set">{h.setName}</span>
+                        {h.number ? <span class="sub-num"> · #{h.number}</span> : null}
+                        {(h.grader || (h.condition && h.condition !== 'NM')) && <span class="sub-num phone-only"> · {h.grader ? `${h.grader} ${h.grade}` : h.condition}</span>}
+                      </div>
                     </div>
                   </Link>
                   <GradeBadge grader={h.grader} grade={h.grade} condition={h.condition} sealed={h.sealedType} />

@@ -950,15 +950,3 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .portfolio.scrubbing .movers { opacity: 0.4; }
 .price-meta, .stat-tiles, .gain-line, .paid-note, .movers { transition: opacity 90ms linear; }
 @media (prefers-reduced-motion: reduce) { .price-meta, .stat-tiles, .gain-line, .paid-note, .movers { transition: none; } }
-
-/* A set's top card and its price shared one line and one ellipsis, so the cut
-   landed wherever the name happened to end — usually inside the price. On a
-   390 px phone that turned $841.75 into "$8", $328.50 into "$3" and $168.09
-   into "$1": not a clipped label but a different number, on a page about what
-   things are worth. The longest line needed 444 px and had 196.
-   The name truncates; the price never does. */
-.row-sub.top-line { display: flex; min-width: 0; align-items: baseline; }
-.row-sub.top-line .ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* `pre` keeps the space before the separator: a flex item drops a leading one, which
-   left the name touching the dot ("Mega Rayquaza ex· $241.94") and read that way too. */
-.row-sub.top-line .top-price { flex: none; white-space: pre; }
