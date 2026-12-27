@@ -10,17 +10,21 @@ The Stock page lists anything a store's system says it has. Some of those counts
 
 The stock job decides this per **stock line** (store + product) and writes it into `stock.json` as `rel: { ok, score, why }` on each in-stock line. This was built in #54, it's additive, and old apps ignore it. A line is **doubted** when `rel.ok === false`, and `rel.why` is the one reason line shown to people.
 
-Reasons, in the order they win (the first that applies is `why`):
+**The rules themselves, their thresholds and their exact reason lines live in
+[stock-reliability.md](stock-reliability.md), which is the one place they are written down.** This
+document used to carry its own table of them; it drifted out of step with the code within weeks,
+because the thresholds moved once `history.json` was long enough to measure them against. There is
+no table here any more on purpose. Today those rules are `stuck`, `one`, `flapping`, `vanishing` and
+`lowForever`, and the first one that applies supplies `why`.
 
-| Rule | When | Reason line (exact pattern) |
-|---|---|---|
-| reports | 2+ established accounts said it wasn't there in the last 48 hours, and no restock since (below) | `2 people found none here today` (`yesterday`, `in the last 2 days`) |
-| stuck | exact-count chain, the same count for 3+ days, never went down | `Same count (3) for 4 days, never sold down` |
-| one | a count of 1, unchanged for 7+ days | `Shows 1 on hand for 8 days` |
-| flapping | back in stock 3+ times in 3 days | `In and out of stock 5 times in 3 days` |
-| vanishing | at this store, 60%+ of items that showed up were gone by the next check | `Items here vanish by the next check (3 of 3)` |
-| lowForever | Best Buy "low stock" for 7+ days | `"Low stock" for 9 days` |
-| store | the store is flagged (`suspect`), and no rule above fired | `This store's counts are often wrong` |
+Two sources of doubt are this document's own, and are not part of `rel`:
+
+- **reports** — 2 or more established accounts said it wasn't there in the last 48 hours, and no
+  restock since. Reason line: `2 people found none here today` (`yesterday`, `in the last 2 days`).
+  This needs the Supabase function specified below and is not built. When it is, it hides a line but
+  never silences an alert on its own (see "How reports work").
+- **store** — the store carries the `suspect` flag. This is not a reason line on a result; it already
+  keeps a flagged store out of alerts on its own, in `findRestocks`.
 
 Every reason fits one line at 390 px (46 characters or fewer). A line stops being doubted as soon as its count moves (a sale or a restock), or 48 hours after the last report.
 
@@ -96,7 +100,7 @@ app.
 ### "Show N hidden"
 
 - **One quiet line above the list, for the whole page** (this was built in #63, which is better than one per card when hundreds of lines are hidden):
-  - `249 hidden: probably not on the shelf.` in `--t-sub` `--label-2`, with a small `.btn sm` beside it: `Show them` / `Hide them`.
+  - `116 hidden: probably not on the shelf.` in `--t-sub` `--label-2`, with a small `.btn sm` beside it: `Show them` / `Hide them`. The number is whatever is hidden on the file being read; it was 116 of 435 on 2026-12-27.
   - It always starts hidden on each visit. The choice isn't remembered.
   - The count respects distance and the search box. The line isn't shown when nothing is hidden.
 - A store whose every line is hidden drops out of the list until `Show them`.
@@ -119,7 +123,7 @@ On every **visible, in-stock** line, a quiet text button after the since-line: `
 ## iPhone app (`StockView.swift`, `StockStoreView.swift`)
 
 - The same hiding, with the same reason words.
-- One row at the top of the list: `249 hidden: probably not on the shelf.` with a `Show them` / `Hide them` button (`.subheadline`, `.secondary`).
+- One row at the top of the list: `116 hidden: probably not on the shelf.` with a `Show them` / `Hide them` button (`.subheadline`, `.secondary`).
 - Hidden rows when shown: `.opacity(0.6)` on picture and name, a grey `Doubtful` capsule, and the reason as `.footnote` `.secondary`.
 - `Not there?`: a swipe action on in-stock rows (`.swipeActions { Button("Not there") }`, grey tint) plus the same item in the row's context menu. It confirms with `.confirmationDialog("Report it wasn't on the shelf?", …)` and the buttons `Report` / `Cancel`. Signed out: the action opens sign-in.
 
@@ -146,7 +150,7 @@ On every **visible, in-stock** line, a quiet text button after the since-line: `
 
 ## Done when
 
-- [ ] `stock.json` lines carry `rel` per the table, with tests for each rule and the precedence order.
+- [x] `stock.json` lines carry `rel` per [stock-reliability.md](stock-reliability.md), with tests for each rule and the precedence order.
 - [ ] Web and iOS hide doubted lines, show the one `N hidden` line with `Show them` / `Hide them`, and show the exact reason line on each.
 - [ ] Signed-in users can report `Not there?` with the confirm. A second person's report hides the line on the next check.
 - [ ] Lines doubted by our own data never trigger push alerts, and lines doubted only by reports still do.

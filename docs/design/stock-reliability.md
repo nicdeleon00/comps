@@ -1,10 +1,11 @@
 # Stock: how much to trust each "in stock" result
 
 Owner: Web (the stock job). This is the rule book behind the hiding that
-[stock-doubt.md](stock-doubt.md) specifies. That document owns the screens, the words on them and
-the "Not there?" reports; this one owns the rules, where their numbers come from, and what the job
-publishes. Where the two disagree on a rule or a threshold, this one is current: the table in
-stock-doubt.md was written before the history was long enough to measure anything.
+[stock-doubt.md](stock-doubt.md) specifies. That document owns the screens, the words on them, the
+"Not there?" reports and the `sameEverywhere` and `phantomFloor` mechanisms; this one owns the rules,
+where their numbers come from, and what the job publishes. The rules and their thresholds are written
+down here and nowhere else — stock-doubt.md used to carry a table of them too, and it went stale
+within weeks.
 
 ## The problem
 
@@ -142,15 +143,20 @@ file `sameEverywhere` zeroes 211 results — one product reading exactly 5 at al
 catalogue default — and those never reach these rules. `phantomFloor` currently fires on nothing: it
 needs a 10-day stretch and the history is 8.3 days old. Nothing here duplicates either.
 
-The `reports` and `store` rules in stock-doubt.md's table are not part of `rel` today. `reports`
-needs the Supabase function that document specifies; the store-level `suspect` flag already keeps a
-flagged store out of alerts on its own, in `findRestocks`.
+The `reports` and `store` sources of doubt are not part of `rel` today, and stock-doubt.md keeps
+them: `reports` needs the Supabase function that document specifies, and the store-level `suspect`
+flag already keeps a flagged store out of alerts on its own, in `findRestocks`.
 
 ## Keeping it honest
 
 - Every number above was measured, not chosen. When the history gets materially longer, measure
   again: the holds table and the 58% figure are both window-dependent, and `stuckDays` should be
   re-checked against a fresh 95th percentile.
+- The flag counts are a snapshot and drift upwards between runs on their own, because four of the
+  five rules are about duration: results cross the five-day bar as the clock moves. The first live
+  run on these rules, half an hour after the file they were measured on, read 116 of 435 rather than
+  111 of 434 — all five of the difference in `stuck`, none of it in the other rules. Expect that
+  drift; it is not a reason to move a threshold.
 - A rule that flags more than about a quarter of in-stock results is suspect. One that flags half is
   wrong, whatever its reasoning: at that point it is describing the shelf, or us, and not an error.
 - A reason a person cannot check against the row in front of them is not a reason. Every line names
