@@ -48,12 +48,45 @@ test('stuck: the same count for days that never sold down', () => {
   assert.equal(bb.stock[0].rel.ok, true);
 });
 
-test('one: a single unit that never changes for a week', () => {
+test('stuck: a count we have never seen move is not called stuck', () => {
+  // One reading for the whole history. That says our history is nine days old, not that the shelf is
+  // frozen — on the live Dollar General file this condition is what keeps the rule off 252 results.
+  const unseen = docWith([['dg:2', 'tin', { qty: 4 }]]);
+  scoreReliability(unseen, { series: { 'dg:2|tin': [[t(9), 4]] } });
+  assert.equal(unseen.stock[0].rel.ok, true);
+  // The same nine days, once we have watched the count arrive.
+  const seen = docWith([['dg:2', 'tin', { qty: 4 }]]);
+  scoreReliability(seen, { series: { 'dg:2|tin': [[t(11), 0], [t(9), 4]] } });
+  assert.equal(seen.stock[0].rel.why, 'Same count (4) for 9 days, never sold down');
+  // And a count with no history at all is not judged either.
+  const blank = docWith([['dg:2', 'tin', { qty: 4 }]]);
+  scoreReliability(blank, { series: {} });
+  assert.equal(blank.stock[0].rel.ok, true);
+});
+
+test('stuck: a count that did sell down inside the stretch is believed', () => {
+  // Came in at 9, sold down to 6 six days ago: the shelf moves here, so the hold is not suspicious.
+  const doc = docWith([['dg:2', 'tin', { qty: 6 }]]);
+  scoreReliability(doc, { series: { 'dg:2|tin': [[t(12), 0], [t(11), 9], [t(6), 6]] } });
+  assert.equal(doc.stock[0].rel.ok, true);
+});
+
+test('one: a single unit that never changes', () => {
   // It sold down to 1 (so not "stuck"), then sat there for 8 days.
   const history = { series: { 'dg:3|box': [[t(12), 5], [t(8), 1]] } }; // sold down, so not "stuck"
   const doc = docWith([['dg:3', 'box']]);
   scoreReliability(doc, history);
   assert.equal(doc.stock[0].rel.why, 'Shows 1 on hand for 8 days');
+
+  // A 1 is judged on one reading, unlike a larger count: it is not a number a shelf rests at.
+  const unseen = docWith([['dg:3', 'box']]);
+  scoreReliability(unseen, { series: { 'dg:3|box': [[t(6), 1]] } });
+  assert.equal(unseen.stock[0].rel.why, 'Shows 1 on hand for 6 days');
+
+  // Four days at 1 is inside what we have watched real single units do before they go.
+  const fresh = docWith([['dg:3', 'box']]);
+  scoreReliability(fresh, { series: { 'dg:3|box': [[t(12), 5], [t(4), 1]] } });
+  assert.equal(fresh.stock[0].rel.ok, true);
 });
 
 test('flapping: back in stock again and again within a few days', () => {
@@ -66,8 +99,8 @@ test('flapping: back in stock again and again within a few days', () => {
   assert.match(doc.stock[0].rel.why, /^In and out of stock 5 times in 3 days$/);
 });
 
-test('vanishing: a store whose new items are mostly gone by the next check', () => {
-  const quick = (k) => [[t(k), 0], [t(k - 0.5), 3], [t(k - 0.5) + 15 * 60_000, 0]];
+test('vanishing: a store whose new items are gone again within a day', () => {
+  const quick = (k) => [[t(k), 0], [t(k - 0.5), 3], [t(k - 0.5) + 14 * H, 0]];
   const history = { series: {
     'dg:5|a': quick(9), 'dg:5|b': quick(7), 'dg:5|c': quick(5),
     'dg:5|d': [[t(3), 0], [t(0, 2), 4]], // in stock now, at the same store
@@ -76,18 +109,39 @@ test('vanishing: a store whose new items are mostly gone by the next check', () 
   assert.deepEqual([...vanishingStores(history).keys()], ['dg:5']);
   const doc = docWith([['dg:5', 'd']]);
   scoreReliability(doc, history);
-  assert.equal(doc.stock[0].rel.why, 'At this store, 3 of 3 items that showed up were gone by the next check');
+  assert.equal(doc.stock[0].rel.why, 'Items here vanish within a day (3 of 3)');
 });
 
-test('Best Buy "low stock" that lasts over a week', () => {
+test('vanishing: a store whose items last more than a day keeps its results', () => {
+  // Same shape, but each arrival stayed two days before it read 0. That is a shelf, not a glitch.
+  const slow = (k) => [[t(k), 0], [t(k - 0.5), 3], [t(k - 2.5), 0]];
+  const history = { series: { 'dg:7|a': slow(9), 'dg:7|b': slow(7), 'dg:7|c': slow(5), 'dg:7|d': [[t(3), 0], [t(0, 2), 4]] } };
+  assert.equal(vanishingStores(history).size, 0);
+  const doc = docWith([['dg:7', 'd']]);
+  scoreReliability(doc, history);
+  assert.equal(doc.stock[0].rel.ok, true);
+});
+
+test('vanishing: one or two quick arrivals are not a pattern', () => {
+  const quick = (k) => [[t(k), 0], [t(k - 0.5), 3], [t(k - 0.5) + 2 * H, 0]];
+  assert.equal(vanishingStores({ series: { 'dg:8|a': quick(9), 'dg:8|b': quick(7) } }).size, 0);
+});
+
+test('"low stock" that lasts over a week, on a chain that reports no count', () => {
   const doc = docWith([['bestbuy:7', 'upc', { low: true, since: t(9), qty: null }], ['bestbuy:8', 'upc', { low: true, since: t(2), qty: null }]]);
   scoreReliability(doc, { series: {} });
   assert.equal(doc.stock[0].rel.why, '"Low stock" for 9 days');
   assert.equal(doc.stock[1].rel.ok, true);
+
+  // Dollar General's "low" is our own reading of its count, so it is left to the count rules. Judging
+  // it here would punish the same evidence twice.
+  const dg = docWith([['dg:7', 'tin', { low: true, since: t(9), qty: 2 }]]);
+  scoreReliability(dg, { series: { 'dg:7|tin': [[t(9), 2]] } });
+  assert.equal(dg.stock[0].rel.ok, true);
 });
 
 test('two patterns at once score lower; sold-out entries get no flag', () => {
-  const history = { series: { 'dg:9|tin': [[t(9), 1]] } }; // stuck and one
+  const history = { series: { 'dg:9|tin': [[t(12), 0], [t(9), 1]] } }; // stuck and one
   const doc = docWith([['dg:9', 'tin']]);
   doc.stock.push({ s: 'dg:9', p: 'old', in: false, low: false, qty: null, since: t(1), rel: { ok: false } });
   scoreReliability(doc, history);

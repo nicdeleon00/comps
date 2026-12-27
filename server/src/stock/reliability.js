@@ -3,29 +3,37 @@
 // Store systems often show stock that isn't on the shelf. Each rule below is one plain pattern we
 // can point at, so every flagged result carries a reason a person can check:
 //
-//   stuck     the same count for a week, and it has never gone down (real stock sells)
-//   one       a count of 1 that hasn't changed for a week (the classic "ghost" unit)
+//   stuck     a count we watched arrive and then sit still for days, never going down
+//   one       a count of 1 that hasn't changed for days (the classic "ghost" unit)
 //   flapping  in and out of stock again and again within a few days
-//   vanishing a store whose new "in stock" items are mostly gone again by the next check
-//   lowForever  Best Buy has said "low stock" for over a week
+//   vanishing a store whose new "in stock" items are mostly gone again within a day
+//   lowForever  a chain that reports "low stock" without a count has said it for over a week
 //   phantomFloor  a count the store never goes below, so that count was never on the shelf
 //   sameEverywhere  one count at nearly every store carrying a product: a default, not a count
 //
 // Each result gets rel: { ok, score (0–1, 1 = nothing odd), why (one line, null when ok) }.
 // A result is unreliable (ok: false) when any rule hits. Unreliable results don't trigger alerts
 // and are hidden on the website by default.
+//
+// Every threshold below was measured against the real history rather than chosen: see
+// docs/design/stock-reliability.md for the counts each rule flags on the live file.
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 
 export const RULES = {
-  stuckDays: 7, // a week without a single sale (3 days flagged half of all Dollar General results)
-  oneDays: 7,
+  // Across every count-hold the history has measured end to end, 95% finished inside 3.6 days and
+  // the longest was 7.8 days. Five days is past that, whatever the count.
+  stuckDays: 5,
+  // No count of 1 we have watched has ever held longer than 4.9 days before it moved.
+  oneDays: 5,
   flapWindowDays: 3,
   flapTimes: 3, // times it came back in stock within the window
-  vanishWithin: 2 * HOUR, // "by the next check": checks run every 15 minutes, with some slack
+  // "Gone again within a day": the median gap from a count appearing to it reading 0 is 31 hours,
+  // so the two-hour window this started with described nothing the history still keeps.
+  vanishWithin: 24 * HOUR,
   vanishMinAppearances: 3,
-  vanishShare: 0.6,
+  vanishShare: 0.8,
   lowDays: 7,
   floorWindowDays: 45, // how far back to look for the resting count
   floorDays: 10, // and how long the stretch has to be before we believe it
@@ -50,8 +58,17 @@ function appearances(pts) {
 /** When the count last changed: the later of the history's last point and when the entry got to how it is (stock.json's since). */
 const changedAt = (pts, since) => Math.max(pts.at(-1)?.[0] ?? 0, since ?? 0);
 
+/**
+ * A count that sits still.
+ *
+ * Only for a store+product whose count we have actually seen change at least once: a series with a
+ * single reading tells us the feed has shown one number for as long as we have been watching, which
+ * is as much a fact about the age of our history as about the shelf. Without that condition the rule
+ * flagged 252 of 434 live Dollar General results, and a rule that hides more than half the shelf is
+ * not telling anyone anything. Once we have watched one change, a long hold is the row's own habit.
+ */
 export function stuck(pts, now, exact, since) {
-  if (!exact || pts.length === 0) return null;
+  if (!exact || pts.length < 2) return null;
   const last = pts.at(-1);
   const at = changedAt(pts, since);
   if (!(last[1] > 0) || now - at < RULES.stuckDays * DAY) return null;
@@ -62,6 +79,14 @@ export function stuck(pts, now, exact, since) {
   return `Same count (${last[1]}) for ${plural(days(now - at), 'day')}, never sold down`;
 }
 
+/**
+ * A count of 1 that never moves.
+ *
+ * Unlike `stuck` this judges a single reading too, and on purpose: a 1 is not a count a shelf rests
+ * at. Of the 52 readings of 1 the history has watched to a conclusion, 51 dropped, half of them
+ * inside a day, and none held past 4.9 days. It is also a narrow claim — 40 of 434 live results — so
+ * it stays informative where "the count hasn't moved" on its own would not.
+ */
 export function one(pts, now, exact, since) {
   if (!exact || pts.length === 0) return null;
   const last = pts.at(-1);
@@ -70,6 +95,14 @@ export function one(pts, now, exact, since) {
   return `Shows 1 on hand for ${plural(days(now - at), 'day')}`;
 }
 
+/**
+ * In and out of stock over and over.
+ *
+ * This fires on nothing in the current history, because the blink fix (history.js) already drops the
+ * empty answer that is answered again at the next check, which was most of what flapping meant here.
+ * It stays as the guard for the kind the blink fix leaves alone: a row that really does sell out and
+ * come back, at a different count or after a longer gap, several times in three days.
+ */
 export function flapping(pts, now) {
   const since = now - RULES.flapWindowDays * DAY;
   const back = appearances(pts).filter((i) => pts[i][0] >= since).length;
@@ -77,7 +110,14 @@ export function flapping(pts, now) {
   return `In and out of stock ${plural(back, 'time')} in ${RULES.flapWindowDays} days`;
 }
 
-/** Per store: share of its new in-stock items that were gone again by the next check. */
+/**
+ * Per store: the share of its new in-stock items that were gone again within a day.
+ *
+ * Some stores never really hold what their system says arrived. Of 840 arrivals the history has
+ * watched to a conclusion, 679 later read 0, the median of those after 31 hours — so "by the next
+ * check", fifteen minutes, described a pattern the blink fix has already taken out of the history.
+ * A day is the gap the surviving pattern actually has, and it still singles out 17 stores of 211.
+ */
 export function vanishingStores(history) {
   const per = new Map();
   for (const [key, pts] of Object.entries(history?.series ?? {})) {
@@ -94,7 +134,7 @@ export function vanishingStores(history) {
   const out = new Map();
   for (const [store, s] of per) {
     if (s.seen >= RULES.vanishMinAppearances && s.gone / s.seen >= RULES.vanishShare) {
-      out.set(store, `At this store, ${s.gone} of ${s.seen} items that showed up were gone by the next check`);
+      out.set(store, `Items here vanish within a day (${s.gone} of ${s.seen})`);
     }
   }
   return out;
@@ -193,8 +233,16 @@ export function applyPhantomFloors(doc, history, now = doc.updatedAt) {
   return changed;
 }
 
-export function lowForever(entry, now, chain) {
-  if (chain !== 'bestbuy' || !entry.low || !entry.since || now - entry.since < RULES.lowDays * DAY) return null;
+/**
+ * "Low stock" that never ends.
+ *
+ * Only for a chain that says "low stock" instead of a count, which is what Best Buy's API gives.
+ * Dollar General reports a number and we derive `low` from it ourselves (qty <= 2, see
+ * dollargeneral.js), so judging its 92 low results here would only restate `stuck` and `one` in
+ * different words and double the penalty on the same evidence.
+ */
+export function lowForever(entry, now, exact) {
+  if (exact || !entry.low || !entry.since || now - entry.since < RULES.lowDays * DAY) return null;
   return `"Low stock" for ${plural(days(now - entry.since), 'day')}`;
 }
 
@@ -207,7 +255,7 @@ export function scoreReliability(doc, history, now = doc.updatedAt) {
     const chain = e.s.split(':')[0];
     const exact = Boolean(doc.chains?.[chain]?.exact);
     const pts = seriesOf(history, `${e.s}|${e.p}`);
-    const reasons = [stuck(pts, now, exact, e.since), one(pts, now, exact, e.since), flapping(pts, now), vanishing.get(e.s) ?? null, lowForever(e, now, chain)].filter(Boolean);
+    const reasons = [stuck(pts, now, exact, e.since), one(pts, now, exact, e.since), flapping(pts, now), vanishing.get(e.s) ?? null, lowForever(e, now, exact)].filter(Boolean);
     // Each pattern takes a share off; two or more together leave little.
     const score = Math.round(Math.max(0, 1 - 0.45 * reasons.length) * 100) / 100;
     e.rel = { ok: reasons.length === 0, score, why: reasons[0] ?? null };
