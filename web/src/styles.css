@@ -621,3 +621,16 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
     transform: translateY(-50%); height: 44px;
   }
 }
+
+/* The home mark is the smallest tappable thing on a phone: a bare 24 px logo, under even the 28 px
+   the rest of the bar had before #234 gave it a target. Same treatment as everything else there —
+   the mark keeps the size it is drawn at and a transparent ::after carries the target to 44.
+   Widened as well as heightened here, which #234 deliberately did not do: that rule covered chips
+   sitting shoulder to shoulder in scrolling rows, where a wider target steals a neighbour's tap.
+   This one is alone at the start of the bar, with the page edge on its left and the title — which
+   is not tappable — on its right. Replaces an inline `color` that duplicated what .btn already sets. */
+.mobile-top .home-mark { position: relative; display: inline-flex; align-items: center; color: var(--label); }
+.mobile-top .home-mark::after {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 44px; height: 44px;
+}
