@@ -103,7 +103,10 @@ export function AreaChart({ points, height = 240, tone = 'auto', step = false, o
 
   const xLabels = useMemo(() => {
     if (points.length < 2) return [];
-    const idx = [0, Math.floor((points.length - 1) / 2), points.length - 1];
+    // With exactly two points the middle index is the first one, so the same date was drawn twice,
+    // one label on top of the other: a sealed product two days into its history read "Dec 26" over
+    // "Dec 26". Two points get two labels.
+    const idx = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])];
     const long = (Date.parse(points[points.length - 1].d) - Date.parse(points[0].d)) / 864e5 > 300;
     return idx.map((i) => ({ i, t: xLabel(points[i].d, long) }));
   }, [points]);
