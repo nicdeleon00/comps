@@ -4,8 +4,15 @@ import { compsCsv } from './csv';
 import { get } from './api';
 import { loadSales } from './sales';
 
-const FIELDS = ['id', 'cardId', 'name', 'setName', 'number', 'variant', 'grader', 'grade', 'condition', 'quantity',
-  'costBasis', 'acquiredAt', 'notes', 'createdAt', 'updatedAt', 'value', 'total', 'image'] as const;
+// Everything a copy IS, not what it is currently worth. `value` and `total` are a snapshot of the
+// day's prices and come back on their own; the rest cannot be worked out again from anything else,
+// so leaving one out loses it for good. `game`, `sealedType`, `language`, `customValue` and
+// `binderId` were missing here — a Chinese card came back as an English one priced off the market
+// instead of at the value you typed, and every card came back in Main whatever binder you filed it
+// in. Add a field to Holding that a person can set, and it belongs in this list.
+const FIELDS = ['id', 'cardId', 'game', 'name', 'setName', 'number', 'variant', 'grader', 'grade', 'condition', 'quantity',
+  'costBasis', 'acquiredAt', 'notes', 'createdAt', 'updatedAt', 'language', 'customValue', 'binderId', 'sealedType',
+  'value', 'total', 'image'] as const;
 
 function save(name: string, type: string, text: string) {
   const a = document.createElement('a');
