@@ -365,5 +365,6 @@ final class CollectionSync {
         lastSync = nil
         lastError = nil
         count = nil
+        GiftCount.shared.clear()
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// Sales, gifts and shared wishlists (the same tables and database functions the website uses).
 struct Sale: Codable, Identifiable, Hashable {
@@ -114,4 +115,27 @@ enum CollectorAPI {
             _ = try await account.rest("wish_marks?owner=eq.\(owner)&card_key=eq.\(key)&by_user=eq.\(account.userID ?? "")", method: "DELETE")
         }
     }
+}
+
+/// How many cards are waiting for you to accept.
+///
+/// A gift nobody knows about is a gift nobody accepts, so the Collectors tab carries the count the
+/// way Mail carries unread post. Kept in one place so the badge and the list never disagree: the
+/// list refreshes it after every answer, and the app refreshes it whenever it comes forward.
+@MainActor
+@Observable
+final class GiftCount {
+    static let shared = GiftCount()
+
+    private(set) var waiting = 0
+
+    /// Only cards coming to you. Your own offers, still unanswered, are not news.
+    func refresh() async {
+        guard Account.shared.isSignedIn, let me = Account.shared.userID else { waiting = 0; return }
+        guard let open = try? await CollectorAPI.gifts() else { return }
+        waiting = open.filter { $0.toUser == me }.count
+    }
+
+    /// After signing out there is nobody to be waiting for.
+    func clear() { waiting = 0 }
 }
