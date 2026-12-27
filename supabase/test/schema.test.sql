@@ -529,4 +529,17 @@ end $$;
 reset role;
 delete from public.holdings where id in ('55555555-5555-5555-5555-555555555555', '66666666-6666-6666-6666-666666666666');
 
+-- Sales: yours alone.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+insert into public.sales (id, card_id, name, quantity, price, sold_at) values ('99999999-0000-4000-8000-000000000001', 'tcg:1', 'Pikachu', 1, 5, '2026-12-27');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+do $$ begin
+  if exists (select 1 from public.sales) then raise exception 'saw someone else''s sales'; end if;
+  update public.sales set price = 0;
+  if found then raise exception 'changed someone else''s sale'; end if;
+end $$;
+reset role;
+delete from public.sales;
+
 select 'all schema tests passed' as result;
