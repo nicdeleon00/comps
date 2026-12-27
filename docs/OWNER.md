@@ -145,7 +145,7 @@ The app and the extension point at this site by default. In the app, scan the co
 
 | Secret | Cost | Adds |
 |---|---|---|
-| `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | free ([eBay developers](https://developer.ebay.com/my/keys), production keyset) | Live eBay listings, the strongest "underpriced" signal. |
+| `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | free ([eBay developers](https://developer.ebay.com/my/keys), production keyset) | Live eBay listings, the strongest "underpriced" signal. Steps: [docs/EBAY.md](EBAY.md). |
 
 **Accounts and shared Marketplace deals** run on a free [Supabase](https://supabase.com) project:
 
