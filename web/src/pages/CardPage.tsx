@@ -16,7 +16,7 @@ import { useListings } from '../lib/marketplace';
 import { whoOwns, type Owner } from '../lib/trade';
 import { accountsEnabled, currentUser } from '../lib/supabase';
 import { SealedProductPage } from './Sealed';
-import { doubtfulFrom } from '../lib/priceDoubt';
+import { doubtfulFrom, confidenceLabel } from '../lib/priceDoubt';
 
 const RANGES = [
   { value: '30', label: '1M' },
@@ -26,12 +26,6 @@ const RANGES = [
   { value: '0', label: 'All' },
 ];
 const LADDER: (keyof Grades | 'raw')[] = ['raw', 'g7', 'g8', 'g9', 'g95', 'psa10', 'bgs10', 'cgc10', 'sgc10'];
-
-function confidenceLabel(c: number | null | undefined, n: number) {
-  if (c == null) return '';
-  const word = c >= 0.8 ? 'High confidence' : c >= 0.6 ? 'Good confidence' : 'Thin data';
-  return `${word} · ${n} source${n === 1 ? '' : 's'}`;
-}
 
 function Ladder({ v }: { v: VariantDetail }) {
   const rows = LADDER.map((k) => ({ k, value: k === 'raw' ? v.price : v.grades?.[k] ?? null })).filter((r) => r.value != null) as { k: string; value: number }[];
@@ -373,7 +367,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
                 </>}
               </div>
               {series === 'raw' && !scrub && usual != null && <p class="price-doubt" role="note">This price moved much further than usual: it was around {money(usual)}. Check recent sales before buying or selling on it.</p>}
-              {series === 'raw' && <div class="price-meta">{confidenceLabel(v.confidence, v.sources.length)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}{newest(v) ? ` · updated ${ago(newest(v))}` : ''}</div>}
+              {series === 'raw' && <div class="price-meta">{confidenceLabel(v.confidence, v.sources.length, usual != null && !scrub)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}{newest(v) ? ` · updated ${ago(newest(v))}` : ''}</div>}
               {size?.other && <SizeLink other={size.other} jumbo={jumbo} />}
             </div>
           )}

@@ -14,3 +14,17 @@ export function doubtfulFrom(history: { d: string; v: number }[], price: number 
   if (Math.max(price, usual) < 10) return null;
   return price > usual * 3 || price < usual / 3 ? usual : null;
 }
+
+/**
+ * How much to trust the number above.
+ *
+ * `doubtful` wins over the score. The score counts sources and how fresh they are, so a single
+ * source repeating one odd price all week still reads as high confidence — which is exactly when
+ * the note below says the price moved further than we believe. Saying both at once tells the
+ * reader nothing, so when we doubt the price we say that instead.
+ */
+export function confidenceLabel(c: number | null | undefined, n: number, doubtful = false) {
+  if (c == null) return '';
+  const word = doubtful ? 'Price in doubt' : c >= 0.8 ? 'High confidence' : c >= 0.6 ? 'Good confidence' : 'Thin data';
+  return `${word} · ${n} source${n === 1 ? '' : 's'}`;
+}
