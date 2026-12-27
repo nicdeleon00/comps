@@ -4,9 +4,9 @@ import { money, cardApi, isJumbo } from '../lib/format';
 import type { CardDetail, Holding, Grades } from '../lib/types';
 import { Sheet, Segmented, Field, MoneyInput, toast } from './ui';
 import { Thumb } from './Thumb';
+import { GiveCard } from './Gifts';
 import { openPalette } from './Palette';
 import { useBinders, binderOf, lastBinder, MAIN } from '../lib/binders';
-import { GiveCard } from './Gifts';
 
 const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC'];
 const GRADES = ['10', '9.5', '9', '8.5', '8', '7', '6', '5'];

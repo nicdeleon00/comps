@@ -200,6 +200,34 @@ do $$ declare m record; begin
   if m.user_id <> '00000000-0000-0000-0000-00000000000b' or m.they_have <> 1 or m.they_want <> 1 then raise exception 'match wrong: %', row_to_json(m); end if;
 end $$;
 
+-- Giving a card: nothing moves until the other person accepts.
+update public.traders set share_collection = true where user_id = '00000000-0000-0000-0000-00000000000b';
+insert into public.holdings (id, user_id, card_id, name, quantity, cost, notes, created_at, updated_at)
+  values ('77777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-00000000000a', 'tcg:77', 'Gift', 3, 4, 'private', 1, 1);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.give_card('77777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-00000000000b', 2);
+do $$ declare g uuid; begin
+  select id into g from public.gifts;
+  begin perform public.answer_gift(g, 'accepted'); raise exception 'the giver accepted their own gift';
+  exception when others then if sqlerrm <> 'Not allowed' then raise; end if; end;
+  begin perform public.give_card('77777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-00000000000b', 2); raise exception 'promised more than they have';
+  exception when others then if sqlerrm not like 'You don%' then raise; end if; end;
+  begin insert into public.gifts (from_user, to_user, holding_id, card_id, name, quantity) values (auth.uid(), auth.uid(), gen_random_uuid(), 'x', 'x', 1); raise exception 'wrote a gift directly';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select public.answer_gift((select id from public.gifts), 'accepted');
+reset role;
+do $$ declare r record; begin
+  if (select quantity from public.holdings where id = '77777777-7777-7777-7777-777777777777') <> 1 then raise exception 'giver should keep one'; end if;
+  select * into r from public.holdings where user_id = '00000000-0000-0000-0000-00000000000b' and card_id = 'tcg:77';
+  if r.quantity <> 2 or r.cost <> 4 or r.notes is not null then raise exception 'gift copied wrong: %', row_to_json(r); end if;
+end $$;
+delete from public.holdings where card_id = 'tcg:77';
+delete from public.gifts;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+
 -- A offers Charizard + $10 for B's Umbreon. Cards are cleaned (extra fields dropped).
 do $$ declare new_id uuid; o record; begin
   new_id := public.make_offer('00000000-0000-0000-0000-00000000000b',
@@ -520,32 +548,5 @@ do $$ begin
 end $$;
 reset role;
 delete from public.holdings where id in ('55555555-5555-5555-5555-555555555555', '66666666-6666-6666-6666-666666666666');
-
--- Giving a card: nothing moves until the other person accepts.
-update public.traders set share_collection = true where user_id = '00000000-0000-0000-0000-00000000000b';
-insert into public.holdings (id, user_id, card_id, name, quantity, cost, notes, created_at, updated_at)
-  values ('77777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-00000000000a', 'tcg:77', 'Gift', 3, 4, 'private', 1, 1);
-select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
-select public.give_card('77777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-00000000000b', 2);
-do $$ declare g uuid; begin
-  select id into g from public.gifts;
-  begin perform public.answer_gift(g, 'accepted'); raise exception 'the giver accepted their own gift';
-  exception when others then if sqlerrm <> 'Not allowed' then raise; end if; end;
-  begin perform public.give_card('77777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-00000000000b', 2); raise exception 'promised more than they have';
-  exception when others then if sqlerrm not like 'You don%' then raise; end if; end;
-  begin insert into public.gifts (from_user, to_user, holding_id, card_id, name, quantity) values (auth.uid(), auth.uid(), gen_random_uuid(), 'x', 'x', 1); raise exception 'wrote a gift directly';
-  exception when insufficient_privilege then null; end;
-end $$;
-reset role;
-select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
-select public.answer_gift((select id from public.gifts), 'accepted');
-reset role;
-do $$ declare r record; begin
-  if (select quantity from public.holdings where id = '77777777-7777-7777-7777-777777777777') <> 1 then raise exception 'giver should keep one'; end if;
-  select * into r from public.holdings where user_id = '00000000-0000-0000-0000-00000000000b' and card_id = 'tcg:77';
-  if r.quantity <> 2 or r.cost <> 4 or r.notes is not null then raise exception 'gift copied wrong: %', row_to_json(r); end if;
-end $$;
-delete from public.holdings where card_id = 'tcg:77';
-delete from public.gifts;
 
 select 'all schema tests passed' as result;
