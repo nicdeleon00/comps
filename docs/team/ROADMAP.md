@@ -13,7 +13,6 @@ Ordered by what matters most to someone who collects and sells.
 5. **A shared wishlist** the other person can see, with a quiet "handled" mark.
 6. **iPhone catch-up:** the Together view, sale list, and sealed CSV import.
 7. **Sealed polish:** the chart once history builds, and a Sealed section in Master Sets or Sets.
-8. **Live eBay listings in Deals** (needs free eBay developer keys from the owner).
 
 ## Now (Collectr parity, pro-level)
 
