@@ -865,3 +865,15 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .together-tiles { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom: var(--s-4, 16px); }
 .together-row { grid-template-columns: auto minmax(0, 1fr) auto; }
 .together-set { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* Scrubbing the collection chart used to unmount today's figures — the tiles, the profit line, the
+   movers. That collapsed the block above the chart by about 130px, so the chart slid up out from
+   under the pointer, which ended the hover, which brought everything back: a flashing, jumping
+   loop. They stay in place now and just step back while you read a past day off the chart. */
+.portfolio.scrubbing .price-meta,
+.portfolio.scrubbing .stat-tiles,
+.portfolio.scrubbing .gain-line,
+.portfolio.scrubbing .paid-note,
+.portfolio.scrubbing .movers { opacity: 0.4; }
+.price-meta, .stat-tiles, .gain-line, .paid-note, .movers { transition: opacity 90ms linear; }
+@media (prefers-reduced-motion: reduce) { .price-meta, .stat-tiles, .gain-line, .paid-note, .movers { transition: none; } }

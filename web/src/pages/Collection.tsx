@@ -181,11 +181,11 @@ export function CollectionPage() {
 
       {s && data && data.items.length > 0 && (
         <>
-          <div class="portfolio">
+          <div class={`portfolio${scrub ? ' scrubbing' : ''}`}>
             <div class="price-block flush">
               <div class="price-label binder-label">
                 <span>{scrub ? scrub.d : current ? `${current.name} value` : 'Collection value'}</span>
-                {current && !scrub && <button class="btn icon sm" aria-label="Binder options" onClick={() => setBinderSheet('edit')}>⋯</button>}
+                {current && <button class="btn icon sm" aria-label="Binder options" onClick={() => setBinderSheet('edit')}>⋯</button>}
               </div>
               <div class="price-big"><Counter value={shown} /></div>
               <div class="price-deltas">
@@ -194,15 +194,15 @@ export function CollectionPage() {
                   <Delta value={s.change7dPct} /><span class="muted">{s.change7dSince ? `since ${shortDate(s.change7dSince)}` : 'this week'}</span>
                 </>}
               </div>
-              {!scrub && sealed.unpriced > 0 && (
+              {sealed.unpriced > 0 && (
                 <div class="price-meta">{sealed.unpriced === 1 ? '1 sealed item has no market price and isn’t counted.' : `${sealed.unpriced.toLocaleString()} sealed items have no market price and aren’t counted.`}</div>
               )}
-              {!scrub && nmFallbackCount > 0 && (
+              {nmFallbackCount > 0 && (
                 <div class="price-meta">
                   {nmFallbackCount === 1 ? '1 played card is' : `${nmFallbackCount.toLocaleString()} played cards are`} valued at Near Mint. There's no price for their condition yet.
                 </div>
               )}
-              {!scrub && (
+              {(
                 <div class="stat-tiles">
                   <div class="stat-tile"><b class="num">{(s.count - sealed.count).toLocaleString()}</b><span>Cards</span></div>
                   <div class="stat-tile"><b class="num">{(s.unique - sealed.rows).toLocaleString()}</b><span>Unique</span></div>
@@ -210,18 +210,18 @@ export function CollectionPage() {
                   {sealed.count > 0 && <div class="stat-tile"><b class="num">{sealed.count.toLocaleString()}</b><span>Sealed</span></div>}
                 </div>
               )}
-              {!scrub && (pl.covered > 0 ? (
+              {(pl.covered > 0 ? (
                 <div class="gain-line">
                   <span class={pl.profit >= 0 ? 'up' : 'down'} data-strong>{signedMoney(pl.profit)} {pl.profit >= 0 ? 'profit' : 'loss'} ({pct(pl.pct, { digits: Math.abs(pl.pct ?? 0) >= 0.1 ? 0 : 1 })})</span><span class="muted">on {money(pl.paid)} paid</span>
                 </div>
               ) : null)}
-              {!scrub && pl.covered < pl.copies && (
+              {pl.covered < pl.copies && (
                 <button class="link-btn paid-note" onClick={() => setPaidOpen(true)}>
                   {pl.covered > 0 ? `Based on ${pl.covered.toLocaleString()} of ${pl.copies.toLocaleString()} cards. Add what you paid →` : 'Add what you paid to see your profit →'}
                 </button>
               )}
             </div>
-            {!scrub && moved.length > 0 && (
+            {moved.length > 0 && (
               <div class="movers">
                 <span class="muted">This week</span>
                 {moved.map(({ h, change }) => (
