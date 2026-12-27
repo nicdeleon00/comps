@@ -43,8 +43,10 @@ struct ScanReviewView: View {
                             Button(role: .destructive) { model.remove(item) } label: { Label("Remove", systemImage: "trash") }
                         }
                         .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                            // The app's accent: green means money went up, nothing else
+                            // (docs/design/system.md, Colour).
                             Button { item.quantity = min(99, item.quantity + 1) } label: { Label("One more", systemImage: "plus") }
-                                .tint(.green)
+                                .tint(.accentColor)
                         }
                         .contextMenu {
                             Button { item.quantity = min(99, item.quantity + 1) } label: { Label("One more copy", systemImage: "plus") }
@@ -505,14 +507,24 @@ private struct CandidateRow: View {
 }
 
 /// Single-scan result: confirm and add.
+///
+/// The same shape as the other two review screens (ScanReviewView, BinderPageView): a way back to
+/// the camera in the bar, and the add button on a band of its own rather than floating over the
+/// list with the rows showing through behind it.
 @MainActor
 struct SingleResultSheet: View {
     @Bindable var item: ScanItem
     var onAdd: () -> Void
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScanItemEditor(item: item)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Keep scanning") { dismiss() }
+                    }
+                }
                 .safeAreaInset(edge: .bottom) {
                     Button(action: onAdd) {
                         Text(item.choice == nil ? "No match" : "Add to Collection · \(Fmt.money(item.unitValue.map { $0 * Double(item.quantity) }))")
@@ -524,6 +536,7 @@ struct SingleResultSheet: View {
                     .disabled(item.choice == nil)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
+                    .background(.bar)
                 }
         }
     }
