@@ -58,8 +58,9 @@ count covers at least **80%** of at least **20** stores carrying it, that count 
 **none of it is real** — unlike a floor, which only takes off what a store never goes below. A store
 reading something else keeps its own count.
 
-On today's file this takes 210 lines out of 685 and leaves 475, flagging exactly one product. The
-reason reads `210 of 210 stores near you show the same 5: that's a default, not a count`.
+It has flagged exactly one product every day since, and takes out as many lines as there are stores
+carrying it: 210 of 685 on 2026-12-23, 211 of 705 on 2026-12-27. The reason reads `211 of 211 stores
+near you show the same 5: that's a default, not a count`.
 
 ## The standing count (a phantom floor)
 
