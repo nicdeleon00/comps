@@ -452,6 +452,45 @@ $$;
 revoke execute on function public.trader_collection(uuid) from public;
 grant execute on function public.trader_collection(uuid) to authenticated;
 
+-- Who else already owns this card.
+--
+-- The point is the shop: you are holding a card, and you want to know whether the person you
+-- collect with already has it before you buy it. Same contract as trader_collection() — only
+-- people who turned sharing on, only for someone signed in — and it tells you strictly less than
+-- that function already would, since anyone who can read their whole collection can see this too.
+create or replace function public.who_owns(card text) returns table (
+  user_id uuid, handle text, name text, quantity integer)
+  language sql stable security definer set search_path = public as $$
+  select h.user_id, t.handle, t.name, sum(h.quantity)::int
+  from holdings h join traders t on t.user_id = h.user_id
+  where h.card_id = card
+    and t.share_collection
+    and not h.deleted
+    and h.user_id <> auth.uid()
+    and auth.uid() is not null
+  group by h.user_id, t.handle, t.name
+  having sum(h.quantity) > 0
+  order by t.handle
+  limit 50
+$$;
+revoke execute on function public.who_owns(text) from public;
+grant execute on function public.who_owns(text) to authenticated;
+
+-- Traders worth a look: who has cards you want, and who wants cards you have (on trade lists).
+create or replace function public.trade_matches() returns table (user_id uuid, they_have integer, they_want integer)
+  language sql stable security definer set search_path = public as $$
+  with mine as (select kind, card_id from trade_cards where user_id = auth.uid()),
+  theirs as (select c.user_id, c.kind, c.card_id from trade_cards c where c.user_id <> auth.uid())
+  select t.user_id,
+         count(distinct t.card_id) filter (where t.kind = 'have' and exists (select 1 from mine m where m.kind = 'want' and m.card_id = t.card_id))::int,
+         count(distinct t.card_id) filter (where t.kind = 'want' and exists (select 1 from mine m where m.kind = 'have' and m.card_id = t.card_id))::int
+  from theirs t
+  group by t.user_id
+  having count(*) filter (where exists (select 1 from mine m where m.card_id = t.card_id and m.kind <> t.kind)) > 0
+$$;
+revoke execute on function public.trade_matches() from public;
+grant execute on function public.trade_matches() to authenticated;
+
 -- ---------------------------------------------------------------- giving a card
 -- "Give this to them": the card moves only when the other person accepts, in one transaction, keeping
 -- what it cost. The row stays as the line in both histories. Notes and binder stay behind.
@@ -527,45 +566,6 @@ begin
 end $$;
 revoke execute on function public.answer_gift(uuid, text) from public, anon;
 grant execute on function public.answer_gift(uuid, text) to authenticated;
-
--- Who else already owns this card.
---
--- The point is the shop: you are holding a card, and you want to know whether the person you
--- collect with already has it before you buy it. Same contract as trader_collection() — only
--- people who turned sharing on, only for someone signed in — and it tells you strictly less than
--- that function already would, since anyone who can read their whole collection can see this too.
-create or replace function public.who_owns(card text) returns table (
-  user_id uuid, handle text, name text, quantity integer)
-  language sql stable security definer set search_path = public as $$
-  select h.user_id, t.handle, t.name, sum(h.quantity)::int
-  from holdings h join traders t on t.user_id = h.user_id
-  where h.card_id = card
-    and t.share_collection
-    and not h.deleted
-    and h.user_id <> auth.uid()
-    and auth.uid() is not null
-  group by h.user_id, t.handle, t.name
-  having sum(h.quantity) > 0
-  order by t.handle
-  limit 50
-$$;
-revoke execute on function public.who_owns(text) from public;
-grant execute on function public.who_owns(text) to authenticated;
-
--- Traders worth a look: who has cards you want, and who wants cards you have (on trade lists).
-create or replace function public.trade_matches() returns table (user_id uuid, they_have integer, they_want integer)
-  language sql stable security definer set search_path = public as $$
-  with mine as (select kind, card_id from trade_cards where user_id = auth.uid()),
-  theirs as (select c.user_id, c.kind, c.card_id from trade_cards c where c.user_id <> auth.uid())
-  select t.user_id,
-         count(distinct t.card_id) filter (where t.kind = 'have' and exists (select 1 from mine m where m.kind = 'want' and m.card_id = t.card_id))::int,
-         count(distinct t.card_id) filter (where t.kind = 'want' and exists (select 1 from mine m where m.kind = 'have' and m.card_id = t.card_id))::int
-  from theirs t
-  group by t.user_id
-  having count(*) filter (where exists (select 1 from mine m where m.card_id = t.card_id and m.kind <> t.kind)) > 0
-$$;
-revoke execute on function public.trade_matches() from public;
-grant execute on function public.trade_matches() to authenticated;
 
 -- ---------------------------------------------------------------- share links
 -- A private link to your collection that anyone can open without an account
