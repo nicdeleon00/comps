@@ -4,15 +4,12 @@ The Manager owns this list and keeps it in priority order. The goal: everything 
 
 ## Next, as of 2026-12-27
 
-Everything on the collector and seller list is built and waiting for review: #171 to #175 and #178 to #183.
+Everything on the collector and seller list is built and waiting for review: #171 to #175, #178 to #183 and #185.
 
-Merge order (tested to merge cleanly): #171, #172, #173, #174, #175, #178, #179, #180, #181, #182, #183.
-#173, #179, #180 and #181 change the database: run `apply-schema` after merging them.
+Merge order (tested to merge cleanly): #171, #172, #173, #174, #175, #178, #179, #180, #181, #182, #183, #185.
+#173, #179, #180 and #181 change the database: back up and run `apply-schema` after merging them, and before the iPhone build that needs them (#185) if possible.
 
-Still open afterwards:
-- Sales and gifts on the iPhone, and the shared wishlist there.
-- Include sales in the backup download.
-- A Sets tab in the iPhone's Together view.
+Once they're all live: write the owner one summary (what went live, what's still open), and send one phone ping.
 
 ## Now (Collectr parity, pro-level)
 
