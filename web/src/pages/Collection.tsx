@@ -97,7 +97,7 @@ export function CollectionPage() {
   const paidForLot = async () => {
     const picked = (data?.items ?? []).filter((h) => sel.has(h.id));
     const answer = prompt(`What did you pay for these ${picked.length} entries altogether? It's split by what each card is worth, replacing what's saved on them.`);
-    if (answer == null || answer.trim() === '') return;
+    if (answer == null || !answer.replace(/[$,\s]/g, '')) return; // a lone "$" is not zero
     const split = splitPaid(picked, Number(answer.replace(/[$,]/g, '')));
     if (!split) { toast('Every picked card needs a price to split by, and the amount must be a number.'); return; }
     for (const [id, costBasis] of split) await patch(`/api/collection/${id}`, { costBasis });

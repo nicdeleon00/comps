@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
+import { revealCards } from '../lib/celebrate';
 import { post, invalidate } from '../lib/api';
 import { cardLine } from '../lib/format';
 import { readImport, IMPORT_ERRORS, type FileRow, type Match } from '../lib/csvImport';
@@ -63,6 +64,7 @@ export function ImportSheet({ have, onClose }: { have: Holding[]; onClose: () =>
         })),
       });
       invalidate('/api/');
+      revealCards(toAdd.slice(0, 5).map((x) => x.card?.image));
       toast(`Added ${cards(res.added)}. To undo, use Remove all in History.`);
       close();
     } catch {
