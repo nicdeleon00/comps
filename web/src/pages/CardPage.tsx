@@ -16,6 +16,7 @@ import { useListings } from '../lib/marketplace';
 import { whoOwns, type Owner } from '../lib/trade';
 import { accountsEnabled, currentUser } from '../lib/supabase';
 import { SealedProductPage } from './Sealed';
+import { doubtfulFrom } from '../lib/priceDoubt';
 
 const RANGES = [
   { value: '30', label: '1M' },
@@ -308,6 +309,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
   const first = points[0]?.v;
   const shown = scrub?.v ?? current;
   const rangeChange = first && shown ? shown / first - 1 : null;
+  const usual = d && v ? doubtfulFrom((d.history[v.variant] ?? []).filter((r) => r[1] != null).map((r) => ({ d: r[0], v: r[1] as number })), v.price, new Date().toISOString().slice(0, 10)) : null;
   const watched = d && v ? d.watch.some((w) => w.variant === v.variant) : false;
   const seriesOpts = [{ value: 'raw' as const, label: 'Raw' }];
   if (v?.grades?.g9) seriesOpts.push({ value: 'g9' as any, label: 'PSA 9' });
@@ -370,6 +372,7 @@ export function CardPage({ id, panel = false }: { id: string; panel?: boolean })
                   {series === 'raw' && v.change30d != null && <><Delta value={v.change30d} /><span class="muted">{v.change30dSince ? `since ${shortDate(v.change30dSince)}` : '30 days'}</span></>}
                 </>}
               </div>
+              {series === 'raw' && !scrub && usual != null && <p class="price-doubt" role="note">This price moved much further than usual: it was around {money(usual)}. Check recent sales before buying or selling on it.</p>}
               {series === 'raw' && <div class="price-meta">{confidenceLabel(v.confidence, v.sources.length)}{v.priceLow ? ` · lowest ask ${money(v.priceLow)}` : ''}{newest(v) ? ` · updated ${ago(newest(v))}` : ''}</div>}
               {size?.other && <SizeLink other={size.other} jumbo={jumbo} />}
             </div>
