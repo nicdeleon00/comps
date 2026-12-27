@@ -514,7 +514,9 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .chart { position: relative; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
 .chart svg { overflow: visible; }
 .chart .grid line { stroke: var(--chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
-.chart .axis text { fill: var(--label-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+/* 11 px was off the scale, which puts chart axes on --t-caption. The right-hand pad in Chart.tsx
+   is sized for the widest money label, so it grows with the text. */
+.chart .axis text { fill: var(--label-3); font: var(--t-caption); font-variant-numeric: tabular-nums; }
 .chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .line.draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 1100ms var(--smooth) forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
