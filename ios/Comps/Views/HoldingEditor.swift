@@ -59,7 +59,7 @@ struct HoldingEditor: View {
         _graded = State(initialValue: false)
         _grader = State(initialValue: "PSA")
         _grade = State(initialValue: "10")
-        _condition = State(initialValue: UserDefaults.standard.string(forKey: Pref.scanCondition) ?? "NM")
+        _condition = State(initialValue: variants.first?.variant == "sealed" ? "NM" : UserDefaults.standard.string(forKey: Pref.scanCondition) ?? "NM")
         _quantity = State(initialValue: 1)
         _cost = State(initialValue: "")
         _acquired = State(initialValue: .now)
@@ -144,6 +144,8 @@ struct HoldingEditor: View {
                     }
                 }
 
+                // A sealed box has no language, condition or grade.
+                if variant != "sealed" {
                 Section {
                     Toggle("Chinese card", isOn: $chinese.animation(.snappy))
                 } footer: {
@@ -165,6 +167,7 @@ struct HoldingEditor: View {
                     Text("Condition")
                 } footer: {
                     if isJumbo && !graded { Text("Jumbo cards are tracked raw.") }
+                }
                 }
 
                 Section("Details") {
