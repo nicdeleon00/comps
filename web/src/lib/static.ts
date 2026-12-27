@@ -471,6 +471,8 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
         image: card.image ?? null, variant: it.variant ?? card.variant ?? null, grader: it.grader ?? null, grade: it.grade ?? null,
         condition: it.condition ?? 'NM', quantity: Math.min(999, Math.max(1, Number(it.quantity) || 1)), costBasis: it.costBasis ?? null,
         acquiredAt: it.acquiredAt ?? null, notes: it.notes ?? null, createdAt: now, updatedAt: now, language: it.language ?? null, customValue: it.customValue ?? null,
+        // Set only by a restore: the binder the card was filed in when the backup was written.
+        binderId: it.binderId ?? null,
       });
     }
     saveHoldings([...added, ...allHoldings()], added.map((h) => h.id));
