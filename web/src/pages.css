@@ -851,3 +851,6 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .sealed-actions { margin-top: var(--s-4, 16px); max-width: 320px; }
 .hs-sealed .thumb { aspect-ratio: 1; }
 .hs-sealed .thumb img { object-fit: contain; }
+.together-tiles { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom: var(--s-4, 16px); }
+.together-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.together-set { grid-template-columns: minmax(0, 1fr) auto; }
