@@ -249,7 +249,8 @@ struct HistorySessionView: View {
                         .tint(.primary)
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { Portfolio.remove(h, context: context) } label: { Label("Remove", systemImage: "trash") }
-                            Button { editing = h } label: { Label("Fix", systemImage: "wand.and.stars") }.tint(.indigo)
+                            // The app's one accent, not a system hue (docs/design/system.md, Colour).
+                            Button { editing = h } label: { Label("Fix", systemImage: "wand.and.stars") }.tint(.accentColor)
                         }
                         .contextMenu {
                             Button { editing = h } label: { Label("Fix", systemImage: "wand.and.stars") }

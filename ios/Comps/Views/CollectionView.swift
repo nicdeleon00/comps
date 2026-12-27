@@ -237,7 +237,8 @@ struct CollectionView: View {
                     NavigationLink(value: h) { HoldingRow(holding: h) }
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { withAnimation { Portfolio.remove(h, context: context) } } label: { Label("Delete", systemImage: "trash") }
-                            Button { editing = h } label: { Label("Edit", systemImage: "pencil") }.tint(.indigo)
+                            // The app's one accent, not a system hue (docs/design/system.md, Colour).
+                            Button { editing = h } label: { Label("Edit", systemImage: "pencil") }.tint(.accentColor)
                         }
                         .contextMenu { menu(h) }
                     }

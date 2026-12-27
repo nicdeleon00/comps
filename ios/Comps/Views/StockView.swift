@@ -13,29 +13,21 @@ struct StockView: View {
     @State private var query = ""
     /// Probably-not-there lines are hidden on every visit; this isn't remembered (docs/design/stock-doubt.md).
     @State private var showHidden = Screenshots.flag("-showHidden")
-    @State private var storePath: [StockDoc.Store] = []
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
+    /// The bar, the title and the stack belong to Market, which holds Deals and Stock (MarketView).
     var body: some View {
-        NavigationStack(path: $storePath) {
-            content
-                .navigationTitle("Stock")
-                .navigationDestination(for: StockDoc.Store.self) { s in
-                    let chain = model.doc?.chains[s.chain]
-                    StockStoreView(store: s, chainName: chain?.name ?? s.chain, exact: chain?.exact ?? false,
-                                   names: Dictionary((model.doc?.products ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }))
-                }
-                .topBarButtons()
-        }
-        .task {
-            await model.load()
-            // Screenshot mode opens the first store's history the way a tap would.
-            if Screenshots.flag("-storePage"), let first = model.doc?.stores.first { storePath = [first] }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await model.load() } }
-        }
+        content
+            .navigationDestination(for: StockDoc.Store.self) { s in
+                let chain = model.doc?.chains[s.chain]
+                StockStoreView(store: s, chainName: chain?.name ?? s.chain, exact: chain?.exact ?? false,
+                               names: Dictionary((model.doc?.products ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }))
+            }
+            .task { await model.load() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await model.load() } }
+            }
     }
 
     @ViewBuilder private var content: some View {

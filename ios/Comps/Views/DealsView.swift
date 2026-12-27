@@ -33,15 +33,11 @@ struct DealsView: View {
         return Self.allKinds.filter { $0.0 == nil || $0.0 == kind || present.contains($0.0!) }
     }
 
+    /// The bar, the title and the stack belong to Market, which holds Deals and Stock (see
+    /// MarketView): two stacks inside one tab is what put a control strip above the navigation bar.
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle("Deals")
-                // An inline title: a large title collapsing under the controls bar made the page jump and overlap while scrolling.
-                .navigationBarTitleDisplayMode(.inline)
-                .topBarButtons()
-                .navigationDestination(for: CardSummary.self) { c in CardDetailView(cardID: c.id, preview: c) }
-        }
+        content
+            .navigationDestination(for: CardSummary.self) { c in CardDetailView(cardID: c.id, preview: c) }
     }
 
     /// Kept outside the List: a horizontal chip bar inside a List row fights the list's own vertical scroll.
