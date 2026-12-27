@@ -4,14 +4,10 @@ The Manager owns this list and keeps it in priority order. The goal: everything 
 
 ## Next, as of 2026-12-27
 
-Built and waiting for review: #171 to #175, #178 to #183, #185, #187 and #188.
+Live: #171 to #175, #178, #179, #182, #183, #187, #188.
 
-Merge order (tested to merge cleanly): #171, #172, #173, #174, #175, #178, #179, #180, #181, #182, #183, #185, #187, #188.
-#173, #179, #180 and #181 change the database: back up and run `apply-schema` after merging them.
-
-Once they're all live: write the owner one summary (what went live, what's open), and send one phone ping.
-
-Open after that: eBay listings need the owner's keys (`docs/EBAY.md`); there is no allowed source of sold prices.
+Waiting on Security, then merge in this order: #180 (then `apply-schema`), #181 (then `apply-schema`), #185, #190, #191.
+After #185: sale feedback (`Celebration.shared.sold`) on the iPhone.
 
 ## Now (Collectr parity, pro-level)
 
