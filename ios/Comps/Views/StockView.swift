@@ -135,14 +135,24 @@ struct StockView: View {
         .sheet(isPresented: $filtering) { filters(reach: reach, chips: chips, chains: chains.count) }
     }
 
-    /// How many of the narrowing settings are away from their default. See `FiltersButton`: these are
-    /// kept between visits, so the count is what stops one being set months ago and forgotten.
+    /// How much is being held back from the list: settings that both narrow it and are away from
+    /// their default. These are kept between visits, so the count is what stops one being set months
+    /// ago and forgotten (see `FiltersButton`).
+    ///
+    /// `In stock only` is in neither state: on is its default, and off doesn't narrow the list, it
+    /// widens it. Counting it off said something was being held back when the opposite was true.
     private func active(_ reach: Int) -> Int {
         var n = 0
         if miles > 0 && miles < reach { n += 1 }
         if chain != nil { n += 1 }
-        if !inStockOnly { n += 1 }
         return n
+    }
+
+    /// Whether `Reset` would do anything: anything away from its default, widening included. Not the
+    /// same question as the count — with `In stock only` off and nothing else, the badge is empty but
+    /// there is still something to put back.
+    private func changed(_ reach: Int) -> Bool {
+        active(reach) > 0 || !inStockOnly
     }
 
     /// `By store / By product` and the way into everything else.
@@ -165,7 +175,7 @@ struct StockView: View {
     }
 
     @ViewBuilder private func filters(reach: Int, chips: [(String?, String)], chains: Int) -> some View {
-        FiltersSheet(active: active(reach), reset: { miles = 0; chain = nil; inStockOnly = true }) {
+        FiltersSheet(changed: changed(reach), reset: { miles = 0; chain = nil; inStockOnly = true }) {
             Section {
                 Picker("Distance", selection: Binding(get: { miles > 0 ? min(miles, reach) : reach }, set: { miles = $0 })) {
                     ForEach(Stock.radiusOptions(reach), id: \.self) { Text("\($0) miles").tag($0) }

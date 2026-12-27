@@ -81,17 +81,27 @@ struct DealsView: View {
         .background(.bar)
     }
 
-    /// How many of this pane's narrowing settings are away from their default (see `FiltersButton`).
+    /// How much is being held back from this pane: settings that both narrow it and are away from
+    /// their default (see `FiltersButton`).
+    ///
+    /// Marketplace is always 0, and that is the right answer rather than a gap. `Under value only` is
+    /// on by default, so on is not something you set; off shows *more* listings, not fewer. Either
+    /// way nothing is being held back that you chose to hold back.
     private var activeFilters: Int {
         switch tab {
         case .undervalued, .grading: kind == nil ? 0 : 1
-        case .marketplace: marketDealsOnly ? 0 : 1
-        case .watching: 0
+        case .marketplace, .watching: 0
         }
     }
 
+    /// Whether `Reset` would do anything: anything away from its default, widening included. A wider
+    /// question than the count, so Marketplace can still put `Under value only` back.
+    private var changedFilters: Bool {
+        activeFilters > 0 || !marketDealsOnly
+    }
+
     @ViewBuilder private var filters: some View {
-        FiltersSheet(active: activeFilters, reset: { kind = nil; marketDealsOnly = true }) {
+        FiltersSheet(changed: changedFilters, reset: { kind = nil; marketDealsOnly = true }) {
             switch tab {
             case .marketplace:
                 Section {
