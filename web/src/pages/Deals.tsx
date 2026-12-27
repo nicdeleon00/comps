@@ -104,7 +104,9 @@ export function DealsPage() {
   return (
     <div class="page">
       <Header title="Deals">
-        <span>{mp ? 'Facebook Marketplace listings priced under what the card is worth.' : 'Cards selling for less than they’re worth right now.'}</span>
+        {/* "Selling for" claimed these were sold prices. Every deal on the page is a price somebody
+            is asking, from a listing nobody here has seen. */}
+        <span>{mp ? 'Facebook Marketplace listings priced under what the card is worth.' : 'Cards listed below what they’re worth. Every price here is an asking price, not a sale.'}</span>
       </Header>
 
       <DealsTabs value={mp ? 'marketplace' : 'undervalued'} />
