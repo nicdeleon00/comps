@@ -94,8 +94,10 @@ struct RootView: View {
                 .tag(AppTab.market)
             TradeView()
                 .tabItem { Label("Collectors", systemImage: "person.2.fill") }
+                .badge(GiftCount.shared.waiting)
                 .tag(AppTab.collectors)
         }
+        .task(id: scenePhase) { if scenePhase == .active { await GiftCount.shared.refresh() } }
         .overlay { CelebrationOverlay() }
         .onChange(of: selection) { old, new in
             if new == .scan {

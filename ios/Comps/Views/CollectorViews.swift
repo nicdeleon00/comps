@@ -220,6 +220,7 @@ struct GiftsView: View {
             let people = (try? await TradeAPI.traders(ids: Array(ids))) ?? []
             names = Dictionary(people.map { ($0.userId, $0.displayName) }, uniquingKeysWith: { a, _ in a })
             status = gifts.isEmpty ? "Nothing waiting. To give a card, open it, edit it, then Give to…" : nil
+            await GiftCount.shared.refresh()
         } catch {
             status = "Couldn't load. Check your connection and try again."
         }
