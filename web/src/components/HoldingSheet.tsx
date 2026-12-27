@@ -7,6 +7,7 @@ import { Thumb } from './Thumb';
 import { openPalette } from './Palette';
 import { useBinders, binderOf, lastBinder, MAIN } from '../lib/binders';
 import { saveSale } from '../lib/sales';
+import { estimateFees } from '../lib/saleMath';
 
 const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC'];
 const GRADES = ['10', '9.5', '9', '8.5', '8', '7', '6', '5'];
@@ -64,6 +65,8 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
 
   const [selling, setSelling] = useState(false);
   const [sold, setSold] = useState({ price: '', fees: '', qty: 1, date: new Date().toISOString().slice(0, 10) });
+  const { data: costs } = useData<{ sellFeePct: number; sellFixed: number }>('/api/settings');
+  const feeGuess = costs ? estimateFees(Number(sold.price), sold.qty, Number(costs.sellFeePct), Number(costs.sellFixed)) : 0;
   // The sale is written down first; only then do the copies leave the collection.
   const sell = async (close: () => void) => {
     if (!holding) return;
@@ -160,6 +163,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
               </Field>}
               <Field label="Sold on"><input class="input" type="date" value={sold.date} onInput={(e) => setSold({ ...sold, date: (e.target as HTMLInputElement).value })} /></Field>
             </div>
+            {feeGuess > 0 && <button type="button" class="link-btn" onClick={() => setSold({ ...sold, fees: feeGuess.toFixed(2) })}>Use an estimate of fees: {money(feeGuess)}</button>}
             <div class="hs-hint">{holding.costBasis == null ? 'You didn’t record what you paid, so no profit is worked out.' : `You paid ${money(holding.costBasis)} each.`}</div>
           </div>
         )}

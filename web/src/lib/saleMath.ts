@@ -15,3 +15,6 @@ export function saleTotals(sales: SaleAmounts[]) {
     knownCards: known.reduce((n, s) => n + s.quantity, 0),
   };
 }
+
+/** Marketplace fees on a sale, from your selling costs in Settings: a percentage of the total plus a fixed charge. */
+export const estimateFees = (price: number, quantity: number, pct: number, fixed: number) => (price > 0 ? cents(price * quantity * (pct / 100) + fixed) : 0);

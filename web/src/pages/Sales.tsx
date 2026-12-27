@@ -4,6 +4,7 @@ import { Link } from '../lib/router';
 import { money, signedMoney, shortDate, cardHref } from '../lib/format';
 import { loadSales, saveSale, type Sale } from '../lib/sales';
 import { made, received, saleTotals } from '../lib/saleMath';
+import { toCsv } from '../lib/csv';
 import { Empty, SkRows, GradeBadge, toast } from '../components/ui';
 import { Thumb } from '../components/Thumb';
 import { IconStack } from '../components/icons';
@@ -27,9 +28,21 @@ export function SalesPage() {
     } catch (e) { toast((e as Error).message); }
   };
 
+  const download = () => {
+    const csv = toCsv(['Sold on', 'Name', 'Set', 'Number', 'Condition', 'Quantity', 'Price each', 'Fees', 'Received', 'Cost each', 'Profit'],
+      (sales ?? []).map((s) => [s.sold_at, s.name, s.set_name, s.number, s.grader ? `${s.grader} ${s.grade}` : s.variant === 'sealed' ? 'Sealed' : s.condition, s.quantity, s.price, s.fees, received(s), s.cost, made(s)]));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `comps-sales-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+  };
+
   return (
     <div class="page">
-      <Header title="Sales"><span>Record a sale from a card in your collection: open it, then “Record a sale”.</span></Header>
+      <Header title="Sales" actions={sales?.length ? <button class="btn" onClick={download}>Download CSV</button> : undefined}><span>Record a sale from a card in your collection: open it, then “Record a sale”.</span></Header>
       {sales === null ? <SkRows n={5} /> : !sales.length ? (
         <Empty icon={<IconStack size={26} />} title="No sales yet" action={<Link class="btn" href="/collection">Open your collection</Link>} />
       ) : (
