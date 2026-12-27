@@ -37,7 +37,7 @@ struct TradeCard: Codable, Hashable, Identifiable, CardFacing {
 
     /// Stable within a list even for cards without a row id (offers, shared collections).
     var key: String { id ?? "\(cardId)|\(variant ?? "")|\(grader ?? "")|\(grade ?? "")|\(holdingId ?? "")" }
-    var detail: String { detailLine(grader.map { "\($0) \(grade ?? "")" } ?? condition) }
+    var detail: String { detailLine(variant == "sealed" ? "Sealed" : grader.map { "\($0) \(grade ?? "")" } ?? condition) }
 
     func same(_ o: TradeCard) -> Bool {
         cardId == o.cardId && variant == o.variant && grader == o.grader && grade == o.grade && holdingId == o.holdingId

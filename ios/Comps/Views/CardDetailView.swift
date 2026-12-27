@@ -229,7 +229,7 @@ struct CardDetailView: View {
 
     private var priceBlock: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(selected.map { $0.date.formatted(date: .abbreviated, time: .omitted) } ?? (series == .raw ? "Market value, raw · Near Mint" : "\(series.rawValue) value"))
+            Text(selected.map { $0.date.formatted(date: .abbreviated, time: .omitted) } ?? (series == .raw ? (variantOptions.first?.variant == "sealed" ? "Market value · Sealed" : "Market value, raw · Near Mint") : "\(series.rawValue) value"))
                 .font(.subheadline).foregroundStyle(.secondary)
             Text(Fmt.money(headline))
                 .font(.system(size: priceSize, weight: .bold))
@@ -292,7 +292,7 @@ struct CardDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("In your collection").font(.title3.bold())
             AdaptiveStack {
-                GradeBadge(grader: h.grader, grade: h.grade, condition: h.condition)
+                GradeBadge(grader: h.grader, grade: h.grade, condition: h.condition, sealed: h.isSealed)
                 Text("\(h.quantity) × \(Fmt.money(h.unitValue))").font(.subheadline).foregroundStyle(.secondary)
                 if !typeSize.isAccessibilitySize { Spacer() }
                 Text(Fmt.money(h.totalValue)).font(.headline.monospacedDigit())

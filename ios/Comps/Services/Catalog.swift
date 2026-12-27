@@ -61,6 +61,9 @@ actor Catalog {
     private var byNumber: [String: [Int]] = [:]
     private var byKey: [String: [Int]] = [:]
     private(set) var imageBase = "https://tcgplayer-cdn.tcgplayer.com/product/"
+    /// Sealed products (data/sealed.json) by card id. Looked up for owned or watched boxes only, never searched.
+    private var sealed: [String: SealedProduct] = [:]
+    private var sealedAskedAt: Date?
     /// Master sets built from the current catalog (see MasterSets.swift).
     var masterSetCache: [MSSetInfo]?
     private var loading: Task<Void, Never>?
@@ -89,7 +92,21 @@ actor Catalog {
         loading = nil
     }
 
+    /// The last saved copy at once, then a fresh one at most every 6 hours. Offline, the old one stays.
+    private func loadSealed(force: Bool) async {
+        let file = cacheFile.deletingLastPathComponent().appendingPathComponent("catalog-sealed.json")
+        if sealed.isEmpty, let data = try? Data(contentsOf: file) { sealed = SealedProduct.parse(data) }
+        guard force || Date().timeIntervalSince(sealedAskedAt ?? .distantPast) > 6 * 3600 else { return }
+        sealedAskedAt = Date()
+        guard let data = try? await HostedData.current.data("data/sealed.json", fresh: true) else { return }
+        let fresh = SealedProduct.parse(data)
+        guard !fresh.isEmpty else { return }
+        sealed = fresh
+        try? data.write(to: file, options: .atomic)
+    }
+
     private func load(force: Bool) async {
+        await loadSealed(force: force)
         if cards.isEmpty, let data = try? Data(contentsOf: cacheFile) {
             japaneseData = try? Data(contentsOf: japaneseCacheFile)
             try? parse(data)
@@ -235,10 +252,18 @@ actor Catalog {
     }
 
     func card(id: String) -> CardSummary? {
-        byId[id].map { summary(cards[$0]) }
+        if let i = byId[id] { return summary(cards[i]) }
+        guard let b = sealed[id] else { return nil }
+        let set = sets[b.setId]
+        return CardSummary(id: id, game: "pokemon", name: b.name, setName: set?.name, setCode: set?.code, number: nil, total: nil,
+                           rarity: b.type, year: set?.released.flatMap { Int($0.prefix(4)) }, image: b.image, imageLarge: b.image,
+                           variant: SealedProduct.printing, price: b.market, change7d: b.change7d, grades: nil)
     }
 
     func variants(id: String) -> [VariantPrice] {
+        if byId[id] == nil, let b = sealed[id] {
+            return [VariantPrice(variant: SealedProduct.printing, label: "Sealed", price: b.market, grades: nil, cond: nil)]
+        }
         guard let i = byId[id] else { return [] }
         return cards[i].prices.map { p in
             VariantPrice(variant: p.variant, label: VariantName.label(p.variant), price: p.raw,
@@ -251,6 +276,10 @@ actor Catalog {
 
     func prices(_ queries: [PriceQuery]) -> [PriceAnswer?] {
         queries.map { q in
+            if q.variant == SealedProduct.printing {
+                guard let b = sealed[q.id] else { return nil }
+                return PriceAnswer(value: b.market, raw: b.market, change7d: b.change7d, variant: SealedProduct.printing, basis: SealedProduct.printing)
+            }
             guard let i = byId[q.id] else { return nil }
             let c = cards[i]
             guard let p = c.prices.first(where: { $0.variant == q.variant }) ?? c.prices.first else { return nil }
@@ -498,9 +527,34 @@ extension String {
     var capitalizedFirst: String { self.prefix(1).uppercased() + String(self.dropFirst()) }
 }
 
+/// A booster box, tin and so on. A holding of one is an ordinary holding with printing "sealed".
+struct SealedProduct {
+    static let printing = "sealed"
+    var name: String
+    var type: String
+    var setId: String
+    var market: Double?
+    var image: String?
+    var change7d: Double?
+
+    /// data/sealed.json rows: [productId, name, type, setId, market, lowestAsk, imageUrl, change7d].
+    static func parse(_ data: Data) -> [String: SealedProduct] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        var out: [String: SealedProduct] = [:]
+        let rows = (root["items"] as? [[Any]] ?? []) + (root["unpriced"] as? [[Any]] ?? [])
+        for r in rows {
+            guard let pid = (r[safe: 0] as? NSNumber)?.intValue, let name = r[safe: 1] as? String else { continue }
+            out["tcg:\(pid)"] = SealedProduct(name: name, type: r[safe: 2] as? String ?? "Sealed", setId: r[safe: 3] as? String ?? "",
+                                              market: (r[safe: 4] as? NSNumber)?.doubleValue, image: r[safe: 6] as? String,
+                                              change7d: (r[safe: 7] as? NSNumber)?.doubleValue)
+        }
+        return out
+    }
+}
+
 enum VariantName {
     static let labels = ["normal": "Normal", "holofoil": "Holo", "reverseHolofoil": "Reverse Holo", "1stEditionHolofoil": "1st Edition Holo",
-                         "1stEditionNormal": "1st Edition", "unlimitedHolofoil": "Unlimited Holo", "default": ""]
+                         "1stEditionNormal": "1st Edition", "unlimitedHolofoil": "Unlimited Holo", "default": "", "sealed": "Sealed"]
     static func label(_ v: String) -> String { labels[v] ?? v }
 }
 

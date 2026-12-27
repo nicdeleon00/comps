@@ -82,6 +82,7 @@ final class Holding {
     var gameKind: Game { Game(id: game) }
     var isGraded: Bool { grader != nil && grade != nil }
     var isChinese: Bool { language == "zh" }
+    var isSealed: Bool { variant == "sealed" }
 
     /// The value of one copy: yours if you set one, none for a Chinese card, else the market price.
     static func value(market: Double?, language: String?, custom: Double?) -> Double? {

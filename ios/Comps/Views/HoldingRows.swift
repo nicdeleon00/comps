@@ -45,7 +45,7 @@ struct HoldingRow: View {
                 }
             }
             Text(holding.subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-            GradeBadge(grader: holding.grader, grade: holding.grade, condition: holding.condition)
+            GradeBadge(grader: holding.grader, grade: holding.grade, condition: holding.condition, sealed: holding.isSealed)
         }
     }
 

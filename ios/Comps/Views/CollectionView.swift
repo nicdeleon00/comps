@@ -64,7 +64,7 @@ struct CollectionView: View {
 
     private var visible: [Holding] {
         let words = query.lowercased().split(separator: " ").map(String.init)
-        let list = scoped.filter { (filter == .all || (filter == .graded) == $0.isGraded) && (words.isEmpty || matches($0, words)) }
+        let list = scoped.filter { (filter == .all || ((filter == .graded) == $0.isGraded && (filter == .graded || !$0.isSealed))) && (words.isEmpty || matches($0, words)) }
         switch sort {
         case .value: return list.sorted { ($0.totalValue ?? 0) > ($1.totalValue ?? 0) }
         case .gain: return list.sorted { ($0.gain ?? -.infinity) > ($1.gain ?? -.infinity) }
