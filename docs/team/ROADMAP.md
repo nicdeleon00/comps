@@ -6,8 +6,13 @@ The Manager owns this list and keeps it in priority order. The goal: everything 
 
 Live: #171 to #175, #178, #179, #182, #183, #187, #188.
 
-Waiting on Security, then merge in this order: #180 (then `apply-schema`), #181 (then `apply-schema`), #185, #190, #191.
+Waiting on Security, then merge in this order: #180 (then `apply-schema`), #181 (then `apply-schema`), #185, #190 (iPhone motion), #191 (web motion), #193 (calculator, missing list, report).
 After #185: sale feedback (`Celebration.shared.sold`) on the iPhone.
+
+Suggested after that:
+1. Alert when a card you own rises to your selling price.
+2. Cert numbers for graded cards, with a link to check them.
+3. A fast price-check scan mode for card shows (iPhone).
 
 ## Now (Collectr parity, pro-level)
 
