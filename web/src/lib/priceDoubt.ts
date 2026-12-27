@@ -24,7 +24,12 @@ export function doubtfulFrom(history: { d: string; v: number }[], price: number 
  * reader nothing, so when we doubt the price we say that instead.
  */
 export function confidenceLabel(c: number | null | undefined, n: number, doubtful = false) {
-  if (c == null) return '';
+  return confidenceFacts(c, n, doubtful).join(' · ');
+}
+
+/** The same two facts kept apart, for a line narrow enough that it has to break between them. */
+export function confidenceFacts(c: number | null | undefined, n: number, doubtful = false): string[] {
+  if (c == null) return [];
   const word = doubtful ? 'Price in doubt' : c >= 0.8 ? 'High confidence' : c >= 0.6 ? 'Good confidence' : 'Thin data';
-  return `${word} · ${n} source${n === 1 ? '' : 's'}`;
+  return [word, `${n} source${n === 1 ? '' : 's'}`];
 }

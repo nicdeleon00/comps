@@ -106,11 +106,11 @@
 .assumptions .more { margin-left: auto; color: var(--accent); font-weight: 500; }
 
 /* Card page */
-.card-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 56px; align-items: start; }
-.card-aside { position: sticky; top: 32px; }
+.card-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--s-7); align-items: start; }
+.card-aside { position: sticky; top: var(--s-6); }
 @media (max-width: 900px) {
-  .card-layout { grid-template-columns: minmax(0, 1fr); gap: 22px; }
-  .card-aside { position: static; max-width: 280px; margin: 6px auto 0; width: 62%; }
+  .card-layout { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  .card-aside { position: static; max-width: 280px; margin: var(--s-2) auto 0; width: 62%; }
 }
 /* `pan-y` leaves up-and-down to the page and hands a sideways drag to the card, so you can turn it
    to look at it without ever being unable to scroll. */
@@ -119,49 +119,57 @@
   touch-action: pan-y; cursor: grab;
 }
 .tilt:active { cursor: grabbing; }
+/* The art before it loads. It takes the card's own physical corner, not a UI radius, so nothing
+   changes shape when the picture arrives. */
+.sk-art { width: 100%; aspect-ratio: 63/88; border-radius: 4.2% / 3%; }
 .sheen {
   position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: var(--sheen, 0); transition: opacity 400ms ease;
   background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.38), rgba(255,255,255,0) 46%);
   mix-blend-mode: soft-light;
 }
-.aside-actions { display: flex; gap: 8px; margin-top: 22px; }
+.aside-actions { display: flex; gap: var(--s-2); margin-top: var(--s-5); }
 .aside-actions .btn.primary { flex: 1; height: 40px; font-size: 15px; }
 .aside-actions .btn.icon { width: 40px; height: 40px; }
 .btn.watching { color: #f5a300; }
-.ext-links { display: flex; flex-direction: column; margin-top: 18px; border-top: 0.5px solid var(--sep); }
-.ext-links a { display: flex; align-items: center; justify-content: space-between; padding: 11px 2px; border-bottom: 0.5px solid var(--sep); font-size: 14px; color: var(--label); transition: color 140ms; }
+.ext-links { display: flex; flex-direction: column; margin-top: var(--s-4); border-top: 0.5px solid var(--sep); }
+.ext-links a { display: flex; align-items: center; justify-content: space-between; padding: var(--s-3) var(--s-0); border-bottom: 0.5px solid var(--sep); font-size: 14px; color: var(--label); transition: color 140ms; }
 .ext-links a svg { color: var(--label-3); }
 .ext-links a:hover { color: var(--accent); }
 @media (max-width: 900px) { .ext-links { display: none; } }
 
-.title-block .eyebrow { font-size: 13px; font-weight: 600; color: var(--label-2); margin-bottom: 6px; }
-.title-block h1 { margin: 0 0 6px; font: 400 40px/1.08 var(--serif); letter-spacing: -0.012em; }
-@media (max-width: 900px) { .title-block { text-align: center; } .title-block h1 { font-size: 30px; } }
+.title-block .eyebrow { font: var(--t-sub); font-weight: 600; color: var(--label-2); margin-bottom: var(--s-1); }
+.title-block h1 { margin: 0 0 var(--s-1); font: var(--t-display); letter-spacing: -0.012em; }
+@media (max-width: 900px) { .title-block { text-align: center; } .title-block h1 { font: var(--t-title); } }
+/* The eyebrow, name and set line before they arrive, at the heights of the real three. */
+.sk-title > .sk { height: var(--s-3); margin-bottom: var(--s-3); width: 120px; }
+.sk-title > .sk:nth-child(2) { height: var(--s-6); margin-bottom: var(--s-2); width: 60%; }
+.sk-title > .sk:last-child { height: var(--s-4); margin-bottom: 0; width: 40%; }
+@media (max-width: 900px) { .sk-title > .sk { margin-inline: auto; } }
 
 .price-block { margin-top: var(--s-5); }
 .price-label { font: var(--t-sub); font-weight: 500; color: var(--label-2); height: 18px; }
 .price-big { font: 700 48px/1.08 var(--font-display); letter-spacing: -0.03em; margin: var(--s-0) 0 var(--s-2); }
-.price-doubt { margin: var(--s-2) 0; padding: var(--s-2) var(--s-3, 12px); border-left: 3px solid var(--down); background: var(--fill-2); font: var(--t-sub); }
-.price-deltas { display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 24px; flex-wrap: wrap; }
+.price-doubt { margin: var(--s-2) 0; padding: var(--s-2) var(--s-3); border-left: 3px solid var(--down); background: var(--fill-2); font: var(--t-sub); }
+.price-deltas { display: flex; align-items: center; gap: var(--s-2); font: var(--t-sub); min-height: var(--s-5); flex-wrap: wrap; }
 .gain-line { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-2); font: var(--t-sub); }
 @media (max-width: 900px) { .price-big { font-size: 40px; } }
 
-.chart-block { margin-top: 22px; }
-.chart-empty { height: 160px; display: grid; place-items: center; border-radius: var(--r-lg); background: var(--fill-2); font-size: 14px; text-align: center; padding: 20px; }
+.chart-block { margin-top: var(--s-5); }
+.chart-empty { height: 160px; display: grid; place-items: center; border-radius: var(--r-lg); background: var(--fill-2); font-size: 14px; text-align: center; padding: var(--s-5); }
 
-.signal-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 0.5px solid var(--sep); }
+.signal-row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; border-top: 0.5px solid var(--sep); }
 .signal-row:first-of-type { border-top: 0; }
 
 .ladder-chart { display: grid; gap: 2px; }
-.lrow { display: grid; grid-template-columns: 82px minmax(0, 1fr) 92px 46px; align-items: center; gap: 12px; height: 34px; font-size: 14px; border-radius: var(--r-md); padding: 0 6px; margin: 0 -6px; }
+.lrow { display: grid; grid-template-columns: 82px minmax(0, 1fr) 92px 46px; align-items: center; gap: var(--s-3); height: 34px; font-size: 14px; border-radius: var(--r-md); padding: 0 var(--s-2); margin: 0 calc(-1 * var(--s-2)); }
 .lrow:hover { background: var(--fill-hover); }
-.lname { color: var(--label-2); font-size: 13px; }
+.lname { color: var(--label-2); font: var(--t-sub); }
 .lbar { height: 14px; display: flex; align-items: center; }
-.lbar i { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--accent); opacity: 0.85; transform-origin: left; animation: grow 800ms var(--smooth) both; animation-delay: inherit; }
+.lbar i { display: block; height: 14px; border-radius: 0 var(--r-sm) var(--r-sm) 0; background: var(--accent); opacity: 0.85; transform-origin: left; animation: grow 800ms var(--smooth) both; animation-delay: inherit; }
 .lbar i.raw { background: var(--label-3); }
 @keyframes grow { from { transform: scaleX(0); } }
 .lval { text-align: right; font-weight: 600; }
-.lmul { text-align: right; font-size: 13px; }
+.lmul { text-align: right; font: var(--t-sub); }
 
 .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; }
 .calc-inputs { padding: 20px; display: grid; gap: 16px; align-content: start; }
@@ -189,12 +197,12 @@
 .listing-row + .listing-row::before, .holding-mini + .holding-mini::before { left: 12px; }
 .holding-mini { grid-template-columns: auto minmax(0, 1fr) auto auto; width: calc(100% + 24px); text-align: left; }
 
-.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-.source { padding: 14px; border-radius: var(--r-lg); background: var(--fill-2); }
-.src-name { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
-.src-when { font-size: 13px; margin: -6px 0 8px; }
-.src-metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.src-metrics span { display: flex; justify-content: space-between; gap: 8px; }
+.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s-3); }
+.source { padding: var(--s-4); border-radius: var(--r-lg); background: var(--fill-2); }
+.src-name { font-weight: 600; font-size: 14px; margin-bottom: var(--s-2); }
+.src-when { font: var(--t-sub); margin: calc(-1 * var(--s-1)) 0 var(--s-2); }
+.src-metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-1) var(--s-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.src-metrics span { display: flex; justify-content: space-between; gap: var(--s-2); }
 .src-metrics i { font-style: normal; color: var(--label-2); }
 
 /* Collection */
@@ -405,7 +413,7 @@ code { font: 13px var(--mono); background: var(--fill-2); padding: 1px 5px; bord
   background: var(--fill-2); color: var(--label); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 .panel-close:hover { background: var(--fill); }
-.card-back { margin-bottom: 18px; gap: 4px; padding-left: 8px; }
+.card-back { margin-bottom: var(--s-4); gap: var(--s-1); padding-left: var(--s-2); }
 /* Stop the page underneath from scrolling on touch while a card is open, without moving it. */
 body.panel-open .main, body.panel-open .tabbar { touch-action: none; }
 .back-btn { background: none !important; margin-left: -6px; color: var(--accent); }
@@ -761,7 +769,20 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .sheet-intro { margin-bottom: var(--s-4); }
 .printing-pick { margin-top: var(--s-4); }
 .price-meta { font: var(--t-sub); color: var(--label-2); margin-top: var(--s-2); }
+/* The confidence line under the price: how much to trust it, how many sources, the lowest ask and
+   when it was taken. Four facts, and at 390 px they do not fit on one line. Each is its own box
+   that will not break, so the line gives way between facts; the dot belongs to the fact before it,
+   so a line that wraps never begins with one. */
+.price-meta.facts { display: flex; flex-wrap: wrap; column-gap: var(--s-2); }
+.price-meta.facts > span { white-space: nowrap; }
+.price-meta.facts > span:not(:last-child)::after { content: ' ·'; color: var(--label-3); }
 .chart-tools { margin-bottom: var(--s-2); }
+/* A collection row's subtitle is one clipped line everywhere else, which is right for a card name.
+   Here it carries what you paid and what you have made, and at 390 px the ellipsis landed inside
+   the profit — "+$895.0…". A price is either shown or it isn't; it doesn't get cut in half. */
+@media (max-width: 700px) {
+  .holding-mini .row-sub { white-space: normal; overflow: visible; }
+}
 .row-title .t.plain { font-weight: 500; }
 .row-main.left { text-align: left; }
 .lang-pill.lead { margin-left: 0; margin-right: var(--s-2); }
