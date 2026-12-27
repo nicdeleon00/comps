@@ -263,7 +263,11 @@ function binderOfLocal(h: { binderId?: string | null }) {
 
 async function collection(days: number, binder = 'all') {
   const all = await valued();
-  const idxSince = (await index()).idx.changeSince ?? null;
+  // Only the catalogue knows whether this week's change is really "since the price source
+  // changed" — and it is four megabytes. `valued()` already loads it when there are cards to
+  // price; with none there is nothing to label, so nothing worth downloading it for. That is the
+  // whole of a signed-out visit to the front page.
+  const idxSince = all.length ? (await index()).idx.changeSince ?? null : null;
   // One binder's cards (Main = no binder or an unknown one); totals below are for what's shown.
   const items = binder === 'all' ? all : all.filter((h) => binderOfLocal(h) === binder);
   const value = items.reduce((s, h) => s + (h.total ?? 0), 0);
