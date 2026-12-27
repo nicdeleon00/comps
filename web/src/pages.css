@@ -52,7 +52,8 @@
 }
 .deal-lead:hover .deal-lead-main h2 { color: var(--accent); }
 .deal-lead .thumb { width: 168px; height: auto; aspect-ratio: 63/88; }
-.deal-lead-kicker { font: var(--t-caption); font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--label-3); }
+/* The line above the featured deal, at 12px uppercase: 2.82:1 in light, 3.53:1 in dark. */
+.deal-lead-kicker { font: var(--t-caption); font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--label-2); }
 .deal-lead-main h2 { margin: var(--s-2) 0 2px; font: var(--t-title); transition: color 120ms ease-out; }
 /* The lead has the room, so its set and edition wrap rather than ending in an ellipsis. */
 .deal-lead .row-sub, .deal-lead .row-sub.split { display: block; white-space: normal; overflow: visible; }
