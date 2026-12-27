@@ -201,6 +201,7 @@ do $$ declare m record; begin
 end $$;
 
 -- Giving a card: nothing moves until the other person accepts.
+reset role;
 update public.traders set share_collection = true where user_id = '00000000-0000-0000-0000-00000000000b';
 insert into public.holdings (id, user_id, card_id, name, quantity, cost, notes, created_at, updated_at)
   values ('77777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-00000000000a', 'tcg:77', 'Gift', 3, 4, 'private', 1, 1);
@@ -226,6 +227,7 @@ do $$ declare r record; begin
 end $$;
 delete from public.holdings where card_id = 'tcg:77';
 delete from public.gifts;
+update public.traders set share_collection = false where user_id = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 
 -- A offers Charizard + $10 for B's Umbreon. Cards are cleaned (extra fields dropped).
