@@ -225,8 +225,12 @@ struct ProgressRing: View {
 /// A control that changes what the list *is* stays in the band. A control that narrows it comes in
 /// here. The count is the point rather than decoration: these are settings chosen once and left, so
 /// without it a kept preference becomes an invisible one and the list looks broken instead of
-/// filtered. The count is of settings away from their default, in either direction — "showing sold
-/// out too" is as easy to set months ago and forget as "within 5 miles".
+/// filtered.
+///
+/// It counts only what is **holding something back**: a setting that narrows the list and is away
+/// from its default. A widening, such as "showing sold out too", counts for nothing — a badge that
+/// claims one filter while the page shows everything is worse than no badge, because it spends the
+/// trust the number was put there to earn.
 struct FiltersButton: View {
     let count: Int
     var action: () -> Void
@@ -257,8 +261,9 @@ struct FiltersButton: View {
 /// The same chrome wherever it is used, so the one button never opens two different-looking sheets.
 /// Medium height — these are a handful of controls, not a page.
 struct FiltersSheet<Content: View>: View {
-    /// How many settings are away from their default, so Reset can say whether it would do anything.
-    var active = 0
+    /// Whether anything is away from its default, so `Reset` can say whether it would do anything.
+    /// Not the button's count: a widening doesn't count there but there is still something to undo.
+    var changed = false
     var reset: () -> Void = {}
     @ViewBuilder var content: Content
 
@@ -271,7 +276,7 @@ struct FiltersSheet<Content: View>: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Reset") { withAnimation(.snappy) { reset() } }.disabled(active == 0)
+                        Button("Reset") { withAnimation(.snappy) { reset() } }.disabled(!changed)
                     }
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 }
