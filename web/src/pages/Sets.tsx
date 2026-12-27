@@ -59,9 +59,9 @@ export function SetsPage() {
                   <div class="set-name">{s.name}</div>
                   <div class="row-sub">{[s.released?.slice(0, 4), `${s.cards} cards`, s.code].filter(Boolean).join(' · ')}</div>
                   {s.top && (
-                    <div class="row-sub top-line">
-                      <span class="ellipsis">Top: {s.top.name}</span>
-                      <span class="top-price"> · {money(s.top.price)}</span>
+                    <div class="row-sub split">
+                      <span class="sub-set">Top: {s.top.name}</span>
+                      <span class="sub-num"> · {money(s.top.price)}</span>
                     </div>
                   )}
                 </div>

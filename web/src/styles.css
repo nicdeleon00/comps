@@ -371,7 +371,10 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
    box never passed `text-overflow` down to that bare text, so long product and set names were cut
    off mid-letter against the price. Laying the title out as a block gives them their ellipsis. */
 .row-title.ellipsis { display: block; }
-.row-sub { color: var(--label-2); font-size: 13px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A subtitle whose tail must survive. As one run of text the ellipsis lands wherever the first
+   part happens to end, which on Sets cut $841.75 down to "$8" and on Collection dropped the
+   "· PSA 10" off a long set name. `.sub-set` gives way; `.sub-num` never does. `pre` on the
+   children keeps the space before each separator, which a flex item otherwise drops. */
 .row-sub.split { display: flex; min-width: 0; }
 .row-sub.split > span { white-space: pre; }
 .row-sub .sub-set { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
