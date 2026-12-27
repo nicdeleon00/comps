@@ -823,6 +823,7 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 .sel-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; gap: 10px;
   padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--bg-elev, var(--bg)); box-shadow: 0 6px 24px rgba(0,0,0,.18), 0 0 0 0.5px var(--sep-strong); font-size: 14px; max-width: calc(100vw - 32px); }
 .sel-bar .select { min-width: 0; }
+.sel-bar { flex-wrap: wrap; justify-content: center; width: max-content; }
 @media (max-width: 900px) { .sel-bar { bottom: calc(84px + env(safe-area-inset-bottom)); } }
 .sel-bar .num { white-space: nowrap; }
 
