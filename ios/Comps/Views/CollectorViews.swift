@@ -99,6 +99,7 @@ private struct SellView: View {
             }
             dismiss()
             onDone()
+            Celebration.shared.sold(Fmt.money(each * Double(sold) - (number(fees) ?? 0)))
             if sold >= holding.quantity {
                 Portfolio.remove(holding, context: context)
             } else {
