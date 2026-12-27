@@ -41,9 +41,23 @@ function matches(h: Holding, words: string[]) {
 const numberOrder = (a: Holding, b: Holding) => (a.setName ?? '').localeCompare(b.setName ?? '') || (parseInt((a.number ?? '').replace(/\D+/g, ''), 10) || 0) - (parseInt((b.number ?? '').replace(/\D+/g, ''), 10) || 0) || a.name.localeCompare(b.name);
 const readLayout = (): Layout => { try { return localStorage.getItem('comps.collectionLayout') === 'grid' ? 'grid' : 'list'; } catch { return 'list'; } };
 
-/** A played raw copy valued at the Near Mint price (no real price for its condition yet; docs/design/conditions.md). */
-const onNmFallback = (h: Holding) => !h.grader && h.customValue == null && h.language !== 'zh' && h.value != null
-  && (h.condition ?? 'NM').toUpperCase() !== 'NM' && h.basis === 'raw';
+/**
+ * The condition a played copy was actually priced from, when it isn't its own.
+ *
+ * The source doesn't publish a price for every condition of every card, so a Heavily Played copy
+ * may be valued from the Moderately Played listing beside it (docs/design/conditions.md). 'NM'
+ * means nothing in the card's own condition range was priced at all.
+ */
+const pricedFrom = (h: Holding) => {
+  if (h.grader || h.customValue != null || h.language === 'zh' || h.value == null) return null;
+  const c = (h.condition ?? 'NM').toUpperCase();
+  if (c === 'NM') return null;
+  if (h.basis === 'raw') return 'NM';
+  return h.basis && h.basis !== c ? h.basis : null;
+};
+
+/** A played raw copy valued at the Near Mint price — nothing in its range is priced yet. */
+const onNmFallback = (h: Holding) => pricedFrom(h) === 'NM';
 
 export function CollectionPage() {
   const user = useAccount();
@@ -311,7 +325,7 @@ export function CollectionPage() {
                   <div class="row-right">
                     <div class="row-value">{money(h.total)}</div>
                     <Delta value={h.change7d} />
-                    {onNmFallback(h) && <div class="row-meta muted">NM price</div>}
+                    {pricedFrom(h) && <div class="row-meta muted">{pricedFrom(h)} price</div>}
                   </div>
                   {selecting
                     ? <label class="sel-box"><input type="checkbox" checked={sel.has(h.id)} onChange={() => toggle(h.id)} aria-label={`Select ${h.name}`} /></label>

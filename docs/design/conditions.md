@@ -14,6 +14,9 @@ People own played cards. Comps can store real prices for each condition: `cond` 
 ## Rules (both platforms)
 
 - Only real prices. A condition with no price shows `No price`. It is never worked out from Near Mint: no percentages, no "about", no greyed-out guesses.
+- **Valuing a copy whose condition has no price.** The source prices whatever it has listings for, so gaps are the rule, not the exception: of the 41,559 printings carrying any condition price, 17,713 (42.6%) have no Heavily Played one. Such a copy takes the nearest condition the source *does* publish, more worn first — a copy is never worth more than one in better condition, so stepping down can only understate, while stepping up overstates. Only when nothing worse is priced does it step up, and then to the closest. The number shown is always one the source published; nothing is scaled or interpolated.
+  - Worked example, Shining Celebi (Neo Destiny, Unlimited Holo) on 27 Dec 2026: the source gives LP $598, MP $385.34, DMG $225 and no HP. A Heavily Played copy is valued at $225 from DMG. It used to be valued at the Near Mint $949.99.
+  - The Collection row says which condition the price came from (`DMG price`) whenever that isn't the copy's own. `NM price` keeps its old meaning: nothing in the card's range is priced at all.
 - The NM row is always the printing's raw market price (`price`), the same number as the big price at the top.
 - Everything is per printing. Switching printing (Holo, Reverse…) switches the condition prices too.
 - We show the gap to NM (`−22%`) only when both numbers are real. That's a fact about two real prices, not an estimate.
