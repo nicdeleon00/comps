@@ -600,6 +600,87 @@ $$;
 revoke execute on function public.trade_matches() from public;
 grant execute on function public.trade_matches() to authenticated;
 
+-- ---------------------------------------------------------------- giving a card
+-- "Give this to them": the card moves only when the other person accepts, in one transaction, keeping
+-- what it cost. The row stays as the line in both histories. Notes and binder stay behind.
+create table if not exists public.gifts (
+  id uuid primary key default gen_random_uuid(),
+  from_user uuid not null references auth.users (id) on delete cascade,
+  to_user uuid not null references auth.users (id) on delete cascade,
+  holding_id uuid not null,
+  card_id text not null,
+  name text not null,
+  set_name text,
+  number text,
+  variant text,
+  grader text,
+  grade text,
+  quantity integer not null check (quantity between 1 and 999),
+  status text not null default 'open' check (status in ('open', 'accepted', 'declined', 'cancelled')),
+  created_at bigint not null default public.now_ms(),
+  updated_at bigint not null default public.now_ms()
+);
+create index if not exists gifts_to on public.gifts (to_user, status);
+create index if not exists gifts_from on public.gifts (from_user, status);
+alter table public.gifts enable row level security;
+-- Read your own; only the functions below write.
+drop policy if exists "gifts of mine" on public.gifts;
+create policy "gifts of mine" on public.gifts for select to authenticated using (auth.uid() in (from_user, to_user));
+revoke insert, update, delete on public.gifts from anon, authenticated;
+
+create or replace function public.give_card(holding uuid, recipient uuid, copies integer) returns uuid
+  language plpgsql security definer set search_path = public as $$
+declare h holdings; new_id uuid;
+begin
+  if auth.uid() is null or recipient = auth.uid() then raise exception 'Not allowed'; end if;
+  if not exists (select 1 from traders t where t.user_id = recipient and t.share_collection) then raise exception 'They need to be sharing their collection'; end if;
+  select * into h from holdings where id = holding and user_id = auth.uid() and not deleted for update;
+  if not found then raise exception 'That card is not saved to your account yet'; end if;
+  if copies < 1 or copies > h.quantity - coalesce((select sum(quantity) from gifts where holding_id = holding and status = 'open'), 0) then
+    raise exception 'You don''t have that many to give';
+  end if;
+  if (select count(*) from gifts where from_user = auth.uid() and status = 'open') >= 200 then raise exception 'Limit reached: 200 gifts waiting'; end if;
+  insert into gifts (from_user, to_user, holding_id, card_id, name, set_name, number, variant, grader, grade, quantity)
+    values (auth.uid(), recipient, h.id, h.card_id, h.name, h.set_name, h.number, h.variant, h.grader, h.grade, copies)
+    returning id into new_id;
+  return new_id;
+end $$;
+revoke execute on function public.give_card(uuid, uuid, integer) from public, anon;
+grant execute on function public.give_card(uuid, uuid, integer) to authenticated;
+
+-- answer: 'accepted' or 'declined' (the person it's for), 'cancelled' (the giver).
+create or replace function public.answer_gift(gift uuid, answer text) returns void
+  language plpgsql security definer set search_path = public as $$
+declare g gifts; h holdings;
+begin
+  select * into g from gifts where id = gift and status = 'open' for update;
+  if not found or auth.uid() is null
+     or not ((answer in ('accepted', 'declined') and auth.uid() = g.to_user) or (answer = 'cancelled' and auth.uid() = g.from_user)) then
+    raise exception 'Not allowed';
+  end if;
+  if answer = 'accepted' then
+    select * into h from holdings where id = g.holding_id and user_id = g.from_user and not deleted for update;
+    if not found or h.quantity < g.quantity or h.card_id <> g.card_id then raise exception 'They no longer have that card'; end if;
+    insert into holdings (id, user_id, card_id, name, set_name, number, image, variant, grader, grade, condition, quantity, cost,
+                          acquired_at, created_at, updated_at, language, custom_value)
+      -- The recipient's browser loads stored picture links as they are, so only our card-image hosts carry
+      -- over; and the giver's own value only where there is no market price to override (Chinese cards).
+      values (gen_random_uuid(), g.to_user, h.card_id, h.name, h.set_name, h.number,
+              case when h.image like 'https://tcgplayer-cdn.tcgplayer.com/%' or h.image like 'https://assets.tcgdex.net/%' then h.image end,
+              h.variant, h.grader, h.grade, h.condition,
+              g.quantity, h.cost, to_char(now(), 'YYYY-MM-DD'), now_ms(), now_ms(), h.language,
+              case when h.language = 'zh' then h.custom_value end);
+    update holdings set
+      quantity = case when h.quantity > g.quantity then h.quantity - g.quantity else h.quantity end,
+      deleted = h.quantity <= g.quantity,
+      updated_at = greatest(h.updated_at + 1, now_ms())
+     where id = h.id;
+  end if;
+  update gifts set status = answer, updated_at = now_ms() where id = g.id;
+end $$;
+revoke execute on function public.answer_gift(uuid, text) from public, anon;
+grant execute on function public.answer_gift(uuid, text) to authenticated;
+
 -- ---------------------------------------------------------------- share links
 -- A private link to your collection that anyone can open without an account
 -- (…/comps/s/<code>). The code is 32 random characters, so links can't be guessed. What a

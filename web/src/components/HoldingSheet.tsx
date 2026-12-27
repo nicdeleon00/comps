@@ -4,6 +4,7 @@ import { money, cardApi, isJumbo } from '../lib/format';
 import type { CardDetail, Holding, Grades } from '../lib/types';
 import { Sheet, Segmented, Field, MoneyInput, toast } from './ui';
 import { Thumb } from './Thumb';
+import { GiveCard } from './Gifts';
 import { openPalette } from './Palette';
 import { useBinders, binderOf, lastBinder, MAIN } from '../lib/binders';
 import { saveSale } from '../lib/sales';
@@ -228,6 +229,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
               </select>
             </Field>
           )}
+          {holding && !swapped && <GiveCard holdingId={holding.id} quantity={holding.quantity} onDone={onClose} />}
           <Field label="Notes">
             <input class="input" value={notes} placeholder="Cert number, where you bought it…" onInput={(e) => setNotes((e.target as HTMLInputElement).value)} />
           </Field>

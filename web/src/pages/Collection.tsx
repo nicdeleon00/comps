@@ -11,6 +11,7 @@ import { HoldingSheet } from '../components/HoldingSheet';
 import { openPalette } from '../components/Palette';
 import { IconPlus, IconStack, IconPencil, IconHistory, IconDownload, IconUpload, IconSearch, IconGrid, IconList, IconShare, IconPeople } from '../components/icons';
 import { ShareSheet } from '../components/ShareSheet';
+import { GiftsWaiting } from '../components/Gifts';
 import { downloadBackup } from '../lib/backup';
 import { ImportSheet } from '../components/ImportSheet';
 import { BinderChips, BinderSheet } from '../components/Binders';
@@ -159,6 +160,8 @@ export function CollectionPage() {
       {(binder !== 'all' || (data && data.items.length > 0)) && (
         <BinderChips binders={binders.all} value={binder} onPick={pick} onNew={() => setBinderSheet('new')} />
       )}
+
+      {STATIC && <GiftsWaiting />}
 
       {loading && !data && <SkRows n={6} />}
 
