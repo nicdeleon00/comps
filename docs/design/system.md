@@ -71,6 +71,18 @@ Values like 1, 3, 5, 7, 9, 11, 13, 18, 22, 26 and 30 go to the nearest step.
 
 Four radii: **4** (`--r-sm`: badges, chips, segmented thumbs), **7** (`--r-md`: inputs, buttons), **11** (`--r-lg`: panels, cards, tiles, rows with a fill), **16** (`--r-xl`: sheets). Pills are gone from the chrome — a button is a rectangle with a hairline (`inset 0 0 0 0.5px var(--sep-strong)`), not a capsule. Card art keeps its own physical corner (4–5 % of width), which isn't a UI radius.
 
+**Chips are not filters.** A row of capsules that narrows a list has been replaced by one `Filters`
+button carrying a count (see `navigation.md`). `ChipBar` remains for chips that *label* rather than
+narrow — the CSV import screen's `Ready 42 · Check 3 · Not found 1`, where each chip names a group
+and its size — and for a single narrowing control used on every visit, which stays in the bar. New
+narrowing controls go behind `Filters`, not into a chip bar.
+
+The boundary on `Filters` itself: it is for narrowing controls that are **several**, or **set once
+and left**. A single narrowing control used on every visit stays in the bar. That is why Stock's
+distance, chain and in-stock-only went behind a sheet while Sets kept `All / Missing / Have` as
+chips: Sets has one such control and it is the page's main gesture, so a sheet would make the most
+common thing three taps instead of one — the same reason search stays in the bar.
+
 ## Colour
 
 The tokens live in `styles.css`. Light: paper `#faf8f4`, ink `#1a1613`, accent `#1b3c6e`, up `#1f6b45`, down `#a8322b`, warn `#8a5a12`. Dark is warm charcoal (`#14120f`), never pure black, with the accent lightened to `#9cc0f0` so it holds contrast. iOS reads the same navy from `AccentColor.colorset`. The rules for using them:
