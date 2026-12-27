@@ -17,7 +17,6 @@ struct CollectionHeader: View {
     @State private var selected: ChartPoint?
     /// The big value grows with the text size setting instead of staying at 42 pt.
     @ScaledMetric(relativeTo: .largeTitle) private var valueSize: CGFloat = 42
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     struct Totals {
         var value = 0.0, cost = 0.0, costedValue = 0.0, week = 0.0
@@ -72,6 +71,9 @@ struct CollectionHeader: View {
                 }
             }
             profit(t)
+            // "28 cards · 18 unique · 2 graded" in place of three tiles. The VStack already puts 6 pt
+            // between its children, so this makes the 12 pt the audit asks for under the gain line.
+            counts(t).padding(.top, 6)
             if t.nearMintPlayed > 0 {
                 Text(t.nearMintPlayed == 1
                      ? "1 played card is valued at Near Mint. There's no price for its condition yet."
@@ -79,15 +81,30 @@ struct CollectionHeader: View {
                     .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            PriceChart(points: all, kind: "collection", what: "Collection value", selected: $selected, range: $range)
-                .padding(.top, 10)
-            AdaptiveStack(spacing: 10) {
-                StatTile(title: "Cards", value: t.cards.formatted())
-                StatTile(title: "Unique", value: holdings.count.formatted())
-                StatTile(title: "Graded", value: t.graded.formatted())
-            }
-            .padding(.top, 10)
+            // 112 pt, down from the 200 pt default: the cards are what the tab is opened for, and
+            // they started below the fold (docs/design/audit-ios-collection.md §1). The range picker
+            // stays under it. With the VStack's 6 pt, the 2 pt here is the 8 pt the audit asks for.
+            PriceChart(points: all, kind: "collection", what: "Collection value", height: 112, selected: $selected, range: $range)
+                .padding(.top, 2)
         }
+    }
+
+    /// "28 cards · 18 unique · 2 graded", with the graded part left out when there is none.
+    ///
+    /// This was three `StatTile`s — 78 pt of panels to carry three numbers that fit on one line, and
+    /// the main reason the first card sat off the bottom of the screen. At the accessibility sizes
+    /// the line wraps rather than needing a stack of its own.
+    private func counts(_ t: Totals) -> some View {
+        let parts = [
+            "\(t.cards.formatted()) card\(t.cards == 1 ? "" : "s")",
+            "\(holdings.count.formatted()) unique",
+            t.graded > 0 ? "\(t.graded.formatted()) graded" : nil,
+        ].compactMap { $0 }
+        return Text(parts.joined(separator: " · "))
+            .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+            .fixedSize(horizontal: false, vertical: true)
+            // VoiceOver reads "·" as a pause and nothing else, so it gets the same words with commas.
+            .accessibilityLabel(parts.joined(separator: ", "))
     }
 
     /// "+$2,376 profit (+35%) on $6,735 paid", then "Based on 18 of 28 cards. Add what you paid →".
