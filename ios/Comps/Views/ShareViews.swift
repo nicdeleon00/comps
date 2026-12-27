@@ -376,8 +376,7 @@ struct SharedCollectionView: View {
                             if tab == "collection" { Text("Recently added").tag("recent") }
                         }
                     } label: {
-                        Image(systemName: "arrow.up.arrow.down").frame(width: 34, height: 30)
-                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        BandButton { Image(systemName: "arrow.up.arrow.down") }
                     }
                     .accessibilityLabel("Sort")
                 }

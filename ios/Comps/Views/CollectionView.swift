@@ -348,17 +348,16 @@ struct CollectionView: View {
             Menu {
                 Picker("Sort", selection: $sort) { ForEach(Sort.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
             } label: {
-                Image(systemName: "arrow.up.arrow.down").frame(width: 34, height: 30)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                BandButton { Image(systemName: "arrow.up.arrow.down") }
             }
             .accessibilityLabel("Sort")
             Button {
                 withAnimation(.snappy) { layoutRaw = layout == .list ? Layout.grid.rawValue : Layout.list.rawValue }
             } label: {
-                Image(systemName: layout == .list ? "square.grid.2x2" : "list.bullet")
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 34, height: 30)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                BandButton {
+                    Image(systemName: layout == .list ? "square.grid.2x2" : "list.bullet")
+                        .contentTransition(.symbolEffect(.replace))
+                }
             }
             .accessibilityLabel(layout == .list ? "Show as a grid" : "Show as a list")
         }

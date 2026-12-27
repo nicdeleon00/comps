@@ -64,10 +64,7 @@ struct DealsView: View {
                         Text("Break-even").tag("breakEven")
                     }
                 } label: {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(minWidth: 34, minHeight: 30)
-                        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    BandButton { Image(systemName: "arrow.up.arrow.down") }
                 }
                 .accessibilityLabel("Sort")
             }
