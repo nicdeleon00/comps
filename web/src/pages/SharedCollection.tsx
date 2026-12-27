@@ -213,7 +213,7 @@ export function SharedPage({ token }: { token: string }) {
                 <div class="row-title"><span class="t">{c.name}</span><JumboBadge set={c.set_name} />{c.language === 'zh' && <span class="lang-pill">Chinese</span>}{c.quantity > 1 && <span class="qty">×{c.quantity}</span>}</div>
                 <div class="row-sub">{c.set_name}{c.number ? ` · #${c.number}` : ''}</div>
               </div>
-              <GradeBadge grader={c.grader} grade={c.grade} condition={c.condition} />
+              <GradeBadge grader={c.grader} grade={c.grade} condition={c.condition} sealed={c.variant === 'sealed' ? 'Sealed' : null} />
               {profile.show_values && <div class="row-right"><div class="row-value">{c.value != null ? money(c.value * c.quantity) : '—'}</div>{c.quantity > 1 && c.value != null && <div class="row-meta">{money(c.value)} each</div>}</div>}
             </Link>
           ))}
