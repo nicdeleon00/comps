@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyPhantomFloors, sameEverywhere, scoreReliability, vanishingStores, RULES } from '../src/stock/reliability.js';
+import { applyPhantomFloors, phantomFloor, sameEverywhere, scoreReliability, vanishingStores, RULES } from '../src/stock/reliability.js';
 import { findRestocks, mergeChain } from '../src/stock/index.js';
 import { updateHistory } from '../src/stock/history.js';
 
@@ -150,6 +150,31 @@ test('two patterns at once score lower; sold-out entries get no flag', () => {
   assert.ok(RULES.stuckDays <= RULES.oneDays);
 });
 
+test('an arrival at a flapping row is scored and held back from alerts, end to end', () => {
+  // Nothing sets rel by hand here: the history goes in, scoreReliability runs, findRestocks decides.
+  // This is the one path that can hold an alert back on a result's own history. stuck and one cannot:
+  // an arrival sets `since` to now, so neither has days without a change to measure.
+  const store = { id: 'dg:1', chain: 'dg', name: 'Main St', distance: 2 };
+  const product = { id: 'pack', chain: 'dg', name: 'Booster Pack' };
+  const previous = { stores: [store], chains: { dg: { checkedAt: now - 15 * 60_000 } } };
+  // In and out three times in the last three days, in stock again as of this very check.
+  const pts = [[t(2, 20), 2], [t(2, 10), 0], [t(1, 20), 2], [t(1, 10), 0], [t(0, 20), 2], [t(0, 10), 0], [now, 2]];
+  const arrived = () => ({ updatedAt: now, chains: { dg: { ok: true, exact: true, checkedAt: now } }, stores: [store], products: [product],
+    stock: [{ s: 'dg:1', p: 'pack', in: true, low: false, qty: 2, since: now, log: [[now, 2]] }] });
+
+  const doc = arrived();
+  scoreReliability(doc, { series: { 'dg:1|pack': pts } }, now);
+  assert.equal(doc.stock[0].rel.ok, false);
+  assert.equal(doc.stock[0].rel.why, 'In and out of stock 4 times in 3 days');
+  assert.equal(findRestocks(previous, doc, { miles: 15 }).length, 0, 'no alert for an arrival we doubt');
+
+  // The same arrival at a store that has simply been out of stock for a week does alert.
+  const calm = arrived();
+  scoreReliability(calm, { series: { 'dg:1|pack': [[t(8), 0], [now, 2]] } }, now);
+  assert.equal(calm.stock[0].rel.ok, true);
+  assert.equal(findRestocks(previous, calm, { miles: 15 }).length, 1);
+});
+
 test('no restock alert for an unreliable result', () => {
   const store = { id: 'dg:1', chain: 'dg', name: 'Main St', distance: 2 };
   const product = { id: 'etb', chain: 'dg', name: 'Elite Trainer Box' };
@@ -204,6 +229,37 @@ test('one delivery is not a pattern, and a chain without counts is left alone', 
 
   const bb = { series: { 'bestbuy:1|etb': [[t(24), 8], [t(20), 14], [t(17), 8], [t(9), 11], [t(5), 8]] } };
   assert.equal(applyPhantomFloors(docWith([['bestbuy:1', 'etb', { qty: 8 }]]), bb, now), 0);
+});
+
+test('the one standing floor in the real history, and the word it prints', () => {
+  // dg:30244 on the 10-ct pack: the only store of 211 that leaves the catalogue default of 5, going
+  // 5, 17, 5, 17, 5 over the window. It is also the only series phantomFloor finds once the history
+  // is ten days long, so the line below had never been printed for anyone before this test.
+  const history = { series: { 'dg:1|pack10': [[t(19), 5], [t(18), 17], [t(17, 12), 5], [t(2), 17], [t(1, 12), 5]] } };
+  assert.equal(phantomFloor(history.series['dg:1|pack10'], now), 5);
+
+  const doc = docWith([['dg:1', 'pack10', { qty: 17 }]]);
+  assert.equal(applyPhantomFloors(doc, history, now), 1);
+  assert.equal(doc.stock[0].qty, 12, 'only the surplus above the standing 5 is real');
+  assert.equal(doc.stock[0].phantom.why, 'This store never goes below 5 of this, so 5 copies of the count are treated as not on the shelf');
+
+  // One copy reads as one copy.
+  const single = { series: { 'dg:1|pack10': [[t(19), 1], [t(18), 4], [t(17, 12), 1], [t(2), 4], [t(1, 12), 1]] } };
+  const lone = docWith([['dg:1', 'pack10', { qty: 1 }]]);
+  applyPhantomFloors(lone, single, now);
+  assert.equal(lone.stock[0].phantom.why, 'This store never goes below 1 of this, so 1 copy of the count is treated as not on the shelf');
+});
+
+test('the same count everywhere wins over a floor on the very same row', () => {
+  // The real pair: that store's own floor is 5, and 5 is also the default at every other store. While
+  // it reads 5 the default takes the lot; only when it climbs above does the floor have work to do.
+  const history = { series: { 'dg:0|pack10': [[t(19), 5], [t(18), 17], [t(17, 12), 5], [t(2), 17], [t(1, 12), 5]] } };
+  const doc = across(Array(40).fill(5)); // dg:0 … dg:39, all reading 5 of pack10
+  assert.equal(phantomFloor(history.series['dg:0|pack10'], now), 5, 'dg:0 has a floor of its own');
+  applyPhantomFloors(doc, history, now);
+  assert.equal(doc.stock[0].in, false, 'none of a count that every store reports is real');
+  assert.match(doc.stock[0].phantom.why, /stores near you show the same 5/);
+  assert.equal(doc.stock[0].phantom.floor, undefined);
 });
 
 test('a short stretch is not enough, however neat the pattern', () => {

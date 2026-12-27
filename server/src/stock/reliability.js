@@ -43,7 +43,9 @@ export const RULES = {
 };
 
 const days = (ms) => Math.max(1, Math.floor(ms / DAY));
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+// `many` is there for the words an added s gets wrong. The floor reason below read "5 copys" from the
+// day it was written; nothing had ever made that rule fire, so no one had read the line it produces.
+const plural = (n, w, many = `${w}s`) => `${n} ${n === 1 ? w : many}`;
 
 /** Points [[time, count], …] of one store+product, oldest first; [] when there's no history. */
 const seriesOf = (history, key) => history?.series?.[key] ?? [];
@@ -98,10 +100,13 @@ export function one(pts, now, exact, since) {
 /**
  * In and out of stock over and over.
  *
- * This fires on nothing in the current history, because the blink fix (history.js) already drops the
- * empty answer that is answered again at the next check, which was most of what flapping meant here.
- * It stays as the guard for the kind the blink fix leaves alone: a row that really does sell out and
- * come back, at a different count or after a longer gap, several times in three days.
+ * This looks dead and is not. It flags none of the results currently in stock, because by the time a
+ * row has settled its last few arrivals have fallen outside the three-day window. But it fires at the
+ * moment of an arrival, which is the moment an alert is decided: of the 673 arrivals the history has
+ * watched happen, it would have flagged 221. It is in fact the only rule here that can ever hold an
+ * alert back on a result's own history — `stuck` and `one` both need days without a change, and an
+ * arrival resets `since` to now, so neither can fire on one. Replaying every arrival through
+ * findRestocks, this is what held back all four that the earlier filters let through.
  */
 export function flapping(pts, now) {
   const since = now - RULES.flapWindowDays * DAY;
@@ -219,7 +224,7 @@ export function applyPhantomFloors(doc, history, now = doc.updatedAt) {
     e.said = { in: e.in, low: e.low, qty: e.qty };
     e.phantom = everywhere && e.qty === everywhere.count
       ? { everywhere: everywhere.count, why: `${everywhere.stores} of ${everywhere.of} stores near you show the same ${everywhere.count}: that's a default, not a count` }
-      : { floor, why: `This store never goes below ${floor} of this, so ${plural(floor, 'copy')} of the count ${floor === 1 ? 'is' : 'are'} treated as not on the shelf` };
+      : { floor, why: `This store never goes below ${floor} of this, so ${plural(floor, 'copy', 'copies')} of the count ${floor === 1 ? 'is' : 'are'} treated as not on the shelf` };
     const real = (e.qty ?? 0) - take;
     if (real > 0) {
       e.qty = real;
