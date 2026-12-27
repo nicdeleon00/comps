@@ -403,9 +403,12 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
     if (path === '/api/settings') return { ...localSettings(), static: true };
     if (path === '/api/collection') return collection(Number(q.days) || 90, q.binder || 'all');
     if (path === '/api/watchlist') {
+      // Nothing watched, nothing to price: the catalogue is megabytes and this page is often empty.
+      const watching = LS.get<any[]>('watchlist', []);
+      if (!watching.length) return { items: [] };
       const { byId, idx } = await catalog();
       return {
-        items: LS.get<any[]>('watchlist', []).flatMap((w) => {
+        items: watching.flatMap((w) => {
           const row = byId.get(w.cardId);
           if (!row) return [];
           const card = cardFromRow(row, idx, w.variant);
@@ -417,6 +420,7 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
 
   // Card facts for a list of ids (someone else's wishlist).
   if (path === '/api/lookup' && method === 'POST') {
+    if (!(body.items ?? []).length) return { items: [] };
     const { byId, idx } = await catalog();
     return { items: (body.items ?? []).map((it: { cardId: string; variant?: string | null }) => { const r = byId.get(it.cardId); return r ? cardFromRow(r, idx, it.variant ?? undefined) : null; }) };
   }
