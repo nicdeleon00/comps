@@ -146,6 +146,12 @@ final class ScannerModel {
     private(set) var focusMark: (point: CGPoint, id: UUID)?
     /// True for the moment the camera switches between card and page set-ups.
     private(set) var switching = false
+    /// Which shape the frames coming out of the camera actually have: the whole 4:3 sensor for a
+    /// binder page, 16:9 video for single cards. Read off the frames rather than off the mode you
+    /// tapped, because the camera takes a moment to change over — everything drawn to the frame
+    /// (the preview's cropping, the page guide, the outlines) has to turn at the same instant the
+    /// frames do, or the picture letterboxes one way and then jumps back.
+    private(set) var pageFraming = false
     @ObservationIgnored private var pageModeTask: Task<Void, Never>?
     @ObservationIgnored private var pinchStart: CGFloat = 1
     // Crash protection: the tray is saved to disk as it changes (see ScanJournal).
@@ -436,16 +442,28 @@ final class ScannerModel {
         if shown.count == pageQuads.count { pageQuads = shown } else { withAnimation(.easeOut(duration: 0.2)) { pageQuads = shown } }
     }
 
+    /// Tells the page set-up from the shape of the frames themselves: the photo preset hands back
+    /// the whole 4:3 sensor (0.75 wide), the video preset 16:9 (0.56). Anything between the two
+    /// counts as a page, so an unusual preset doesn't leave the preview cropping a 4:3 frame.
+    private func noteFraming(_ size: CGSize) {
+        guard size.width > 0, size.height > 0 else { return }
+        let page = size.width / size.height > 0.66
+        guard page != pageFraming else { return }
+        withAnimation(.easeOut(duration: 0.2)) { pageFraming = page }
+    }
+
     private func handle(_ event: ScanEngine.Event) {
         switch event {
         case .quad(let q, let size):
             guard mode != .binder else { return }
+            noteFraming(size)
             frameSize = size
             // Light smoothing so the outline glides instead of jittering.
             if let q, let cur = quad, q.distance(to: cur) < 0.1 { quad = cur.lerp(to: q, 0.6) } else { quad = q }
             if q == nil, phase == .steady || phase == .noMatch { phase = .searching }
         case .quads(let qs, let size):
             guard mode == .binder else { return }
+            noteFraming(size)
             frameSize = size
             trackPage(qs)
         case .steady:

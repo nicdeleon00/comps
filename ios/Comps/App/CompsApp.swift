@@ -106,6 +106,11 @@ struct RootView: View {
             }
         }
         .fullScreenCover(isPresented: $scanning) {
+            // Once the scanner has finished sliding away, not while it is still moving: letting the
+            // phone turn again mid-animation re-laid out the screen behind it in plain view.
+            Orientation.free()
+            Task { await Portfolio.refreshPrices(context: context) }
+        } content: {
             // The scanner covers the tabs, so it carries its own overlay.
             ScannerView().overlay { CelebrationOverlay() }
         }
@@ -181,9 +186,9 @@ struct RootView: View {
             if phase == .active { Task { await Portfolio.refreshPrices(context: context) } }
         }
         .onChange(of: scanning) { _, isScanning in
-            // The camera reads an upright frame, so the scanner stays portrait; the rest turns.
-            if isScanning { Orientation.lockPortrait() } else { Orientation.free() }
-            if !isScanning { Task { await Portfolio.refreshPrices(context: context) } }
+            // The camera reads an upright frame, so the scanner stays portrait; the rest turns
+            // again once it has closed (see the cover's onDismiss above).
+            if isScanning { Orientation.lockPortrait() }
         }
     }
 }
