@@ -54,14 +54,20 @@ export function computeSignals(db, { costs }) {
 
     const tp = qs.tcgplayer;
 
-    // 1. Asks well under market. TCGplayer Direct listings first (condition-checked);
-    //    the plain lowest ask is often a damaged copy, so it needs a sane band.
+    // 1. Asks well under market.
+    //
+    //    This used to prefer a condition-checked TCGplayer Direct price and fall back to the plain
+    //    lowest ask. The source we moved to in December doesn't publish Direct — providers/catalog.js
+    //    stores `market` and `low`, nothing else — so the preferred branch had been dead for weeks
+    //    while still claiming to be the main path. Every live deal came through the fallback.
     if (tp && v.raw >= 20) {
-      // Far-below-market asks are nearly always played or damaged copies; a
-      // 20–40% gap on a liquid card is the plausible mispricing.
-      const band = (x) => x > 0 && x >= v.raw * 0.6 && x <= v.raw * 0.8;
-      if (band(tp.directLow)) push('ask', v, tp.directLow, v.raw, Math.min(0.6, v.confidence), { source: 'direct', market: us });
-      else if (band(tp.low)) push('ask', v, tp.low, v.raw, Math.min(0.45, v.confidence), { source: 'tcgplayer', market: us });
+      // Far-below-market asks are nearly always played or damaged copies; a 20–40% gap on a liquid
+      // card is the plausible mispricing. Confidence stays capped either way: the source gives the
+      // lowest asking price and says nothing about the state of the card behind it.
+      const low = tp.low;
+      if (low > 0 && low >= v.raw * 0.6 && low <= v.raw * 0.8) {
+        push('ask', v, low, v.raw, Math.min(0.45, v.confidence), { source: 'tcgplayer', market: us });
+      }
     }
   }
 
