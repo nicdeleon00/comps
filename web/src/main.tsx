@@ -11,7 +11,6 @@ import { Mark, IconMarket, IconTag, IconStack, IconStar, IconGear, IconSearch, I
 import { Palette, openPalette, type PaletteOpts } from './components/Palette';
 import { Sheet, Field } from './components/ui';
 import { SealedPage, SealedProductPage } from './pages/Sealed';
-import { SalesPage } from './pages/Sales';
 import { MarketPage, lastRefresh } from './pages/Market';
 import { DealsPage } from './pages/Deals';
 import { GradingPage } from './pages/Grading';
@@ -19,6 +18,7 @@ import { CardPage } from './pages/CardPage';
 import { CollectionPage } from './pages/Collection';
 import { HistoryPage } from './pages/History';
 import { WatchlistPage } from './pages/Watchlist';
+import { SalesPage } from './pages/Sales';
 import { SettingsPage } from './pages/Settings';
 import { SetsPage, SetPage } from './pages/Sets';
 import { MasterSetsPage, MasterSetPage } from './pages/MasterSets';
@@ -55,7 +55,6 @@ function route(path: string, panel = false) {
   if (path === '/grading') return { title: 'Deals', el: <GradingPage /> };
   const sp = /^\/sealed\/(\d+)$/.exec(path);
   if (sp) return { title: 'Sealed', el: <SealedProductPage id={sp[1]} /> };
-  if (path === '/sales') return { title: 'Collection', el: <SalesPage /> };
   if (path === '/sealed') return { title: 'Sealed', el: <SealedPage /> };
   if (path === '/stock') return { title: 'Stock', el: <StockPage /> };
   const ss = /^\/stock\/store\/([^/]+)$/.exec(path);
@@ -68,6 +67,7 @@ function route(path: string, panel = false) {
   if (tr) return { title: 'Trader', el: <TraderPage handle={decodeURIComponent(tr[1])} key={tr[1]} /> };
   if (path === '/history') return { title: 'History', el: <HistoryPage /> };
   if (path === '/watchlist') return { title: 'Watchlist', el: <WatchlistPage /> };
+  if (path === '/sales') return { title: 'Collection', el: <SalesPage /> };
   if (path === '/settings') return { title: 'Settings', el: <SettingsPage /> };
   if (path === '/sets') return { title: 'Sets', el: <SetsPage /> };
   if (path === '/mastersets') return { title: 'Master Sets', el: <MasterSetsPage /> };
