@@ -9,7 +9,8 @@ struct MasterSetsView: View {
     @State private var sets: [MSSetInfo] = []
     @State private var loaded = false
     @State private var query = ""
-    @State private var path: [MSSetInfo] = []
+    /// Holds a set and, from a set, a card: both the set page and the card page are pushed here.
+    @State private var path = NavigationPath()
     @Environment(\.dismiss) private var dismiss
     /// Opened from Collection: gets a Done button.
     var inSheet = false
@@ -59,7 +60,13 @@ struct MasterSetsView: View {
             .navigationTitle("Sets")
             .toolbar { if inSheet { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } } }
             .searchable(text: $query, prompt: "Find a set")
-            .navigationDestination(for: MSSetInfo.self) { MasterSetDetailView(set: $0) }
+            .navigationDestination(for: MSSetInfo.self) { set in
+                MasterSetDetailView(set: set, openCard: { path.append(MSCardRoute(cardID: $0)) })
+            }
+            // Every card opens the same card page (docs/design/navigation.md). Sets reached its
+            // cards only through the printings sheet, which is the one place in the app a card
+            // didn't.
+            .navigationDestination(for: MSCardRoute.self) { CardDetailView(cardID: $0.cardID) }
             .task { await load() }
             .refreshable { await load(force: true) }
         }
@@ -88,8 +95,14 @@ struct MasterSetsView: View {
         await Catalog.shared.ensureLoaded(force: force)
         sets = await Catalog.shared.masterSets()
         loaded = true
-        if let id = Screenshots.value("-set"), path.isEmpty, let s = sets.first(where: { $0.id == id }) { path = [s] }
+        if let id = Screenshots.value("-set"), path.isEmpty, let s = sets.first(where: { $0.id == id }) { path.append(s) }
     }
+}
+
+/// A card opened from a set. Its own type rather than a bare String, so the stack can't confuse it
+/// with any other string someone pushes later.
+struct MSCardRoute: Hashable {
+    let cardID: String
 }
 
 struct MasterSetRow: View {
@@ -142,6 +155,10 @@ struct MasterSetDetailView: View {
     @State private var sortBy: SlotSort = .number
     @State private var query = ""
     @State private var selected: MSSlot?
+    /// A card the printings sheet asked for, opened once the sheet has closed.
+    @State private var pendingCard: String?
+    /// Pushes a card page onto the Sets stack (MasterSetsView owns it).
+    var openCard: (String) -> Void = { _ in }
 
     enum Filter: String, CaseIterable { case all = "All", missing = "Missing", have = "Have" }
     enum SlotSort { case number, toBuy, price }
@@ -217,8 +234,12 @@ struct MasterSetDetailView: View {
         .navigationTitle(set.name)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a card in this set")
-        .sheet(item: $selected) { s in
-            SlotSheet(slot: s, setName: set.name)
+        // The card page is pushed once the sheet has gone, not alongside it: a push started while a
+        // sheet is dismissing gets dropped, and you tap a card and arrive nowhere.
+        .sheet(item: $selected, onDismiss: {
+            if let id = pendingCard { pendingCard = nil; openCard(id) }
+        }) { s in
+            SlotSheet(slot: s, setName: set.name, onOpenCard: { pendingCard = $0; selected = nil })
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
@@ -377,6 +398,8 @@ struct PrintingChip: View {
 struct SlotSheet: View {
     let slot: MSSlot
     let setName: String
+    /// Opens this card's page. The sheet closes first; the set page does the pushing.
+    var onOpenCard: (String) -> Void = { _ in }
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query(filter: #Predicate<Holding> { $0.isTombstoned == false }) private var holdings: [Holding]
@@ -387,17 +410,31 @@ struct SlotSheet: View {
         NavigationStack {
             List {
                 Section {
-                    HStack(alignment: .top, spacing: 14) {
-                        CardImage(url: slot.imageLarge ?? slot.image, name: slot.name, game: .pokemon, corner: 6)
-                            .frame(width: 92)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(slot.name).font(.headline)
-                            Text(["#\(slot.number)", slot.rarity].compactMap { $0 }.joined(separator: " · "))
-                                .font(.subheadline).foregroundStyle(.secondary)
-                            let have = slot.printings.filter { MasterSet.have($0, owned) > 0 }.count
-                            Text("\(have) of \(slot.printings.count) printings").font(.subheadline).foregroundStyle(.secondary)
+                    // The card itself opens the card page, the same one every other screen opens
+                    // (docs/design/navigation.md). This sheet is for marking printings; prices,
+                    // history and grading live there.
+                    Button { onOpenCard(slot.cardID) } label: {
+                        HStack(alignment: .top, spacing: 14) {
+                            CardImage(url: slot.imageLarge ?? slot.image, name: slot.name, game: .pokemon, corner: 6)
+                                .frame(width: 92)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(slot.name).font(.headline).foregroundStyle(.primary)
+                                    .multilineTextAlignment(.leading)
+                                Text(["#\(slot.number)", slot.rarity].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                                let have = slot.printings.filter { MasterSet.have($0, owned) > 0 }.count
+                                Text("\(have) of \(slot.printings.count) printings").font(.subheadline).foregroundStyle(.secondary)
+                                Text("Prices and history")
+                                    .font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                                .padding(.top, 4)
                         }
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(slot.name), number \(slot.number). Open its card page.")
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 }
