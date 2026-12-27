@@ -302,7 +302,7 @@ export function CollectionPage() {
                 <Segmented value={days} onChange={setDays} label="Range" options={[{ value: '30', label: '1M' }, { value: '90', label: '3M' }, { value: '180', label: '6M' }, { value: '365', label: '1Y' }]} />
               </div>
               {current ? <div class="chart-empty muted">No chart for a single binder yet. The value above is for the cards in this binder today.</div>
-                : points.length > 1 ? <AreaChart points={points} height={220} onScrub={setScrub} label="Collection value over time" /> : <div class="chart-empty muted">The chart fills in as price history accumulates.</div>}
+                : points.length > 1 ? <AreaChart points={points} height={120} onScrub={setScrub} label="Collection value over time" /> : <div class="chart-empty muted">The chart fills in as price history accumulates.</div>}
             </div>
             {games.length > 1 && (
               <div class="mix">
