@@ -87,9 +87,13 @@ struct PairingScanner: View {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark").font(.headline).foregroundStyle(.white)
                             .frame(width: 40, height: 40).background(.ultraThinMaterial, in: Circle())
+                            // 40 drawn, 44 to hit, as the scanner's own close button now is. The
+                            // 2 pt comes out of the 16 below, so the circle doesn't move.
+                            .padding(2)
+                            .contentShape(Rectangle())
                     }
                 }
-                .padding()
+                .padding(14)
                 Spacer()
                 Text("Point at the code on the website's Settings page")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(.white)

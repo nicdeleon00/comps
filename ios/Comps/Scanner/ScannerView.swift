@@ -151,7 +151,10 @@ struct ScannerView: View {
     }
 
     private var topBar: some View {
-        VStack(spacing: 8) {
+        // 6 and 6 where it was 8 and 8: the row is 4 pt taller now that the close button, the torch
+        // and the set lock carry a thumb-sized target, and taking the 4 back here leaves all four
+        // drawn exactly where they were.
+        VStack(spacing: 6) {
         HStack {
             CircleButton(system: "xmark") { dismiss() }
             Spacer()
@@ -168,6 +171,10 @@ struct ScannerView: View {
                 .padding(.horizontal, 14).frame(height: 36)
                 .background(model.lockedSet == nil ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(Color(red: 1, green: 0.84, blue: 0.04)), in: Capsule())
                 .contentTransition(.opacity)
+                // Same again: the capsule keeps its 36, the target is 44. It costs nothing here,
+                // because the two circles beside it are growing by the same 4 pt.
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
             }
             .pressable()
             .frame(maxWidth: 230)
@@ -178,7 +185,7 @@ struct ScannerView: View {
         binderMenu
         }
         .padding(.horizontal, 18)
-        .padding(.top, 8)
+        .padding(.top, 6)
     }
 
     private var statusText: String {
@@ -446,6 +453,12 @@ private struct CircleButton: View {
                 .frame(width: 40, height: 40)
                 .background(active ? AnyShapeStyle(Color.white) : AnyShapeStyle(.ultraThinMaterial), in: Circle())
                 .contentTransition(.symbolEffect(.replace))
+                // The circle stays 40 across; the ring of nothing around it takes the target to the
+                // 44 a thumb needs. These are held one-handed over a card, which is the worst case
+                // for a small target. The 4 pt comes back out of the bar's own padding, so the
+                // circle is drawn in exactly the place it always was.
+                .padding(2)
+                .contentShape(Rectangle())
         }
         .pressable()
     }
