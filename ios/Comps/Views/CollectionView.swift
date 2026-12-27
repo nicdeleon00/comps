@@ -17,6 +17,7 @@ struct CollectionView: View {
     @State private var query = ""
     @AppStorage("collection.layout") private var layoutRaw = Layout.list.rawValue
     @State private var sharing = Screenshots.flag("-shareSheet")
+    @State private var together = false
     @State private var exported: SharedFile?
     @State private var exportFailed = false
     @State private var fillingPaid = false
@@ -64,7 +65,7 @@ struct CollectionView: View {
 
     private var visible: [Holding] {
         let words = query.lowercased().split(separator: " ").map(String.init)
-        let list = scoped.filter { (filter == .all || (filter == .graded) == $0.isGraded) && (words.isEmpty || matches($0, words)) }
+        let list = scoped.filter { (filter == .all || ((filter == .graded) == $0.isGraded && (filter == .graded || !$0.isSealed))) && (words.isEmpty || matches($0, words)) }
         switch sort {
         case .value: return list.sorted { ($0.totalValue ?? 0) > ($1.totalValue ?? 0) }
         case .gain: return list.sorted { ($0.gain ?? -.infinity) > ($1.gain ?? -.infinity) }
@@ -98,6 +99,7 @@ struct CollectionView: View {
                 }
             }
             .navigationTitle("Collection")
+            .sheet(isPresented: $together) { TogetherView() }
             .searchable(text: $query, prompt: "Search your cards")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
@@ -106,6 +108,11 @@ struct CollectionView: View {
                     Menu {
                         if layout == .list { Button { selecting = true; picked = [] } label: { Label("Select cards", systemImage: "checkmark.circle") } }
                         Button { sharing = true } label: { Label("Share your collection", systemImage: "link") }
+                        Button { together = true } label: { Label("Together", systemImage: "person.2") }
+                        if !holdings.isEmpty {
+                            // What's on screen: the binder, filter and search apply.
+                            ShareLink(item: SaleList.text(visible)) { Label("Share sale list", systemImage: "list.bullet.rectangle") }
+                        }
                         Button { picking = true } label: { Label("Import from file", systemImage: "square.and.arrow.down") }
                         if !holdings.isEmpty {
                             Button {

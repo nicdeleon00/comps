@@ -6,7 +6,8 @@ import { gradeEV } from './grading';
 import { markDirty, markDataChanged } from './sync';
 import type { Card, Costs, Deal, Holding, Spread } from './types';
 import { isJumbo } from './format';
-import { matchRow, indexCatalog, type FileRow, type Catalog, type CatalogIndex } from './csvImport';
+import { matchRow, indexSealed, indexCatalog, type FileRow, type Catalog, type CatalogIndex } from './csvImport';
+import { searchSealed } from './sealedSearch.ts';
 
 const BASE = import.meta.env.BASE_URL;
 const files = new Map<string, Promise<any>>();
@@ -83,19 +84,21 @@ function japan() {
   return japanMap;
 }
 
-let importMap: Promise<{ en: CatalogIndex; ja: CatalogIndex }> | null = null;
+let importMap: Promise<{ en: CatalogIndex; ja: CatalogIndex; sealed: ReturnType<typeof indexSealed> }> | null = null;
 /** Lookups for matching CSV rows (built once, on the first import). */
 function importIndexes() {
-  if (!importMap) importMap = Promise.all([index(), japan()]).then(([en, ja]) => ({ en: indexCatalog(en.idx as unknown as Catalog), ja: indexCatalog(ja as unknown as Catalog) }));
+  if (!importMap) importMap = Promise.all([index(), japan(), sealedItems()]).then(([en, ja, boxes]) => ({ en: indexCatalog(en.idx as unknown as Catalog), ja: indexCatalog(ja as unknown as Catalog), sealed: indexSealed(boxes, en.idx.sets) }));
   return importMap;
 }
+
+/** Every sealed product, priced or not. Empty when the file isn't published. */
+const sealedItems = () => sealedDoc().then((d) => [...d.items, ...(d.unpriced ?? [])]).catch(() => [] as SealedItem[]);
 
 let catalogMap: Promise<{ idx: Index; byId: Map<string, IndexRow>; ja: Index }> | null = null;
 /** English and Japanese cards together: for search, card pages and valuing a collection. */
 function catalog() {
   if (!catalogMap) {
-    const sealed = sealedDoc().then((d) => [...d.items, ...(d.unpriced ?? [])]).catch(() => []);
-    catalogMap = Promise.all([index(), japan(), sealed]).then(([en, ja, boxes]) => {
+    catalogMap = Promise.all([index(), japan(), sealedItems()]).then(([en, ja, boxes]) => {
       const byId = new Map(en.byId);
       for (const r of ja.cards) byId.set(`tcg:${r[0]}`, r);
       // Sealed products can be owned and watched like cards. They're only looked up by id, never searched.
@@ -167,7 +170,12 @@ async function search(q: string, limit = 24) {
   // "jumbo" alone: the Jumbo set, newest first (higher product ids are newer).
   if (onlyJumbo && !words.length && !num) out.sort((a, b) => b.r[0] - a.r[0]);
   else out.sort((a, b) => b.s - a.s);
-  return pairJumbos(out.map((x) => x.r), jumboRow).slice(0, limit).map((r) => cardFromRow(r, idx));
+  // Sealed products come after the cards, with a few places kept for them.
+  const boxes = onlyJapanese || onlyJumbo || num ? [] : searchSealed(await sealedItems(), words, idx.sets).slice(0, 40);
+  const cards = pairJumbos(out.map((x) => x.r), jumboRow).slice(0, limit - Math.min(4, boxes.length)).map((r) => cardFromRow(r, idx));
+  if (!boxes.length) return cards;
+  const { byId } = await catalog();
+  return [...cards, ...boxes.slice(0, limit - cards.length).map((b) => cardFromRow(byId.get(`tcg:${b[0]}`)!, idx))];
 }
 
 /** The same card in the other size (regular <-> Jumbo), newest if there are several; null when there's none. */
@@ -437,7 +445,7 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
     const ix = await importIndexes();
     const { byId, idx } = await catalog();
     return { items: (body.rows as FileRow[]).map((row) => {
-      const mt = matchRow(row, ix.en, ix.ja);
+      const mt = matchRow(row, ix.en, ix.ja, ix.sealed);
       const r = mt.cardId ? byId.get(mt.cardId) : null;
       return { ...mt, card: r ? cardFromRow(r, idx, mt.variant ?? undefined) : null };
     }) };
@@ -446,10 +454,11 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
     const { byId, idx } = await catalog();
     const now = Date.now(); // one moment for all, so History shows one add with Remove all
     const added: LocalHolding[] = [];
-    for (const it of body.items as any[]) {
+    for (let it of body.items as any[]) {
       const row = byId.get(it.cardId);
       if (!row) continue; // only cards in our catalog reach the collection
       const card = cardFromRow(row, idx, it.variant ?? undefined);
+      if (row[7]) it = { ...it, variant: 'sealed', condition: 'NM', grader: null, grade: null, language: null };
       added.push({
         id: crypto.randomUUID(), cardId: it.cardId, game: 'pokemon', name: card.name, setName: card.set ?? null, number: card.number ?? null,
         image: card.image ?? null, variant: it.variant ?? card.variant ?? null, grader: it.grader ?? null, grade: it.grade ?? null,
@@ -506,6 +515,8 @@ export async function staticRequest(method: string, url: string, body?: any): Pr
   if (path === '/api/watchlist' && method === 'PUT') {
     const list = LS.get<any[]>('watchlist', []).filter((w) => !(w.cardId === body.cardId && (w.variant ?? null) === (body.variant ?? null)));
     const prev = LS.get<any[]>('watchlist', []).find((w) => w.cardId === body.cardId && (w.variant ?? null) === (body.variant ?? null));
+    // A box added from search has no printing yet: it's 'sealed', which is what alerts are keyed on.
+    if (body.variant == null && (await catalog()).byId.get(body.cardId)?.[7]) body = { ...body, variant: 'sealed' };
     const target = body.target != null && body.target !== '' ? Number(body.target) : null;
     // alert: tell me when it's at or under the target (only with a target; docs/design/wishlist.md).
     list.unshift({ cardId: body.cardId, variant: body.variant ?? null, target, alert: target != null && Boolean(body.alert), createdAt: prev?.createdAt ?? Date.now() });

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
-import { useData } from '../lib/api';
+import { useData, STATIC } from '../lib/api';
+import { SetSealed } from '../components/SetSealed';
 import { Link, setHero, usePageLocation, setQuery } from '../lib/router';
 import { money, num, cardHref, cardApi } from '../lib/format';
 import type { Card } from '../lib/types';
@@ -118,6 +119,7 @@ export function SetPage({ id }: { id: string }) {
           </Link>
         ))}
       </div>
+      {STATIC && data && <SetSealed setId={id} />}
     </div>
   );
 }

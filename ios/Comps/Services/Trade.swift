@@ -37,7 +37,7 @@ struct TradeCard: Codable, Hashable, Identifiable, CardFacing {
 
     /// Stable within a list even for cards without a row id (offers, shared collections).
     var key: String { id ?? "\(cardId)|\(variant ?? "")|\(grader ?? "")|\(grade ?? "")|\(holdingId ?? "")" }
-    var detail: String { detailLine(grader.map { "\($0) \(grade ?? "")" } ?? condition) }
+    var detail: String { detailLine(variant == "sealed" ? "Sealed" : grader.map { "\($0) \(grade ?? "")" } ?? condition) }
 
     func same(_ o: TradeCard) -> Bool {
         cardId == o.cardId && variant == o.variant && grader == o.grader && grade == o.grade && holdingId == o.holdingId
@@ -123,6 +123,15 @@ struct TradeMatch: Codable, Hashable {
 }
 
 /// Someone who already owns a card, for "do we have this one?" in a shop.
+/// A row of who_owns_many(): one collector's copies of one scanned card.
+struct StackOwner: Codable, Hashable {
+    var cardId: String
+    var handle: String
+    var name: String?
+    var quantity: Int
+    var shown: String { name?.isEmpty == false ? name! : "@\(handle)" }
+}
+
 struct CardOwner: Codable, Hashable, Identifiable {
     var userId: String
     var handle: String
@@ -211,6 +220,8 @@ enum TradeAPI {
     /// from whoHas, which is about trade lists: this is what someone has, which is what you want to
     /// know while standing in a shop holding a copy.
     static func whoOwns(_ cardId: String) async throws -> [CardOwner] { try await rpc("who_owns", ["card": cardId]) }
+    /// One lookup for a whole scanned stack.
+    static func whoOwns(many cardIds: [String]) async throws -> [StackOwner] { try await rpc("who_owns_many", ["cards": cardIds]) }
 
     // Trade lists
     static func list(of user: String) async throws -> [TradeCard] { try await all("trade_cards?user_id=eq.\(user)&select=*&order=created_at.desc,id.asc") }

@@ -65,6 +65,7 @@ export function CardTile({ c, picked, onPick, onRemove, badge }: { c: TradeCard;
         {c.value != null && <span class="num">{money(c.value)}</span>}
         {c.quantity > 1 && <span class="qty">×{c.quantity}</span>}
         {c.grader && <GradeBadge grader={c.grader} grade={c.grade} />}
+        {c.variant === 'sealed' && <GradeBadge sealed="Sealed" />}
       </span>
     </>
   );

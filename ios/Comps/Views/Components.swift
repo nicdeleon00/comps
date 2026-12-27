@@ -94,6 +94,7 @@ struct GradeBadge: View {
     var grader: String?
     var grade: String?
     var condition: String? = nil
+    var sealed = false
 
     var body: some View {
         if let grader, let grade {
@@ -104,7 +105,7 @@ struct GradeBadge: View {
                 .padding(.horizontal, 6).padding(.vertical, 2.5)
                 .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
         } else {
-            Text(condition.map { $0 == "NM" ? "Raw" : "Raw · \($0)" } ?? "Raw")
+            Text(sealed ? "Sealed" : condition.map { $0 == "NM" ? "Raw" : "Raw · \($0)" } ?? "Raw")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 6).padding(.vertical, 2.5)
