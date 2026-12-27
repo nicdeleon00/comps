@@ -139,6 +139,8 @@ export function CollectionPage() {
           onClick={async () => { if (allData) toast(`Saved ${await downloadBackup(allData.items)} cards to your Downloads`); }}><IconDownload size={17} />Download backup</button>
         <Link class="btn" href="/history"><IconHistory size={17} />History</Link>
         <Link class="btn" href="/sales">Sales</Link>
+        <Link class="btn" href="/calc">Calculator</Link>
+        <Link class="btn" href="/report">Report</Link>
         {STATIC && accountsEnabled && <Link class="btn" href="/collectors"><IconPeople size={17} />Collectors</Link>}
         {STATIC && accountsEnabled && <Link class="btn" href="/together"><IconStack size={17} />Together</Link>}
         {STATIC && accountsEnabled && <button class="btn" onClick={() => setSharing(true)}><IconShare size={17} />Share</button>}

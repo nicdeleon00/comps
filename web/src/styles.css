@@ -532,6 +532,22 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .legend i { width: 8px; height: 8px; border-radius: 2px; }
 .legend b { color: var(--label); font-weight: 600; font-variant-numeric: tabular-nums; }
 
+.calc-row { grid-template-columns: auto minmax(0, 1fr) 64px auto auto; }
+.calc-qty { width: 64px; }
+.calc-controls .calc-qty { width: 84px; }
+.calc-controls { display: flex; flex-wrap: wrap; gap: var(--s-3, 12px); align-items: center; margin-top: var(--s-2, 8px); }
+.calc-controls label { display: inline-flex; gap: 6px; align-items: center; }
+.calc-verdict { font: var(--t-heading); }
+.report-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.report-table th, .report-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--fill-2); vertical-align: top; }
+.report-table td small { display: block; opacity: .7; }
+@media print {
+  .sidebar, .tabbar, .topbar, nav, .head-actions, .fx, .toasts { display: none !important; }
+  body { background: #fff; color: #000; }
+  .page { max-width: none; padding: 0; }
+  .report-table tr { break-inside: avoid; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
   .chart .line.draw { stroke-dashoffset: 0; }
