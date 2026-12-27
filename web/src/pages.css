@@ -106,7 +106,7 @@
 
 /* Spread rows */
 .spread-row { grid-template-columns: auto minmax(0, 1fr) 84px 116px 110px; }
-.spread-head { display: grid; grid-template-columns: minmax(0, 1fr) 84px 116px 110px; gap: 14px; padding: 0 0 8px 58px; font-size: 12px; color: var(--label-3); font-weight: 500; border-bottom: 0.5px solid var(--sep); margin-bottom: 4px; }
+.spread-head { display: grid; grid-template-columns: minmax(0, 1fr) 84px 116px 110px; gap: 14px; padding: 0 0 8px 58px; font-size: 12px; color: var(--label-2); font-weight: 500; border-bottom: 0.5px solid var(--sep); margin-bottom: 4px; }
 .spread-head span:not(:first-child) { text-align: right; }
 .ladder { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-1); font: var(--t-sub); font-variant-numeric: tabular-nums; color: var(--label-2); white-space: nowrap; overflow: hidden; }
 .ladder b { color: var(--label); font-weight: 600; }
@@ -208,7 +208,7 @@
 .kpi-grid span { display: block; font-size: 12px; color: var(--label-2); }
 .kpi-grid b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .outcomes { width: 100%; border-collapse: collapse; font-size: 13px; }
-.outcomes th { text-align: right; font-weight: 500; color: var(--label-3); padding: 6px 0; font-size: 12px; }
+.outcomes th { text-align: right; font-weight: 500; color: var(--label-2); padding: 6px 0; font-size: 12px; }
 .outcomes th:first-child, .outcomes td:first-child { text-align: left; }
 .outcomes td { text-align: right; padding: 7px 0; border-top: 0.5px solid var(--sep); }
 @media (max-width: 1100px) { .calc { grid-template-columns: minmax(0, 1fr); } .calc-out { border-left: 0; border-top: 0.5px solid var(--sep); } }
@@ -353,7 +353,7 @@ code { font: 13px var(--mono); background: var(--fill-2); padding: 1px 5px; bord
 .ms-stat { padding: 14px 16px; border-radius: var(--r-lg); background: var(--surface); border: 0.5px solid var(--sep); box-shadow: var(--shadow-1); min-width: 0; }
 .ms-stat span { display: block; font-size: 13px; color: var(--label-2); }
 .ms-stat b { display: block; font: 700 24px/1.2 var(--font-display); letter-spacing: -0.02em; margin-top: var(--s-1); }
-.ms-stat b small { display: inline; font-size: 15px; font-weight: 600; color: var(--label-3); margin: 0; }
+.ms-stat b small { display: inline; font-size: 15px; font-weight: 600; color: var(--label-2); margin: 0; }
 .ms-stat small { display: block; font-size: 13px; color: var(--label-2); margin-top: 3px; }
 .ms-stat .ms-bar { margin: 8px 0 0; }
 @media (max-width: 860px) { .ms-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -365,7 +365,7 @@ code { font: 13px var(--mono); background: var(--fill-2); padding: 1px 5px; bord
 .ms-done { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--up); color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
 .pchips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .pchip { display: inline-grid; place-items: center; min-width: 24px; height: 19px; padding: 0 5px; border-radius: var(--r-sm); font-size: 11px; font-weight: 650; letter-spacing: 0.01em;
-  color: var(--label-3); box-shadow: inset 0 0 0 1px var(--sep-strong); white-space: nowrap; }
+  color: var(--label-2); box-shadow: inset 0 0 0 1px var(--sep-strong); white-space: nowrap; }
 .pchip.have { color: var(--accent); background: var(--accent-fill); box-shadow: none; }
 .ms-sheet-body { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; padding: 4px 20px 8px; }
 .ms-sheet-art .thumb { width: 100%; }
@@ -499,7 +499,7 @@ a.stock-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .stock-log { display: inline-flex; align-items: center; gap: 8px; color: var(--label-2); }
 .stock-log i { width: 6px; height: 6px; border-radius: 50%; background: var(--label-3); }
 .stock-log i.in { background: var(--up); }
-.stock-pic { width: 44px; height: 44px; border-radius: var(--r-md); background: var(--fill-2); display: grid; place-items: center; overflow: hidden; flex: none; color: var(--label-3); font-weight: 700; }
+.stock-pic { width: 44px; height: 44px; border-radius: var(--r-md); background: var(--fill-2); display: grid; place-items: center; overflow: hidden; flex: none; color: var(--label-2); font-weight: 700; }
 .stock-pic img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .stock-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; cursor: pointer; }
 .stock-search { width: 200px; }
@@ -806,7 +806,7 @@ button.tr-tile-btn:active { transform: scale(0.97); }
    so a line that wraps never begins with one. */
 .price-meta.facts { display: flex; flex-wrap: wrap; column-gap: var(--s-2); }
 .price-meta.facts > span { white-space: nowrap; }
-.price-meta.facts > span:not(:last-child)::after { content: ' ·'; color: var(--label-3); }
+.price-meta.facts > span:not(:last-child)::after { content: ' ·'; color: var(--label-2); }
 .chart-tools { margin-bottom: var(--s-2); }
 /* A collection row's subtitle is one clipped line everywhere else, which is right for a card name.
    Here it carries what you paid and what you have made, and at 390 px the ellipsis landed inside
