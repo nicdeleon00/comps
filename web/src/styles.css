@@ -203,7 +203,7 @@ svg { display: block; }
 .brand-sub { margin-left: 1px; font: 600 10px/1 var(--font); color: var(--label-3); letter-spacing: 0.08em; text-transform: uppercase; }
 .search-trigger {
   display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 2px 14px; padding: 0 10px;
-  background: var(--fill-2); border-radius: var(--r-md); color: var(--label-3); font-size: 13.5px; text-align: left;
+  background: var(--fill-2); border-radius: var(--r-md); color: var(--label-3); font-size: 13px; text-align: left;
   transition: background 160ms;
 }
 .search-trigger:hover { background: var(--fill); }
@@ -252,7 +252,7 @@ svg { display: block; }
     background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
     border-top: 0.5px solid var(--sep-strong);
   }
-  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; font-size: 10.5px; font-weight: 500; color: var(--label-3); }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; font-size: 11px; font-weight: 500; color: var(--label-3); }
   .tab[aria-current="page"] { color: var(--accent); }
   .tab:active svg { transform: scale(0.88); }
   .tab svg { transition: transform 200ms var(--spring); }
@@ -317,7 +317,7 @@ svg { display: block; }
 .select:hover { background-color: var(--fill); }
 
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field > span { font-size: 12.5px; font-weight: 500; color: var(--label-2); }
+.field > span { font: var(--t-caption); color: var(--label-2); }
 .input {
   height: 38px; padding: 0 12px; border-radius: var(--r-md); border: 0.5px solid var(--sep-strong); background: var(--surface);
   font-size: 15px; outline: none; transition: border-color 160ms, box-shadow 160ms; width: 100%;
@@ -344,7 +344,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .section-head h2 { margin: 0; font: var(--t-heading); letter-spacing: -0.008em; }
 /* The small note right of a section title ("TCGplayer · 3 d ago"). Secondary, not faint: it's information. */
-.section-note { font: var(--t-sub); color: var(--label-2); }
+.section-note { font: var(--t-sub); color: var(--label-2); margin: -6px 0 14px; max-width: 70ch; }
 a.link, .link { color: var(--accent); }
 a.link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .btn.danger { color: var(--down); }
@@ -354,7 +354,6 @@ a.link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .row-meta.left { text-align: left; }
 .section-head .more { font-size: 14px; color: var(--accent); font-weight: 500; display: inline-flex; align-items: center; gap: 2px; }
 .section-head .more:hover { text-decoration: underline; text-underline-offset: 3px; }
-.section-note { color: var(--label-2); font-size: 13.5px; margin: -6px 0 14px; max-width: 70ch; }
 
 .list { list-style: none; margin: 0; padding: 0; }
 .row {
@@ -433,7 +432,7 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 
 /* ---------- Badges ---------- */
 
-.badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: var(--r-sm); font-size: 11.5px; font-weight: 600; letter-spacing: 0; white-space: nowrap; background: var(--fill-2); color: var(--label-2); flex: none; }
+.badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: var(--r-sm); font-size: 11px; font-weight: 600; letter-spacing: 0; white-space: nowrap; background: var(--fill-2); color: var(--label-2); flex: none; }
 .badge.grade { color: var(--gc, var(--label)); background: color-mix(in srgb, var(--gc, var(--label)) 12%, transparent); }
 .badge.kind { background: var(--fill-2); color: var(--label-2); font-weight: 500; }
 .badge.jumbo { letter-spacing: 0.04em; font-weight: 700; color: var(--label); background: var(--fill); }
@@ -497,7 +496,7 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .palette-results .row { margin: 0; grid-template-columns: auto 1fr auto; }
 .palette-results .row[aria-selected="true"] { background: var(--accent-fill); }
 .palette-results .row + .row::before { display: none; }
-.palette-hint { padding: 22px 16px; color: var(--label-3); font-size: 13.5px; text-align: center; }
+.palette-hint { padding: 22px 16px; color: var(--label-3); font-size: 13px; text-align: center; }
 
 /* ---------- Toast ---------- */
 
@@ -565,7 +564,7 @@ a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
 .quick-links .btn svg { color: var(--accent); }
 
 /* Jumbo corner tag on grid art (docs/design/jumbo.md). */
-.jumbo-tag { position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 2px 7px; border-radius: var(--r-sm); background: rgba(0,0,0,.62); color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; pointer-events: none; }
+.jumbo-tag { position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 2px 7px; border-radius: var(--r-sm); background: rgba(0,0,0,.62); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; pointer-events: none; }
 
 /* Text for screen readers only. */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
