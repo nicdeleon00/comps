@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { usePaged } from '../lib/paging';
-import { useData, post, invalidate, STATIC } from '../lib/api';
+import { useData, patch, post, invalidate, STATIC } from '../lib/api';
 import { Link, setHero } from '../lib/router';
 import { money, pct, signedMoney, shortDate, GAME_LABEL, cardHref, cardApi } from '../lib/format';
 import type { Holding, CollectionSummary, Game } from '../lib/types';
@@ -17,6 +17,7 @@ import { BinderChips, BinderSheet } from '../components/Binders';
 import { useBinders, lastBinder } from '../lib/binders';
 import { PaidSheet } from '../components/PaidSheet';
 import { profitOf, missingPaid } from '../lib/profit';
+import { duplicateIds, movers, splitPaid } from '../lib/sellerTools';
 import { Header } from './shared';
 import { useAccount } from '../components/Account';
 import { accountsEnabled } from '../lib/supabase';
@@ -74,7 +75,7 @@ export function CollectionPage() {
   const { data, loading } = useData<Res>(`/api/collection?days=${days === '0' ? 3650 : days}&binder=${encodeURIComponent(binder)}`);
   // The whole collection (for the backup and the import's "already have"), whatever binder is shown.
   const { data: allData } = useData<Res>(binder === 'all' ? `/api/collection?days=${days === '0' ? 3650 : days}&binder=all` : '/api/collection?days=90&binder=all');
-  const [filter, setFilter] = useState<'all' | 'raw' | 'graded' | 'sealed'>('all');
+  const [filter, setFilter] = useState<'all' | 'raw' | 'graded' | 'sealed' | 'dupes'>('all');
   const [sort, setSort] = useState<Sort>('value');
   const [query, setQuery] = useState('');
   const [layout, setLayoutState] = useState<Layout>(readLayout);
@@ -89,11 +90,27 @@ export function CollectionPage() {
   // Played copies valued at the Near Mint price because there's no real price for their condition yet.
   const nmFallbackCount = useMemo(() => (data?.items ?? []).reduce((n, h) => n + (onNmFallback(h) ? h.quantity : 0), 0), [data]);
 
+  const dupes = useMemo(() => duplicateIds(data?.items ?? []), [data]);
+  const moved = useMemo(() => movers(data?.items ?? []), [data]);
+  // A price for a whole lot (a collection bought, a trade night): split over the ticked cards by value.
+  const paidForLot = async () => {
+    const picked = (data?.items ?? []).filter((h) => sel.has(h.id));
+    const answer = prompt(`What did you pay for these ${picked.length} entries altogether? It's split by what each card is worth, replacing what's saved on them.`);
+    if (answer == null || answer.trim() === '') return;
+    const split = splitPaid(picked, Number(answer.replace(/[$,]/g, '')));
+    if (!split) { toast('Every picked card needs a price to split by, and the amount must be a number.'); return; }
+    for (const [id, costBasis] of split) await patch(`/api/collection/${id}`, { costBasis });
+    invalidate('/api/');
+    toast(`Saved what you paid for ${split.size} entries.`);
+    stopSelecting();
+  };
+
   const items = useMemo(() => {
     let xs = data?.items ?? [];
     if (filter === 'raw') xs = xs.filter((h) => !h.grader && !h.sealedType);
     if (filter === 'sealed') xs = xs.filter((h) => h.sealedType);
     if (filter === 'graded') xs = xs.filter((h) => h.grader);
+    if (filter === 'dupes') xs = xs.filter((h) => dupes.has(h.id));
     const gain = (h: Holding) => (h.costBasis != null && h.value != null ? (h.value - h.costBasis) * h.quantity : -Infinity);
     const words = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean);
     if (words.length) xs = xs.filter((h) => matches(h, words));
@@ -196,6 +213,14 @@ export function CollectionPage() {
                 </button>
               )}
             </div>
+            {!scrub && moved.length > 0 && (
+              <div class="movers">
+                <span class="muted">This week</span>
+                {moved.map(({ h, change }) => (
+                  <Link class="chip" href={cardHref(h.cardId)} key={h.id}>{h.name} <span class={change >= 0 ? 'up' : 'down'}>{signedMoney(change)}</span></Link>
+                ))}
+              </div>
+            )}
             <div class="chart-block">
               <div class="toolbar chart-tools">
                 <span class="spacer" />
@@ -217,7 +242,7 @@ export function CollectionPage() {
           </div>
 
           <div class="toolbar coll-tools">
-            <Segmented value={filter} onChange={setFilter} label="Filter" options={[{ value: 'all', label: 'All' }, { value: 'raw', label: 'Raw' }, { value: 'graded', label: 'Graded' }, ...(sealed.count > 0 ? [{ value: 'sealed' as const, label: 'Sealed' }] : [])]} />
+            <Segmented value={filter} onChange={setFilter} label="Filter" options={[{ value: 'all', label: 'All' }, { value: 'raw', label: 'Raw' }, { value: 'graded', label: 'Graded' }, ...(sealed.count > 0 ? [{ value: 'sealed' as const, label: 'Sealed' }] : []), ...(dupes.size > 0 ? [{ value: 'dupes' as const, label: 'Duplicates' }] : [])]} />
             <div class="input-wrap coll-search">
               <span class="prefix"><IconSearch size={14} /></span>
               <input class="input sm" type="search" placeholder="Search your cards" value={query} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} aria-label="Search your cards" />
@@ -299,6 +324,7 @@ export function CollectionPage() {
       {selecting && (
         <div class="sel-bar" role="region" aria-label="Selected cards">
           <span class="num">{sel.size} selected</span>
+          <button class="btn" disabled={!sel.size} onClick={paidForLot}>I paid…</button>
           <select class="select" value="" disabled={!sel.size} aria-label="Move to"
             onChange={async (e) => {
               const to = (e.target as HTMLSelectElement).value;
