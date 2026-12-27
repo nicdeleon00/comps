@@ -8,6 +8,7 @@ import { GiveCard } from './Gifts';
 import { openPalette } from './Palette';
 import { useBinders, binderOf, lastBinder, MAIN } from '../lib/binders';
 import { saveSale } from '../lib/sales';
+import { revealCards, celebrateSale } from '../lib/celebrate';
 import { estimateFees } from '../lib/saleMath';
 
 const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC'];
@@ -83,6 +84,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
       if (qtySold >= holding.quantity) await del(`/api/collection/${holding.id}`);
       else await patch(`/api/collection/${holding.id}`, { quantity: holding.quantity - qtySold });
       invalidate('/api/');
+      celebrateSale(`+${money(Number(sold.price) * qtySold - (Number(sold.fees) || 0))}`);
       toast('Sale recorded. It’s under Sales.');
       close();
     } catch (e) {
@@ -101,7 +103,7 @@ export function HoldingSheet({ cardId: startCard, holding, onClose }: { cardId: 
     };
     try {
       if (holding) await patch(`/api/collection/${holding.id}`, body);
-      else await post('/api/collection', body);
+      else { await post('/api/collection', body); revealCards([data?.card.imageLarge ?? data?.card.image]); }
       invalidate('/api/');
       toast(holding ? 'Saved' : `Added ${data?.card.name ?? 'card'}`);
       close();
