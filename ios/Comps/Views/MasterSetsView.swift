@@ -193,7 +193,8 @@ struct MasterSetDetailView: View {
 
                 Picker("Count", selection: $modeRaw) { ForEach(MSMode.allCases) { Text($0.rawValue).tag($0.rawValue) } }
                     .pickerStyle(.segmented)
-                HStack(spacing: 8) {
+                // 10, as every other controls row in the app uses.
+                HStack(spacing: 10) {
                     ChipBar(options: Filter.allCases.map { ($0, $0.rawValue) }, selection: $filter)
                     Menu {
                         Picker("Sort", selection: $sortBy) {
@@ -202,10 +203,7 @@ struct MasterSetDetailView: View {
                             Label("Price: high to low", systemImage: "arrow.down").tag(SlotSort.price)
                         }
                     } label: {
-                        Image(systemName: "arrow.up.arrow.down")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(width: 34, height: 34)
-                            .background(Color(.tertiarySystemFill), in: Circle())
+                        BandButton { Image(systemName: "arrow.up.arrow.down") }
                     }
                     .accessibilityLabel("Sort")
                 }

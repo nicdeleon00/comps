@@ -219,6 +219,27 @@ struct ProgressRing: View {
     }
 }
 
+/// A small button in a controls band: sort, the list/grid switch, `Filters`.
+///
+/// This was five copies of the same 34 × 30 recipe in three shapes, and three of the five set a
+/// fixed `frame(width:height:)` — which doesn't clip, so at the accessibility text sizes the glyph
+/// grew straight past its own pill. `minWidth`/`minHeight` lets the pill grow with the glyph instead.
+/// At the default size it draws at exactly 34 × 30, as all five did.
+///
+/// Wraps a label rather than being a button itself, because the five are a mix of `Button` and
+/// `Menu`, and both want this as their `label:`.
+struct BandButton<Label: View>: View {
+    @ViewBuilder var label: Label
+
+    var body: some View {
+        label
+            .font(.subheadline.weight(.semibold))
+            .frame(minWidth: 34, minHeight: 30)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .contentShape(Rectangle())
+    }
+}
+
 /// The controls band's `Filters` button: one button for everything that narrows a list, carrying a
 /// count of how much is on.
 ///
@@ -237,20 +258,19 @@ struct FiltersButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: "line.3.horizontal.decrease")
-                if count > 0 {
-                    Text(count.formatted())
-                        .font(.caption2.weight(.bold)).monospacedDigit()
-                        .foregroundStyle(Color.white)
-                        .frame(minWidth: 17, minHeight: 17)
-                        .background(Color.accentColor, in: Circle())
+            BandButton {
+                HStack(spacing: 5) {
+                    Image(systemName: "line.3.horizontal.decrease")
+                    if count > 0 {
+                        Text(count.formatted())
+                            .font(.caption2.weight(.bold)).monospacedDigit()
+                            .foregroundStyle(Color.white)
+                            .frame(minWidth: 17, minHeight: 17)
+                            .background(Color.accentColor, in: Circle())
+                    }
                 }
+                .padding(.horizontal, count > 0 ? 9 : 0)
             }
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, count > 0 ? 9 : 0)
-            .frame(minWidth: 34, minHeight: 30)
-            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .accessibilityLabel(count == 0 ? "Filters" : "Filters, \(count) on")
     }
