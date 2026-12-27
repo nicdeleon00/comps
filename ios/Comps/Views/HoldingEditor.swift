@@ -271,6 +271,7 @@ struct HoldingEditor: View {
             h.customValue = myValue
             h.binderID = binderID == Binder.main ? nil : binderID
             context.insert(h)
+            Celebration.shared.added([card.imageURL], count: quantity)
         }
         try? context.save()
         Portfolio.snapshot(context: context)

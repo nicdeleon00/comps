@@ -712,6 +712,7 @@ final class ScannerModel {
         try? context.save()
         Portfolio.snapshot(context: context)
         CollectionSync.shared.syncSoon(context)
+        Celebration.shared.added(list.map { $0.choice?.card.imageURL }, count: added)
         let done = Set(list.map(\.id))
         withAnimation(.snappy) { items.removeAll { done.contains($0.id) } }
         // Straight away, so a crash now can't bring back cards that were just added.

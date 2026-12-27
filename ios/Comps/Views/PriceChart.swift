@@ -70,6 +70,8 @@ struct PriceChart: View {
     @Binding var range: ChartRange
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// How much of the line has drawn in, left to right.
+    @State private var drawn: CGFloat = 0
 
     init(points: [ChartPoint], accentOnly: Bool = false, kind: String, what: String, height: CGFloat = 200,
          load: ChartLoad = .ready, retry: @escaping () -> Void = {},
@@ -195,6 +197,17 @@ struct PriceChart: View {
         .accessibilityValue("From \(Fmt.money(data.first?.value)) to \(Fmt.money(data.last?.value))")
         .frame(height: height)
         .animation(reduceMotion ? nil : .smooth, value: range)
+        // Draws in once when it appears; with Reduce Motion it's simply there.
+        .mask(alignment: .leading) {
+            GeometryReader { g in
+                Rectangle().frame(width: (g.size.width) * (reduceMotion ? 1 : drawn))
+            }
+            .padding(-8)
+        }
+        .onAppear {
+            guard drawn == 0 else { return }
+            withAnimation(.easeOut(duration: 0.7)) { drawn = 1 }
+        }
     }
 
     /// Whole dollars from $10, cents under $10, "$12k" over $10,000.

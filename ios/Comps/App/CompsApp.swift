@@ -96,6 +96,7 @@ struct RootView: View {
                 .tabItem { Label("Collectors", systemImage: "person.2.fill") }
                 .tag(AppTab.collectors)
         }
+        .overlay { CelebrationOverlay() }
         .onChange(of: selection) { old, new in
             if new == .scan {
                 scanning = true
@@ -103,7 +104,8 @@ struct RootView: View {
             }
         }
         .fullScreenCover(isPresented: $scanning) {
-            ScannerView()
+            // The scanner covers the tabs, so it carries its own overlay.
+            ScannerView().overlay { CelebrationOverlay() }
         }
         .onOpenURL { url in
             // comps://share/<code>: someone's shared collection (the website's "Open in the app").
