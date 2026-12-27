@@ -219,6 +219,68 @@ struct ProgressRing: View {
     }
 }
 
+/// The controls band's `Filters` button: one button for everything that narrows a list, carrying a
+/// count of how much is on.
+///
+/// A control that changes what the list *is* stays in the band. A control that narrows it comes in
+/// here. The count is the point rather than decoration: these are settings chosen once and left, so
+/// without it a kept preference becomes an invisible one and the list looks broken instead of
+/// filtered. The count is of settings away from their default, in either direction — "showing sold
+/// out too" is as easy to set months ago and forget as "within 5 miles".
+struct FiltersButton: View {
+    let count: Int
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: "line.3.horizontal.decrease")
+                if count > 0 {
+                    Text(count.formatted())
+                        .font(.caption2.weight(.bold)).monospacedDigit()
+                        .foregroundStyle(Color.white)
+                        .frame(minWidth: 17, minHeight: 17)
+                        .background(Color.accentColor, in: Circle())
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, count > 0 ? 9 : 0)
+            .frame(minWidth: 34, minHeight: 30)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .accessibilityLabel(count == 0 ? "Filters" : "Filters, \(count) on")
+    }
+}
+
+/// What a `FiltersButton` opens: the narrowing controls, and a way to put them all back.
+///
+/// The same chrome wherever it is used, so the one button never opens two different-looking sheets.
+/// Medium height — these are a handful of controls, not a page.
+struct FiltersSheet<Content: View>: View {
+    /// How many settings are away from their default, so Reset can say whether it would do anything.
+    var active = 0
+    var reset: () -> Void = {}
+    @ViewBuilder var content: Content
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form { content }
+                .navigationTitle("Filters")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Reset") { withAnimation(.snappy) { reset() } }.disabled(active == 0)
+                    }
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+}
+
 /// A row of pill buttons that scrolls sideways (filters such as deal types).
 struct ChipBar<Value: Hashable>: View {
     let options: [(Value, String)]

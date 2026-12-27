@@ -13,6 +13,8 @@ struct StockView: View {
     @State private var query = ""
     /// Probably-not-there lines are hidden on every visit; this isn't remembered (docs/design/stock-doubt.md).
     @State private var showHidden = Screenshots.flag("-showHidden")
+    /// The narrowing controls, open.
+    @State private var filtering = Screenshots.flag("-filters")
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -75,34 +77,18 @@ struct StockView: View {
         let stale = Date().timeIntervalSince(checked) > 2 * 3600
 
         return List {
-            Section {
-                Picker("Group by", selection: $grouping) {
-                    Text("By store").tag("store")
-                    Text("By product").tag("product")
-                }
-                .pickerStyle(.segmented)
-                .listRowSeparator(.hidden)
-                Picker("Distance", selection: Binding(get: { range }, set: { miles = $0 })) {
-                    ForEach(Stock.radiusOptions(reach), id: \.self) { Text("\($0) mi").tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .listRowSeparator(.hidden)
-                if chains.count > 1 {
-                    ChipBar(options: chips, selection: $chain)
-                        .listRowSeparator(.hidden)
-                }
-                if grouping == "store" {
-                    Toggle("In stock only", isOn: $inStockOnly)
-                }
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Pokémon cards at stores within \(reach) miles. Checked \(checked.formatted(.relative(presentation: .named))).")
-                        .foregroundStyle(stale ? Color.orange : Color.secondary)
-                    ForEach(failures, id: \.self) { message in
-                        Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                    }
+            // What was a four-control panel above the first store. It says what the list covers and
+            // when it was last checked, which is the one thing here that isn't a control.
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Pokémon cards at stores within \(range) miles. Checked \(checked.formatted(.relative(presentation: .named))).")
+                    .foregroundStyle(stale ? Color.orange : Color.secondary)
+                ForEach(failures, id: \.self) { message in
+                    Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }
             }
+            .font(.footnote)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
 
             if hidden > 0 && !(stores.isEmpty && products.isEmpty && !showHidden) {
                 hiddenRow(hidden)
@@ -131,17 +117,79 @@ struct StockView: View {
                     ContentUnavailableView {
                         Label(filter.query.isEmpty ? "Nothing in stock within \(range) miles" : "No “\(filter.query)” in stock nearby", systemImage: "storefront")
                     } description: {
-                        Text(range < reach ? "Try a wider distance." : "This list updates on its own every 15 minutes.")
+                        // Name the control, because it is behind a button now: an empty list with no
+                        // visible filter on it is the one place hiding them could leave you stuck.
+                        Text(active(reach) > 0 ? "Filters are narrowing this. Open them to widen the distance or take the store off."
+                                               : "This list updates on its own every 15 minutes.")
                     }
                     .listRowBackground(Color.clear)
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .safeAreaInset(edge: .top, spacing: 0) { band(reach) }
         .searchable(text: $query, prompt: "Find a product")
         .refreshable { await model.load(force: true) }
         .animation(.snappy, value: grouping)
         .animation(.snappy, value: inStockOnly)
+        .sheet(isPresented: $filtering) { filters(reach: reach, chips: chips, chains: chains.count) }
+    }
+
+    /// How many of the narrowing settings are away from their default. See `FiltersButton`: these are
+    /// kept between visits, so the count is what stops one being set months ago and forgotten.
+    private func active(_ reach: Int) -> Int {
+        var n = 0
+        if miles > 0 && miles < reach { n += 1 }
+        if chain != nil { n += 1 }
+        if !inStockOnly { n += 1 }
+        return n
+    }
+
+    /// `By store / By product` and the way into everything else.
+    ///
+    /// By store or by product changes what the list *is*, so it stays out here; distance, the store
+    /// chain and `In stock only` only narrow it, so they are behind `Filters`. Searching stays in the
+    /// bar above, because it is the one control used on every visit rather than set once and left
+    /// (docs/design/navigation.md).
+    private func band(_ reach: Int) -> some View {
+        HStack(spacing: 10) {
+            Picker("Group by", selection: $grouping) {
+                Text("By store").tag("store")
+                Text("By product").tag("product")
+            }
+            .pickerStyle(.segmented)
+            FiltersButton(count: active(reach)) { filtering = true }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .background(.bar)
+    }
+
+    @ViewBuilder private func filters(reach: Int, chips: [(String?, String)], chains: Int) -> some View {
+        FiltersSheet(active: active(reach), reset: { miles = 0; chain = nil; inStockOnly = true }) {
+            Section {
+                Picker("Distance", selection: Binding(get: { miles > 0 ? min(miles, reach) : reach }, set: { miles = $0 })) {
+                    ForEach(Stock.radiusOptions(reach), id: \.self) { Text("\($0) miles").tag($0) }
+                }
+            } footer: {
+                Text("The checks reach \(reach) miles.")
+            }
+            if chains > 1 {
+                Section("Store") {
+                    Picker("Store", selection: $chain) {
+                        ForEach(chips, id: \.1) { Text($0.1).tag($0.0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                }
+            }
+            if grouping == "store" {
+                Section {
+                    Toggle("In stock only", isOn: $inStockOnly)
+                } footer: {
+                    Text("Off, stores you've seen product at show up even when they have none today.")
+                }
+            }
+        }
     }
 
     // MARK: Rows

@@ -2,7 +2,15 @@ import SwiftUI
 
 @MainActor
 struct DealsView: View {
-    @State private var tab: Pane = Screenshots.value("-pane") == "marketplace" ? .marketplace : .undervalued
+    @State private var tab: Pane = {
+        switch Screenshots.value("-pane") {
+        case "marketplace": return .marketplace
+        case "watching": return .watching
+        default: return .undervalued
+        }
+    }()
+    /// The narrowing controls, open.
+    @State private var filtering = Screenshots.flag("-filters")
     @State private var kind: String? = nil
     @State private var sort = "profit"
     @State private var allDeals: [Deal] = []
@@ -11,15 +19,12 @@ struct DealsView: View {
     @State private var marketDealsOnly = true
     @State private var loading = false
     @State private var error: String?
-    /// Watched cards with today's price for the watched printing (the "Watching" chip).
+    /// Watched cards with today's price for the watched printing (the Watching pane).
     @State private var watched: [WatchedCard] = []
 
-    /// The "Watching" chip's value in `kind`.
-    private static let watchingKind = "watching"
-
-    enum Pane: String, CaseIterable { case undervalued = "Undervalued", grading = "Raw → Graded", marketplace = "Marketplace" }
+    enum Pane: String, CaseIterable { case undervalued = "Undervalued", watching = "Watching", grading = "Raw → Graded", marketplace = "Marketplace" }
     /// Raw → Graded is switched off for now (the Open TCG API has no graded prices). Its code stays: add `.grading` back here.
-    private static let panes: [Pane] = [.undervalued, .marketplace]
+    private static let panes: [Pane] = [.undervalued, .watching, .marketplace]
 
     private static let allKinds: [(String?, String)] = [(nil, "All"), ("listing", "Live listings"), ("dip", "Dips"), ("ask", "Low asks")]
 
@@ -40,30 +45,70 @@ struct DealsView: View {
             .navigationDestination(for: CardSummary.self) { c in CardDetailView(cardID: c.id, preview: c) }
     }
 
-    /// Kept outside the List: a horizontal chip bar inside a List row fights the list's own vertical scroll.
+    /// Which list you are looking at, the way to put it in a different order, and the way into
+    /// everything that narrows it.
+    ///
+    /// One row. The pane picker changes what the list *is*, so it stays out here; the deal kinds and
+    /// `Under value` only narrow it, so they are behind `Filters`; and the order is a menu, as it is
+    /// on Collection and Sets (docs/design/navigation.md).
     private var controls: some View {
-        VStack(spacing: 8) {
-                Picker("View", selection: $tab) { ForEach(Self.panes, id: \.self) { Text($0.rawValue).tag($0) } }
-                    .pickerStyle(.segmented)
-                if tab == .undervalued {
-                    let n = Watchlist.shared.items.count
-                    ChipBar(options: [(Optional(Self.watchingKind), n > 0 ? "Watching (\(n))" : "Watching")] + kinds, selection: $kind)
-
-                } else if tab == .marketplace {
-                    ChipBar(options: [(true, "Under value"), (false, "All priced")], selection: $marketDealsOnly)
-
-                } else {
+        HStack(spacing: 10) {
+            Picker("View", selection: $tab) { ForEach(Self.panes, id: \.self) { Text($0.rawValue).tag($0) } }
+                .pickerStyle(.segmented)
+            if tab == .grading {
+                Menu {
                     Picker("Sort", selection: $sort) {
                         Text("Profit").tag("profit")
                         Text("ROI").tag("roi")
                         Text("Multiple").tag("multiple")
                         Text("Break-even").tag("breakEven")
                     }
-                    .pickerStyle(.segmented)
+                } label: {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minWidth: 34, minHeight: 30)
+                        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
+                .accessibilityLabel("Sort")
+            }
+            // Watching is your own list of cards; there is nothing on it to narrow, and a button that
+            // opens an empty sheet is worse than no button.
+            if tab != .watching {
+                FiltersButton(count: activeFilters) { filtering = true }
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
         .background(.bar)
+    }
+
+    /// How many of this pane's narrowing settings are away from their default (see `FiltersButton`).
+    private var activeFilters: Int {
+        switch tab {
+        case .undervalued, .grading: kind == nil ? 0 : 1
+        case .marketplace: marketDealsOnly ? 0 : 1
+        case .watching: 0
+        }
+    }
+
+    @ViewBuilder private var filters: some View {
+        FiltersSheet(active: activeFilters, reset: { kind = nil; marketDealsOnly = true }) {
+            switch tab {
+            case .marketplace:
+                Section {
+                    Toggle("Under value only", isOn: $marketDealsOnly)
+                } footer: {
+                    Text("Off, every priced listing shows, not only the ones below what the card is worth.")
+                }
+            default:
+                Section("Kind") {
+                    Picker("Kind", selection: $kind) {
+                        ForEach(kinds, id: \.1) { Text($0.1).tag($0.0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                }
+            }
+        }
     }
 
     private var content: some View {
@@ -74,7 +119,7 @@ struct DealsView: View {
 
             Section {
                 switch tab {
-                case .undervalued where kind == Self.watchingKind:
+                case .watching:
                     ForEach(watched) { w in
                         NavigationLink(value: w.card) { WatchRow(watched: w) }
                             .swipeActions(edge: .trailing) {
@@ -98,7 +143,7 @@ struct DealsView: View {
                         }
                     }
                 }
-                if tab == .undervalued && kind == Self.watchingKind {
+                if tab == .watching {
                     if Watchlist.shared.items.isEmpty {
                         ContentUnavailableView("Nothing watched yet", systemImage: "star",
                                                description: Text("Tap the star on a card to watch it and set a target price."))
@@ -115,6 +160,7 @@ struct DealsView: View {
         .refreshable { await load() }
         .task(id: tab.rawValue) { await load() }
         .task(id: Watchlist.shared.items.map(\.id)) { await loadWatched() }
+        .sheet(isPresented: $filtering) { filters }
     }
 
     private var shownMarket: [MarketListing] {
@@ -127,6 +173,7 @@ struct DealsView: View {
     private var isEmpty: Bool {
         switch tab {
         case .undervalued: shownDeals.isEmpty
+        case .watching: watched.isEmpty
         case .grading: shownSpreads.isEmpty
         case .marketplace: shownMarket.isEmpty
         }
@@ -134,10 +181,15 @@ struct DealsView: View {
 
     private var emptyText: String {
         switch tab {
-        case .undervalued: "Nothing under value right now."
+        // Both of these name the control that is holding the list back, because it is behind a
+        // button now: an empty list with no filter in sight is the one place hiding them could leave
+        // you stuck.
+        case .undervalued: kind == nil ? "Nothing under value right now."
+                                       : "Nothing under value of that kind right now. Filters has the others."
+        case .watching: "Nothing watched yet."
         case .grading: "No profitable spreads yet. Graded prices fill in a little more every day."
         case .marketplace: marketDealsOnly && !market.isEmpty
-            ? "Nothing under value on Marketplace right now. Try All priced."
+            ? "Nothing under value on Marketplace right now. Filters can show every priced listing."
             : "No Marketplace listings yet. They come from the Comps extension for Chrome: get it from Deals → Marketplace on the website."
         }
     }
@@ -187,6 +239,10 @@ struct DealsView: View {
             case .marketplace:
                 let m = try await Marketplace.listings()
                 withAnimation(.snappy) { market = m }
+            // Watching is built on the phone from the watchlist and the catalog (loadWatched), so
+            // there is nothing to fetch.
+            case .watching:
+                break
             }
             error = nil
         } catch {
