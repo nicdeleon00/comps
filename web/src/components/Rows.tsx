@@ -25,7 +25,7 @@ export function dealReason(d: Deal): string {
   switch (d.kind) {
     case 'listing': return x.title ? `eBay: ${x.title}` : 'eBay Buy It Now';
     // The discount is set large right beside this, so don't say it twice.
-    case 'ask': return `${d.data?.source === 'direct' ? 'TCGplayer Direct' : 'Lowest TCGplayer'} ask — check the condition`;
+    case 'ask': return 'Lowest TCGplayer ask — check the condition';
     case 'dip': return `Down from a 30-day median of ${money(x.median30)}`;
     default: return d.kindLabel;
   }
@@ -77,10 +77,14 @@ export function DealLead({ d }: { d: Deal }) {
         <h2>{c.name}</h2>
         <CardSub c={c} extra={d.variantLabel} />
         <div class="deal-lead-off">−{pct(d.discount, { signed: false, digits: 0 })}</div>
+        {/* A low ask is the cheapest copy listed, and nothing is known about that copy's condition
+            — which is why the server caps its confidence. The sentence has to say so itself: it is
+            the most prominent claim on the page, and the line below it is hidden on phones. */}
         <p class="deal-lead-line">
-          Asking <b>{money(d.price)}</b>, worth <b>{money(d.value)}</b> — <b>{money(d.upside, { whole: true })}</b> under.
+          Asking <b>{money(d.price)}</b>, worth <b>{money(d.value)}</b> — <b>{money(d.upside, { whole: true })}</b> under
+          {d.kind === 'ask' ? ' if the condition is right.' : '.'}
         </p>
-        <p class="deal-lead-why">{dealReason(d)}</p>
+        {d.kind !== 'ask' && <p class="deal-lead-why">{dealReason(d)}</p>}
       </div>
     </Link>
   );

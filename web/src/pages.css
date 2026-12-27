@@ -82,8 +82,6 @@
   .deal-lead-main h2 { margin-top: var(--s-1); font: var(--t-heading); }
   .deal-lead-off { margin-top: var(--s-2); font-size: 34px; }
   .deal-lead-line { font: var(--t-sub); }
-  /* It only repeats what the discount and the sentence already say. */
-  .deal-lead-why { display: none; }
   /* The sidebar has Market on it and the tab bar has Deals; a third way in is just more to scroll past. */
   .market-link { display: none; }
 }
