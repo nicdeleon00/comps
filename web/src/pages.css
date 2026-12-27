@@ -143,7 +143,6 @@
 .price-block { margin-top: var(--s-5); }
 .price-label { font: var(--t-sub); font-weight: 500; color: var(--label-2); height: 18px; }
 .price-big { font: 700 48px/1.08 var(--font-display); letter-spacing: -0.03em; margin: var(--s-0) 0 var(--s-2); }
-.wish-row { grid-template-columns: auto minmax(0, 1fr) auto; }
 .price-deltas { display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 24px; flex-wrap: wrap; }
 .gain-line { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-2); font: var(--t-sub); }
 @media (max-width: 900px) { .price-big { font-size: 40px; } }
@@ -829,6 +828,7 @@ button.tr-tile-btn:active { transform: scale(0.97); }
 
 /* Profit and loss (docs/design/profit.md) */
 .paid-note { display: block; margin-top: var(--s-1); padding: var(--s-2) 0; min-height: 44px; font: var(--t-sub); color: var(--accent); background: none; border: 0; text-align: left; cursor: pointer; }
+.wish-row { grid-template-columns: auto minmax(0, 1fr) auto; }
 .accent-text { color: var(--accent); }
 .add-paid { color: var(--accent); min-height: 44px; }
 .paid-row { display: flex; align-items: center; gap: var(--s-3); }
