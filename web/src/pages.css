@@ -545,9 +545,11 @@ a.stock-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* Trade */
 .tr-avatar { display: inline-grid; place-items: center; flex: none; border-radius: 50%; font-weight: 700; color: #fff; background: hsl(var(--h) 45% 32%); letter-spacing: 0; }
 .btn .tr-avatar { margin-right: 2px; }
-.nav-item .count.badge, .tab-badge { background: var(--down); color: #fff; font-weight: 700; border-radius: 99px; padding: 0 6px; min-width: 18px; text-align: center; line-height: 18px; font-size: 11px; }
+/* The waiting-trades count. A badge, so it takes the badge corner: the capsule was the last pill
+   left in the chrome. At 16 and 18 px tall a 4 px corner still reads as rounded. */
+.nav-item .count.badge, .tab-badge { background: var(--down); color: #fff; font-weight: 700; border-radius: var(--r-sm); padding: 0 var(--s-1); min-width: 18px; text-align: center; line-height: 18px; font-size: 11px; }
 .tab-icon { position: relative; display: inline-flex; }
-.tab-badge { position: absolute; top: -4px; right: -10px; font-size: 11px; line-height: 16px; min-width: 16px; padding: 0 4px; }
+.tab-badge { position: absolute; top: -4px; right: -10px; font-size: 11px; line-height: 16px; min-width: 16px; padding: 0 var(--s-1); }
 .tr-form { max-width: 520px; display: grid; gap: 16px; padding: 20px; }
 .tr-form .input-wrap .input { padding-left: 24px; }
 .tr-form textarea.input, .tr-compose textarea.input { height: auto; padding: 8px 12px; resize: vertical; font: inherit; line-height: 1.4; }
