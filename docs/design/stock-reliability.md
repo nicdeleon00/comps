@@ -103,20 +103,31 @@ by `phantomFloor` (which needs a longer window still) or will show a change and 
 rests at — of 52 readings of 1 we watched to a conclusion, 51 dropped and none held past 4.9 days —
 and the claim stays narrow at 40 of 434, so it keeps its meaning.
 
-### Why `flapping` and `lowForever` flag nothing, and stay
+### `flapping` flags nothing on the page and does all the work on alerts
 
-Both read zero on the live file, for reasons worth writing down rather than deleting the code over.
+The zero in the table above is real but it is the most misleading number in this document, so read
+this before concluding the rule is dead.
 
-**`flapping`** mostly described the empty lookup. Of the 699 zeros in the first four days, 517 were a
-count dropping to 0 and coming back to the same number at the very next check (stock-doubt.md,
-"What the data actually showed"). The blink fix
-(`history.js`, and stock-doubt.md's "The blink") now removes those before they reach the history, so
-the pattern flapping was built for no longer exists in the data it reads. What it still guards is the
-kind the blink fix deliberately leaves alone: a row that really does sell out and come back, at a
-different count or after a longer gap, three times in three days. Nothing near this ZIP has done that
-in eight days — the most returns to stock on any one row is 5 over the whole window.
+`flapping` flags none of the results **currently in stock**, because by the time a row has settled its
+last few arrivals have fallen outside the three-day window. But it fires **at the moment of an
+arrival**, which is the moment an alert is decided: replayed over the 673 arrivals the history has
+watched happen, it would have flagged **221 of them**. See "Does any of this actually stop an alert?"
+below.
 
-**`lowForever`** judges only a chain that reports "low stock" *instead of* a count, which is what Best
+It is also the only rule here that can ever hold an alert back on a result's own history. `stuck` and
+`one` both need days without a change, and an arrival sets `since` to now — so on a fresh arrival
+their span is zero days and neither can fire, on any data, ever. Measured: `stuck` and `one` fire on
+**0 of 673** arrivals. That leaves `flapping` and the store-level `vanishing`.
+
+What `flapping` no longer catches is the empty lookup. Of the 699 zeros in the first four days, 517
+were a count dropping to 0 and coming back to the same number at the very next check (stock-doubt.md,
+"What the data actually showed"); the blink fix (`history.js`, and stock-doubt.md's "The blink")
+removes those before they reach the history. What is left is the real thing: a row that sells out and
+comes back, at a different count or after a longer gap, three times in three days.
+
+### Why `lowForever` flags nothing, and stays
+
+It judges only a chain that reports "low stock" *instead of* a count, which is what Best
 Buy's API gives. There is no Best Buy in the current file. Dollar General has 92 results marked low,
 but we set that flag ourselves from its count (`qty <= 2`, `dollargeneral.js`), so judging it here
 would restate `stuck` and `one` in different words and take 0.45 off twice for the same evidence. The
@@ -135,13 +146,77 @@ merely busy; a day is the honest edge.
 This is the one rule that judges a **store** rather than a result, so every in-stock result at such a
 store is hidden with the same reason.
 
+## Does any of this actually stop an alert?
+
+Hiding a result on the page and holding an alert back are different questions, and the flag counts
+above answer only the first. Live runs are no help on the second: two runs were watched in a row and
+nothing came into stock in either, so the zero alerts said nothing. The history does hold arrivals
+that already happened, though, so every one was replayed — the whole `stock.json` rebuilt from the
+history as it stood at that minute, the floors and the rules run on it, and `findRestocks` asked what
+it would have sent. The store-level `suspect` flag was rebuilt as of each arrival too, rather than
+borrowed from today's file.
+
+**673 arrivals. 17 alerts.** Where the rest stop:
+
+| Stopped by | Arrivals |
+|---|---|
+| Store further than 15 miles (`STOCK_ALERT_MILES`) | 531 |
+| Store already flagged as wrong-counting (`learnWrongCounts`) | 28 |
+| Count taken off by `sameEverywhere` or a floor | 93 |
+| **Held back by the rules here** | **4** |
+| Would alert | 17 |
+
+All four were `flapping`. The old thresholds held back the same four and alerted on the same 17, so
+#208 changed what the page shows and changed nothing about alerts. Lifting the `suspect` filter, so
+only these rules decide, 31 arrivals reach them and the same 4 are held back.
+
+**Was any of the four a real restock?** No. What the shelf did next, from the history:
+
+| Store | Count | Afterwards |
+|---|---|---|
+| dg:3304 | 2 | the whole count went to 0 after 42.5 h |
+| dg:3178 | 8 | the whole count went to 0 after 6.5 h |
+| dg:3178 | 8 | the whole count went to 0 after 0.3 h |
+| dg:3178 | 8 | still in stock, has not moved since |
+
+None of them ever sold down a copy at a time, which is what real stock leaving a shelf looks like.
+dg:3178 reported the same 8 three times in two days and lost all of it each time, once inside twenty
+minutes. Holding those back is the rule doing its job.
+
+`vanishing` has held back nothing so far, but it can: 2 of its 17 stores are inside the alert radius
+and not already flagged, so an arrival at one of those would be held. Worth re-running this replay if
+anyone reports a restock they expected and did not get.
+
 ## What this does not do
 
 `sameEverywhere` and `phantomFloor` are a different mechanism and are specified in stock-doubt.md:
 they change the count itself before anything reads `stock.json`, rather than flagging it. On the live
 file `sameEverywhere` zeroes 211 results — one product reading exactly 5 at all 211 stores, a
-catalogue default — and those never reach these rules. `phantomFloor` currently fires on nothing: it
-needs a 10-day stretch and the history is 8.3 days old. Nothing here duplicates either.
+catalogue default — and those never reach these rules. Nothing here duplicates either.
+
+`phantomFloor` has never fired, because it needs a 10-day stretch and the history only passed 8.3 days
+on 27 December. Rather than wait, it was run against the real series with the clock moved forward,
+which is what a row that does not change between now and then will look like on the day the window
+first qualifies. One day forward finds nothing; **two days forward — around 29 December — it finds
+exactly one series in 734**:
+
+```
+dg:30244 | Pokémon Trading Card Pack, 10 ct     counts 5, 17, 5, 17, 5     floor 5
+```
+
+That is the one store of 211 that ever leaves the catalogue default on that product, climbing to 17
+twice and settling back on 5 both times. It is a true find — but `sameEverywhere` already takes the
+whole 5 off while the store reads 5, and that branch wins, so **the floor changes nothing today**. It
+earns its keep only when that store reads 17 again: then the default does not apply, the floor does,
+and the result shows 12 rather than 17. Both cases have tests.
+
+The ceiling is worth knowing: 327 of 734 series have never read 0, 51 of those have three or more
+points, and exactly 1 of those returns to the same floor twice. So this rule will stay rare here
+whatever the window length — which is the right shape for a mechanism that rewrites a count rather
+than flagging it.
+
+Checking it early paid for itself: its reason line had read `5 copys of the count are treated as not
+on the shelf` since the day it was written, because nothing had ever made it print.
 
 The `reports` and `store` sources of doubt are not part of `rel` today, and stock-doubt.md keeps
 them: `reports` needs the Supabase function that document specifies, and the store-level `suspect`
@@ -161,6 +236,19 @@ flag already keeps a flagged store out of alerts on its own, in `findRestocks`.
   wrong, whatever its reasoning: at that point it is describing the shelf, or us, and not an error.
 - A reason a person cannot check against the row in front of them is not a reason. Every line names
   the count, the span or the tally it is built from.
+- Count how many results a rule flags *and* how many alerts it holds back. They are not the same
+  question and `flapping` answers them oppositely: nothing on the page, everything on alerts. A rule
+  that reads zero on today's `stock.json` can still be the one deciding whether a phone buzzes.
+- A rule nothing has ever made fire has never had its output read by anyone. `phantomFloor` carried
+  "5 copys" for weeks. Before a rule's first real firing, make it fire on purpose and look at what it
+  prints.
+
+One thing to watch, not yet worth changing: `phantomFloor` only looks at the last
+`floorWindowDays` (45) and needs the points inside that window to span `floorDays` (10). A store that
+settles on a floor and then goes completely silent for 45 days drops out of the window, falls below
+three points and stops having its floor taken off — even though it has not started telling the truth,
+it has stopped saying anything. No data reaches that far yet, so there is nothing here to justify a
+change; it is a question for whoever has a history longer than two months.
 
 ## Done when
 
@@ -170,3 +258,5 @@ flag already keeps a flagged store out of alerts on its own, in `findRestocks`.
 - [x] Flagged results carry `ok`, `score` and `why`, and never reach a push alert.
 - [x] The flag counts each rule produces on the live file are written down here and in the pull
       request that set them.
+- [x] Every arrival the history recorded has been replayed through `findRestocks`, and each one the
+      rules hold back has been checked against what the shelf did next.
