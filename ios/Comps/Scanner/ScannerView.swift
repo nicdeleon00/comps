@@ -349,7 +349,10 @@ struct ScannerView: View {
         // 0.5× is the ultra-wide: wider, and it focuses much closer (a phone on a stand).
         let steps: [CGFloat] = model.minZoom < 0.9 ? [(model.minZoom * 10).rounded() / 10, 1, 2, 3] : [1, 1.5, 2, 3]
         let nearest = steps.min { abs($0 - model.zoom) < abs($1 - model.zoom) } ?? 1
-        return HStack(spacing: 8) {
+        // 0, not 8. Each unlit circle carries 4 pt of transparent space to bring its target to 44,
+        // and the three gaps of 8 pay for it exactly: there are always four steps and always one lit,
+        // so the bar comes out the width it always was.
+        return HStack(spacing: 0) {
             ForEach(steps, id: \.self) { z in
                 let active = z == nearest
                 Button { model.setZoom(z) } label: {
@@ -359,6 +362,11 @@ struct ScannerView: View {
                         .frame(width: active ? 44 : 36, height: active ? 44 : 36)
                         .background(.ultraThinMaterial, in: Circle())
                         .contentTransition(.numericText())
+                        // The lit circle is already 44, and it is the one zoom you never tap — you
+                        // tap the one you are not on. So every tap here was aimed at 36 while the
+                        // big target sat unused. The circles stay the size they are drawn.
+                        .padding(active ? 0 : 4)
+                        .contentShape(Circle())
                 }
                 .pressable()
                 .accessibilityLabel("Zoom \(Self.zoomText(z))")
