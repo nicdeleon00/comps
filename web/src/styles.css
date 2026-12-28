@@ -183,7 +183,6 @@ svg { display: block; }
 
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--label-2); }
-.faint { color: var(--label-2); }
 .up { color: var(--up); }
 .down { color: var(--down); }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

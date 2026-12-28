@@ -73,13 +73,13 @@ export function ListingRow({ l, onHide, compact = false }: { l: Listing; onHide?
       <div class="row-main">
         {!compact && <div class="row-title"><Link href={cardHref(l.card.id)}>{l.card.name}</Link>{l.grade && <span class="badge">{l.grade}</span>}</div>}
         {!compact && <div class="row-sub ellipsis">{l.card.set} #{l.card.number}{l.confident ? '' : ' · check it’s this card'}</div>}
-        <div class={`row-sub ellipsis ${compact ? '' : 'faint'}`} title={l.title}>“{l.title}”</div>
+        <div class={`row-sub ellipsis ${compact ? '' : 'muted'}`} title={l.title}>“{l.title}”</div>
         <div class="row-sub muted ellipsis">{[l.location, `seen ${ago(l.seenAt)}`, l.status === 'pending' ? 'pending sale' : null, l.mine ? 'found by you' : null].filter(Boolean).join(' · ')}</div>
       </div>
       <div class="mp-nums num">
         <b>{money(l.price)}</b>
         <span class="muted">worth {worthText(l)}</span>
-        {l.discount != null && Math.abs(l.discount) >= 0.05 && <span class={l.deal ? 'up' : l.discount < -0.15 ? 'down' : 'faint'}>{Math.round(Math.abs(l.discount) * 100)}% {l.discount > 0 ? 'under' : 'over'}</span>}
+        {l.discount != null && Math.abs(l.discount) >= 0.05 && <span class={l.deal ? 'up' : l.discount < -0.15 ? 'down' : 'muted'}>{Math.round(Math.abs(l.discount) * 100)}% {l.discount > 0 ? 'under' : 'over'}</span>}
       </div>
       <div class="mp-actions">
         <a class="btn sm primary" href={l.url} target="_blank" rel="noopener noreferrer">Buy ↗</a>
