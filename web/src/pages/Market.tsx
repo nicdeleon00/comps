@@ -46,9 +46,9 @@ export function MarketPage() {
     <div class="page">
       <Header title="Market" demo={s?.demo}>
         {s && <>
-          {!s.demo && <><span>{s.running ? 'Refreshing prices…' : refreshed ? `Updated ${ago(refreshed)}` : 'Waiting for first refresh'}</span><span class="faint">·</span></>}
+          {!s.demo && <><span>{s.running ? 'Refreshing prices…' : refreshed ? `Updated ${ago(refreshed)}` : 'Waiting for first refresh'}</span><span class="muted">·</span></>}
           <span>{num(s.counts.valued)} prices</span>
-          <span class="faint">·</span><span>{num(s.counts.deals)} open deals</span>
+          <span class="muted">·</span><span>{num(s.counts.deals)} open deals</span>
         </>}
       </Header>
 

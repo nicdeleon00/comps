@@ -102,7 +102,7 @@ export function SpreadRow({ s, i = 0 }: { s: Spread; i?: number }) {
         <div class="ladder" aria-hidden="true">
           <span>{money(s.raw)}</span>
           <svg width="14" height="8" viewBox="0 0 14 8"><path d="M1 4h11M9 1l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          {s.g9 != null && <><span class="muted">9 · {money(s.g9)}</span><span class="faint">/</span></>}
+          {s.g9 != null && <><span class="muted">9 · {money(s.g9)}</span><span class="muted">/</span></>}
           <b>10 · {money(s.psa10)}</b>
         </div>
       </div>

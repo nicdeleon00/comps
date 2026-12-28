@@ -112,7 +112,7 @@ export function SealedProductPage({ id }: { id: string }) {
   const watched = Boolean(d?.watch.length);
   return (
     <div class="page">
-      <Header title={i[1]}><span>{sets[i[3]] ?? 'Set'}</span><span class="faint">·</span><span class="badge">{i[2]}</span></Header>
+      <Header title={i[1]}><span>{sets[i[3]] ?? 'Set'}</span><span class="muted">·</span><span class="badge">{i[2]}</span></Header>
       <div class="sealed-hero">
         <div class="sealed-art">{i[6] ? <img src={i[6]} alt={i[1]} width="240" height="240" /> : <span class="muted">{i[2]}</span>}</div>
         <div>

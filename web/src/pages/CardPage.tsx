@@ -61,7 +61,7 @@ function ConditionPrices({ v }: { v: VariantDetail }) {
           <div class="lrow enter" style={{ '--i': i }} aria-label={`${r.name}, ${r.value != null ? money(r.value) : 'no price'}`}>
             <span class="lname" title={r.name}><span class="cond-long">{r.name}</span><span class="cond-short">{r.k}</span></span>
             <span class="lbar">{r.value != null && <i style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%` }} class={r.k === 'NM' ? 'raw' : ''} />}</span>
-            <span class={`lval num${r.value == null ? ' faint' : ''}`}>{r.value != null ? money(r.value) : 'No price'}</span>
+            <span class={`lval num${r.value == null ? ' muted' : ''}`}>{r.value != null ? money(r.value) : 'No price'}</span>
             <span class="lmul num muted">{r.k !== 'NM' && r.value != null && v.price ? pct(r.value / v.price - 1, { digits: 0 }) : ''}</span>
           </div>
         ))}
@@ -221,8 +221,8 @@ export function WatchSheet({ d, variant, onClose }: { d: CardDetail; variant: st
               <span class="switch"><input type="checkbox" checked={alerts.signedIn && alert} disabled={!alerts.signedIn} onChange={(e) => setAlert((e.target as HTMLInputElement).checked)} /><span /></span>
             </label>
             {!alerts.signedIn
-              ? <p class="faint watch-hint">Sign in to get alerts. <Link href="/settings#account">Sign in</Link></p>
-              : !alerts.topic && alert && <p class="faint watch-hint"><Link href="/settings#alerts">Set up alerts in Settings</Link></p>}
+              ? <p class="muted watch-hint">Sign in to get alerts. <Link href="/settings#account">Sign in</Link></p>
+              : !alerts.topic && alert && <p class="muted watch-hint"><Link href="/settings#alerts">Set up alerts in Settings</Link></p>}
           </>
         )}
       </div>
