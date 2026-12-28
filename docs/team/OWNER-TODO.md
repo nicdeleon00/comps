@@ -1,11 +1,24 @@
 # Things only you can do
 
-Two kinds of thing are here: **checks that need the phone in your hand**, and **decisions that are
-yours**. Nothing else is waiting on you — the team applies database changes and ships updates by
+Three kinds of thing are here: **one setup step**, **checks that need the phone in your hand**, and
+**decisions that are yours**. Nothing else is waiting on you — the team applies database changes and ships updates by
 itself.
 
 Everything below came out of work that is already merged and live. None of it is a bug report; it is
 the set of things that were reasoned about carefully but could not be *seen* from here.
+
+## One setup step: turn on price alerts
+
+Price alerts are built but **no alert is being sent**. The daily price run says
+`alerts: not set up (no SUPABASE_SERVICE_KEY)`. Only you can add this key.
+
+1. Open [Supabase](https://supabase.com/dashboard), pick the Comps project, then **Project Settings**
+   and **API Keys**. Copy the **secret** key (older screens call it `service_role`).
+2. Open the [new secret page](https://github.com/nicdeleon00/comps/settings/secrets/actions/new).
+   Name it `SUPABASE_SERVICE_KEY`, paste the key, and save.
+
+The key can read and change everything in the database. Don't paste it anywhere else, including a
+chat.
 
 ## Start here — this one decides whether four changes did anything
 
