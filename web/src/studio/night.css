@@ -1,0 +1,636 @@
+.stage {
+  align-self: start;
+  background: radial-gradient(
+    ellipse at 45% 25%,
+    var(--panel),
+    color-mix(in srgb, var(--line) 58%, var(--paper))
+  );
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: 12px;
+}
+.stage .photo {
+  transform: none;
+  box-shadow:
+    0 1px 3px #0003,
+    0 14px 24px -9px #10172359;
+}
+.stage .inspectOpen > span {
+  color: var(--ink);
+  background: var(--panel);
+  border-color: var(--line);
+  border-radius: 24px;
+}
+.slot.unowned .photo {
+  filter: grayscale(1);
+  opacity: 0.54;
+}
+.setEntry {
+  position: relative;
+}
+.setEntry .set {
+  height: 100%;
+  width: 100%;
+  padding-right: 46px;
+}
+.pin {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: var(--sub);
+  background: none;
+  border: 0;
+  vertical-align: middle;
+}
+.setEntry .pin {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.pin:hover,
+.pin[aria-pressed='true'] {
+  color: var(--orange);
+}
+.setEntry:has(.pin[aria-pressed='true']) .set {
+  border-color: var(--orange);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #f4f1e9;
+  --paper: #101317;
+  --panel: #1b2026;
+  --line: #363e46;
+  --sub: #b3babf;
+  --green: #65d6a4;
+  --red: #ff877b;
+  --orange: #ff895f;
+}
+[data-theme='dark']
+  :is(
+    .field,
+    input,
+    select,
+    .surface,
+    .metrics,
+    .set,
+    .members .exchange,
+    .close:hover,
+    .pager .icon:hover,
+    .skeleton,
+    .missing
+  ) {
+  background: var(--panel);
+  border-color: var(--line);
+}
+[data-theme='dark'] :is(nav a:not(.active), .searchBtn, .segments button:not([aria-pressed='true'])) {
+  color: var(--sub);
+}
+[data-theme='dark']
+  :is(.searchBtn, .icon, .secondary, .row, dialog, kbd, .pager .icon, .movers .segments button) {
+  border-color: var(--line);
+}
+[data-theme='dark'] :is(nav a.active, .pin[aria-pressed='true']) {
+  color: var(--orange);
+}
+[data-theme='dark'] :is(.primary, .movers .segments button[aria-pressed='true']) {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+[data-theme='dark'] .primary:hover {
+  background: var(--orange);
+}
+[data-theme='dark'] .members .pickSwap[aria-pressed='true'] {
+  background: #492919;
+}
+[data-theme='dark'] nav {
+  background: var(--paper);
+  border-color: var(--line);
+}
+[data-theme='dark'] .hero {
+  color: var(--ink);
+  background: #19202b;
+}
+[data-theme='dark'] .hero .scene:after {
+  background: linear-gradient(95deg, #0e121afa 3%, #0e121acd 37%, #0e121a33 83%);
+}
+[data-theme='dark'] .hero :is(.meta, .kicker, .watch, .dots span) {
+  color: var(--ink);
+  border-color: #fff7;
+}
+[data-theme='dark'] .hero .dots button:after {
+  background: #ffffff61;
+}
+[data-theme='dark'] .hero .dots button[aria-pressed='true']:after {
+  background: #fff;
+}
+[data-theme='dark'] .hero .watch {
+  background: #1119;
+}
+[data-theme='dark'] .stage .photo {
+  box-shadow: 0 18px 32px -8px #000c;
+}
+
+.nearby,
+.reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+  font-size: 14px;
+}
+.nearby {
+  margin-top: 14px;
+  font-weight: 650;
+  border-top: 1px solid var(--line);
+}
+.nearby span:last-child,
+.stock a:hover {
+  color: var(--orange);
+}
+.nearby svg {
+  vertical-align: middle;
+}
+.nearby small,
+.reading small {
+  color: var(--sub);
+  font: 11px var(--mono);
+}
+.nearby small {
+  margin-left: 12px;
+}
+.stock {
+  max-width: 1060px;
+  margin: auto;
+}
+.stock .eyebrow {
+  margin-top: 32px;
+}
+.stock details {
+  padding: 18px 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+.stock summary {
+  cursor: pointer;
+}
+.shops {
+  display: grid;
+  gap: 32px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+}
+.shops article {
+  border-top: 2px solid var(--ink);
+}
+.shops h3 {
+  margin: 8px 0 18px;
+}
+.reading small {
+  display: block;
+  margin-top: 3px;
+}
+.reading span:nth-child(2) {
+  margin-left: auto;
+  text-align: right;
+  color: var(--sub);
+  font-size: 13px;
+}
+.reading strong {
+  font: 18px var(--mono);
+  min-width: 30px;
+  text-align: right;
+}
+.reading[data-status='Likely restock'] :is(span, strong) {
+  color: var(--green);
+  font-weight: 700;
+}
+.reading:is([data-status='Out'], [data-status='Usual count'], [data-status='Stale']) {
+  color: var(--sub);
+}
+@media (max-width: 550px) {
+  .nearby small {
+    display: block;
+    margin: 4px 0 0;
+  }
+}
+
+.setEntry,
+.setEntry .grow,
+.setEntry .set {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.setEntry .set .meta {
+  white-space: normal;
+}
+
+@media (min-width: 801px) and (max-width: 1100px) {
+  .nav nav {
+    gap: 12px;
+  }
+  .nav .brand {
+    margin-right: 0;
+  }
+  .nav .searchBtn {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+  .nav .searchBtn span,
+  .nav .searchBtn kbd {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  nav a {
+    padding-inline: 2px;
+    font-size: clamp(10px, 2.75vw, 12px);
+  }
+}
+.restockGraph {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: clamp(12px, 3vw, 26px);
+  margin: 24px 0;
+}
+.graphHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.graphHead h2 {
+  font-size: clamp(20px, 4vw, 27px);
+  margin: 0;
+}
+.graphHead b {
+  font: 600 25px var(--type);
+}
+.graphHead select {
+  width: auto;
+  max-width: 100%;
+  font-size: 14px;
+  min-height: 36px;
+}
+.bars {
+  height: 130px;
+  margin: 10px 0 38px;
+  display: flex;
+  align-items: end;
+  background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 33%);
+  padding: 0 12px;
+}
+.bars button {
+  flex: 1;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  position: relative;
+  min-width: 0;
+  color: var(--sub);
+}
+.bars i {
+  background: var(--orange);
+  width: min(65%, 36px);
+  border-radius: 5px 5px 0 0;
+  position: relative;
+  opacity: 0.65;
+}
+.bars button[aria-pressed='true'] i,
+.bars button:hover i {
+  opacity: 1;
+}
+.bars button[aria-pressed='true'] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--orange) 9%, transparent);
+}
+.bars strong,
+.bars small {
+  font: 11px var(--mono);
+  position: absolute;
+  bottom: -22px;
+  white-space: nowrap;
+}
+.bars strong {
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 4px;
+  color: var(--ink);
+}
+.eventList {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.eventList div {
+  padding: 6px 0;
+}
+.eventList time {
+  font: 12px var(--mono);
+  margin-right: 6px;
+  color: var(--orange);
+}
+.restockGraph > small {
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.ipaDownload {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  min-height: 34px;
+  padding: 0 9px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.ipaDownload:hover,
+.ipaDownload:focus-visible {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+.ipaNote {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.ipaNote small {
+  color: var(--sub);
+}
+@media (min-width: 801px) and (max-width: 1230px) {
+  .nav {
+    gap: 10px;
+  }
+  .nav nav {
+    gap: 12px;
+  }
+  .nav .brand {
+    margin-right: 0;
+  }
+  .nav .searchBtn {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+  .nav .searchBtn span,
+  .nav .searchBtn kbd {
+    display: none;
+  }
+}
+@media (min-width: 801px) and (max-width: 960px) {
+  .nav .accountAccess span {
+    display: none;
+  }
+  .nav nav {
+    gap: 8px;
+  }
+  .nav nav a {
+    font-size: 13px;
+  }
+  .nav {
+    gap: 6px;
+  }
+}
+@media (max-width: 460px) {
+  .nav {
+    gap: 6px;
+  }
+  .nav .ipaDownload {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .nav {
+    gap: 3px;
+  }
+  .nav .brand {
+    font-size: 25px;
+    margin-right: 0;
+  }
+  .nav .brand svg {
+    width: 24px;
+  }
+  .nav .ipaDownload {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+}
+
+.zipForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.zipForm input {
+  width: 108px;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.zipForm .segments button {
+  min-height: 42px;
+}
+.stock .storeLink {
+  display: block;
+  text-align: left;
+  font: inherit;
+  letter-spacing: inherit;
+  min-height: 46px;
+  color: var(--ink);
+}
+.storeLink small {
+  display: block;
+  color: var(--orange);
+  font: 12px var(--mono);
+  letter-spacing: 0;
+  margin-top: 5px;
+}
+.storeLink:hover {
+  color: var(--orange);
+}
+.stockLine {
+  width: 100%;
+  display: block;
+  touch-action: pan-y;
+}
+.stock .restockGraph label select {
+  display: block;
+  width: 100%;
+  margin: 8px 0 18px;
+}
+
+.stock .restockGraph select {
+  color: var(--ink);
+  font-size: 16px;
+}
+.stock .restockGraph option {
+  background: var(--panel);
+  color: var(--ink);
+}
+.stock .storeLink small {
+  font-weight: 500;
+}
+.zipForm input {
+  font-size: 16px;
+  min-width: 94px;
+}
+@media (max-width: 600px) {
+  .zipForm {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .zipForm input,
+  .zipForm > .primary,
+  .zipForm > .secondary {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+  .zipForm > .secondary,
+  .zipForm > .primary {
+    font-size: 14px;
+    padding: 0 8px;
+  }
+  .zipForm .segments button {
+    padding-inline: 4px;
+    flex: 1;
+    white-space: nowrap;
+  }
+  .zipForm .segments {
+    width: 100%;
+    display: flex;
+  }
+}
+
+.favLine,
+.favoriteList > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.favLine h3 {
+  flex: 1;
+}
+.favLine h1 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.favLine small svg,
+.favLine strong svg {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.favControls {
+  border-block: 1px solid var(--line);
+  padding: 15px 0;
+  margin: 18px 0;
+}
+.favControls small {
+  display: block;
+  color: var(--sub);
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.favControls .secondary {
+  font-size: 13px;
+  padding: 8px;
+  white-space: nowrap;
+}
+.favControls p {
+  font-size: 14px;
+}
+.storeStar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--sub);
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.storeStar[aria-pressed='true'],
+.storeStar:hover {
+  color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 9%, transparent);
+}
+.favoriteList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  gap: 8px 24px;
+  margin-top: 12px;
+}
+.favoriteList > div {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.favoriteList a {
+  flex: 1;
+  font-weight: 600;
+}
+.favoriteList small {
+  display: inline;
+  font-weight: 400;
+}
+.stock .reading:hover,
+.favoriteList a:hover {
+  color: var(--orange);
+}
+.stock .reading:focus-visible {
+  outline: 2px solid var(--orange);
+}
+
+.productTrends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  column-gap: 32px;
+}
+.productTrends button {
+  display: grid;
+  grid-template-columns: 1fr 32% 30px;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 5px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.productTrends button[aria-pressed='true'],
+.productTrends button:hover {
+  color: var(--orange);
+}
+.productTrends small {
+  display: block;
+  font: 11px var(--mono);
+  color: var(--sub);
+  margin-top: 3px;
+}
+.productTrends b {
+  text-align: right;
+  font: 16px var(--mono);
+}
+.productTrends svg {
+  width: 100%;
+  color: var(--orange);
+}

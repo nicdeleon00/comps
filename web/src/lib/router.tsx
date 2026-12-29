@@ -52,6 +52,12 @@ function transition(update: () => void) {
 }
 
 export function navigate(to: string, { replace = false, scroll = true } = {}) {
+  // Discover, Collection, Sets and Watchlist are the new screens: a full load swaps over.
+  const target = parse(to)
+  if (/^\/(collection|sets(\/[^/]+)?|watchlist|discover)?$/.test(target.path) && !target.query.has('classic')) {
+    location.assign(withBase(target.path === '/' ? '/collection' : to))
+    return
+  }
   // A card opens over the page you're on (or over the same page as the card before it).
   const bg = isCard(parse(to).path) ? (loc.bg ? hrefOf(loc.bg) : !isCard(loc.path) ? hrefOf(loc) : null) : null;
   const next = parse(to, bg);
