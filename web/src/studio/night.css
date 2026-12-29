@@ -634,3 +634,6 @@
   width: 100%;
   color: var(--orange);
 }
+
+/* The footer also links the sections that have no tab. */
+footer.shell { flex-wrap: wrap; column-gap: 16px; }

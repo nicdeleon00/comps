@@ -2,17 +2,19 @@ import { render } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import './styles.css';
 import './pages.css';
+import '@fontsource-variable/geist/index.css';
+import '@fontsource-variable/source-serif-4/index.css';
+import './studio/classic-theme.css';
+import { Compass, Store, LibraryBig, Star, ArrowLeftRight, Layers } from 'lucide-react';
 import { useLocation, Link, closePanel, goBack } from './lib/router';
-import { useData, setToken, invalidate, STATIC } from './lib/api';
+import { setToken, invalidate, STATIC } from './lib/api';
 import { startSync } from './lib/sync';
-import { ago, num } from './lib/format';
-import type { Status } from './lib/types';
-import { Mark, IconMarket, IconTag, IconStack, IconStar, IconGear, IconSearch, IconBinder, IconChecklist, IconX, IconBack, IconHistory, IconStore, IconTrade, IconPeople } from './components/icons';
+import { IconGear, IconSearch, IconX, IconBack } from './components/icons';
 import { Palette, openPalette, type PaletteOpts } from './components/Palette';
 import { Sheet, Field } from './components/ui';
 import { SealedPage, SealedProductPage } from './pages/Sealed';
 import { TogetherPage } from './pages/Together';
-import { MarketPage, lastRefresh } from './pages/Market';
+import { MarketPage } from './pages/Market';
 import { DealsPage } from './pages/Deals';
 import { GradingPage } from './pages/Grading';
 import { CardPage } from './pages/CardPage';
@@ -31,24 +33,25 @@ import { TraderPage } from './pages/TradeTraders';
 import { useTradeWaiting } from './pages/tradeShared';
 import { SharedPage } from './pages/SharedCollection';
 import { CollectorsPage } from './pages/Collectors';
-import { useAccount } from './components/Account';
-import { accountsEnabled } from './lib/supabase';
 
-// The sections, in the same order as the iPhone app's tabs (the app has Scan, and Master Sets in Collection).
+// The same six sections as the new screens; the rest are linked from the foot of every page.
 const NAV = [
-  { href: '/', label: 'Collection', icon: IconStack, count: 'holdings' as const },
-  { href: '/trade', label: 'Trade', icon: IconTrade },
-  { href: '/deals', label: 'Deals', icon: IconTag, count: 'deals' as const },
-  { href: '/stock', label: 'Stock', icon: IconStore },
-  { href: '/mastersets', label: 'Master Sets', icon: IconChecklist },
+  { href: '/discover', label: 'Discover', icon: Compass },
+  { href: '/collection', label: 'Collection', icon: LibraryBig },
+  { href: '/sets', label: 'Sets', icon: Layers },
+  { href: '/watchlist', label: 'Watchlist', icon: Star },
+  { href: '/trade', label: 'Trade', icon: ArrowLeftRight },
+  { href: '/stock', label: 'Stock', icon: Store },
 ];
-// Sidebar only; on a phone these are reached from their section (History from Collection, Market from Deals, Watchlist from the top bar).
 const MORE = [
-  { href: '/market', label: 'Market', icon: IconMarket },
-  { href: '/collectors', label: 'Collectors', icon: IconPeople },
-  { href: '/history', label: 'History', icon: IconHistory },
-  { href: '/sets', label: 'Sets', icon: IconBinder },
-  { href: '/watchlist', label: 'Watchlist', icon: IconStar },
+  { href: '/deals', label: 'Deals' },
+  { href: '/grading', label: 'Grading' },
+  { href: '/mastersets', label: 'Master Sets' },
+  { href: '/market', label: 'Market' },
+  { href: '/sealed', label: 'Sealed' },
+  { href: '/sales', label: 'Sales' },
+  { href: '/history', label: 'History' },
+  { href: '/collectors', label: 'Collectors' },
 ];
 
 function route(path: string, panel = false) {
@@ -88,24 +91,9 @@ function route(path: string, panel = false) {
 
 /** The section a page belongs to (which tab is lit). */
 function sectionOf(path: string) {
-  if (path === '/' || path === '/collection' || path === '/history') return '/';
-  if (path === '/deals' || path === '/grading') return '/deals';
-  if (path === '/market' || path.startsWith('/sets')) return '/deals';
-  if (path.startsWith('/trade') || path === '/collectors') return '/trade';
-  return NAV.find((n) => n.href !== '/' && path.startsWith(n.href))?.href ?? null;
-}
-
-
-function Freshness({ st }: { st?: Status }) {
-  if (!st) return null;
-  const err = st.jobs.find((j) => j.status === 'error');
-  const t = lastRefresh(st);
-  return (
-    <div class="freshness" title={err ? `${err.name}: ${err.message}` : undefined}>
-      <span class={`dot ${st.running ? 'busy' : err ? 'err' : ''}`} />
-      <span>{st.demo ? 'Sample data' : st.running ? `Refreshing ${st.running === 'all' ? 'prices' : st.running}…` : t ? `Prices ${ago(t)}` : 'Not refreshed yet'}</span>
-    </div>
-  );
+  if (path === '/history' || path === '/sales' || path === '/report' || path === '/calc' || path === '/together') return '/collection';
+  if (path === '/collectors') return '/trade';
+  return NAV.find((n) => path === n.href || path.startsWith(n.href + '/'))?.href ?? null;
 }
 
 function TokenPrompt({ onDone }: { onDone: () => void }) {
@@ -117,17 +105,6 @@ function TokenPrompt({ onDone }: { onDone: () => void }) {
         <Field label="Token"><input class="input" type="password" value={v} onInput={(e) => setV((e.target as HTMLInputElement).value)} /></Field>
       </div>
     </Sheet>
-  );
-}
-
-function AccountChip() {
-  const user = useAccount();
-  if (!STATIC || !accountsEnabled) return null;
-  return (
-    <Link href="/settings#account" class="account-chip">
-      <span class="account-avatar">{user ? user.email.slice(0, 1).toUpperCase() : '?'}</span>
-      <span class="ellipsis">{user ? user.email : 'Sign in'}</span>
-    </Link>
   );
 }
 
@@ -211,7 +188,7 @@ function CardPanel({ children }: { children: preact.ComponentChildren }) {
   );
 }
 
-const TOP_LEVEL = new Set(['/', '/collection', '/trade', '/deals', '/grading', '/stock', '/mastersets', '/market']);
+const TOP_LEVEL = new Set(['/', '/collection', '/sets', '/watchlist', '/trade', '/deals', '/grading', '/stock', '/mastersets', '/market']);
 const parentOf = (path: string) => (path.startsWith('/sets/') ? '/sets' : path === '/sets' ? '/market' : path.startsWith('/mastersets/') ? '/mastersets' : path.startsWith('/trade/') ? '/trade' : path.startsWith('/stock/') ? '/stock' : path.startsWith('/sealed/') ? '/sealed' : '/');
 
 function App() {
@@ -219,10 +196,8 @@ function App() {
   const panelOpen = Boolean(loc.bg && loc.path.startsWith('/card/'));
   const path = panelOpen ? loc.bg!.path : loc.path;
   const panel = panelOpen ? route(loc.path, true) : null;
-  const { data: st } = useData<Status>('/api/status', { refresh: 30_000 });
   const [palette, setPalette] = useState<PaletteOpts | null>(null);
   const [needToken, setNeedToken] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const tradeWaiting = useTradeWaiting();
   const r = route(path);
 
@@ -233,16 +208,13 @@ function App() {
       else if (e.key === '/' && !(e.target as HTMLElement).closest('input,textarea,select')) { e.preventDefault(); openPalette(); }
     };
     const onAuth = () => setNeedToken(true);
-    const onScroll = () => setScrolled(scrollY > 40);
     addEventListener('comps:palette', onPal);
     addEventListener('keydown', onKey);
     addEventListener('comps:unauthorized', onAuth);
-    addEventListener('scroll', onScroll, { passive: true });
     return () => {
       removeEventListener('comps:palette', onPal);
       removeEventListener('keydown', onKey);
       removeEventListener('comps:unauthorized', onAuth);
-      removeEventListener('scroll', onScroll);
     };
   }, []);
 
@@ -250,40 +222,20 @@ function App() {
 
   return (
     <div class="shell">
-      <aside class="sidebar">
-        <Link href="/" class="brand"><Mark size={21} />Comps<span class="brand-sub">Pokémon</span></Link>
-        <button class="search-trigger" onClick={() => openPalette()}><IconSearch size={15} />Search<kbd>⌘K</kbd></button>
-        {NAV.map((n) => (
-          <Link href={n.href} class="nav-item" aria-current={sectionOf(path) === n.href && !MORE.some((m) => m.href === path) ? 'page' : undefined}>
-            <n.icon size={19} />{n.label}
-            {n.href === '/trade' && tradeWaiting > 0 && <span class="count badge">{tradeWaiting}</span>}
-            {n.count && st && st.counts[n.count] > 0 && <span class="count">{num(st.counts[n.count])}</span>}
-          </Link>
-        ))}
-        <div class="nav-label">More</div>
-        {MORE.map((n) => (
-          <Link href={n.href} class="nav-item" aria-current={path.startsWith(n.href) ? 'page' : undefined}><n.icon size={19} />{n.label}</Link>
-        ))}
-        <div class="sidebar-foot">
-          <AccountChip />
-          <Link href="/settings" class="nav-item" aria-current={path === '/settings' ? 'page' : undefined}><IconGear size={19} />Settings</Link>
-          <Freshness st={st} />
-        </div>
-      </aside>
-
+      <header class="sh-top">
+        {!TOP_LEVEL.has(path) && <button class="btn icon sm" onClick={() => goBack(parentOf(path))} aria-label="Back"><IconBack size={20} /></button>}
+        <Link href="/discover" class="sh-brand"><svg viewBox="0 0 46 40" width="40" height="36" aria-hidden="true"><path fill="currentColor" d="M1 33 14 5h7L8 33zm10 0L24 5h7L18 33zm10 0L34 5h7L28 33z" /></svg>Comps</Link>
+        <nav class="sh-nav" aria-label="Sections">
+          {NAV.map((n) => <Link href={n.href} aria-current={sectionOf(path) === n.href ? 'page' : undefined}>{n.label}{n.href === '/trade' && tradeWaiting > 0 ? ` (${tradeWaiting})` : ''}</Link>)}
+        </nav>
+        <button class="btn icon sm" onClick={() => openPalette()} aria-label="Search"><IconSearch size={19} /></button>
+        <Link href="/settings" class="btn icon sm" aria-label="Settings and account"><IconGear size={19} /></Link>
+      </header>
       <main class="main">
-        <div class={`mobile-top ${scrolled ? 'scrolled' : ''}`}>
-          {TOP_LEVEL.has(path)
-            ? <Link href="/" class="home-mark" aria-label="Comps home"><Mark size={24} /></Link>
-            : <button class="btn icon sm back-btn" onClick={() => goBack(parentOf(path))} aria-label="Back"><IconBack size={20} /></button>}
-          <span class="mt-title">{r.title}</span>
-          <div style={{ display: 'flex', gap: 4 }}>
-            <button class="btn icon sm" style={{ background: 'none' }} onClick={() => openPalette()} aria-label="Search"><IconSearch size={19} /></button>
-            <Link href="/watchlist" class="btn icon sm" style={{ background: 'none' }} aria-label="Watchlist"><IconStar size={19} /></Link>
-            <Link href="/settings" class="btn icon sm" style={{ background: 'none' }} aria-label="Settings"><IconGear size={19} /></Link>
-          </div>
-        </div>
         {r.el}
+        <nav class="sh-more" aria-label="More">
+          {MORE.map((n) => <Link href={n.href}>{n.label}</Link>)}
+        </nav>
       </main>
       {panel && <CardPanel>{panel.el}</CardPanel>}
 

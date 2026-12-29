@@ -1,0 +1,66 @@
+/* The new look on the current pages: same paper, ink, type and top/bottom bars as the Studio screens. */
+:root {
+  --font: 'Geist Variable', system-ui, sans-serif;
+  --font-display: var(--font);
+  --serif: 'Source Serif 4 Variable', Georgia, serif;
+  --t-display: 690 40px/1.08 var(--serif);
+  --t-title: 690 32px/1.12 var(--serif);
+  --t-heading: 690 23px/1.2 var(--serif);
+  --bg: #f8f7f2;
+  --bg-2: #efeee8;
+  --surface: #fffefa;
+  --surface-raised: #fffefa;
+  --bar: #f8f7f2;
+  --label: #182026;
+  --label-2: #5c5f5c;
+  --label-3: #989a94;
+  --sep: #d9d9d1;
+  --sep-strong: #babbb6;
+  --accent: #182026;
+  --accent-fill: rgba(24, 32, 38, 0.08);
+  --on-accent: #fffefa;
+  --up: #087553;
+  --down: #bf3530;
+  --spot: #c93b20;
+  --r-sm: 3px; --r-md: 5px; --r-lg: 6px; --r-xl: 10px; --r: 6px;
+  --content-w: 1344px;
+}
+:root[data-theme='dark'] {
+  --bg: #101317; --bg-2: #1b2026; --surface: #1b2026; --surface-raised: #232a31; --bar: #101317;
+  --label: #f4f1e9; --label-2: #b3babf; --label-3: #6d757b; --sep: #363e46; --sep-strong: #4a545e;
+  --accent: #f4f1e9; --accent-fill: rgba(244, 241, 233, 0.12); --on-accent: #101317;
+  --up: #65d6a4; --down: #ff877b; --spot: #ff895f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #101317; --bg-2: #1b2026; --surface: #1b2026; --surface-raised: #232a31; --bar: #101317;
+    --label: #f4f1e9; --label-2: #b3babf; --label-3: #6d757b; --sep: #363e46; --sep-strong: #4a545e;
+    --accent: #f4f1e9; --accent-fill: rgba(244, 241, 233, 0.12); --on-accent: #101317;
+    --up: #65d6a4; --down: #ff877b; --spot: #ff895f;
+  }
+}
+h1, h2, h3 { font-family: var(--serif); font-weight: 690; letter-spacing: -0.035em; }
+.shell { display: block; }
+.sh-top { width: 92%; max-width: var(--content-w); margin: 0 auto; height: 80px; display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--label); }
+.sh-brand { display: flex; align-items: center; gap: 4px; font-size: 34px; font-weight: 900; font-style: italic; letter-spacing: -2.4px; line-height: 1; color: var(--label); margin-right: auto; }
+.sh-brand svg { color: #ed4e28; }
+.sh-nav { display: flex; gap: clamp(16px, 2.3vw, 36px); margin-right: auto; }
+.sh-nav a { position: relative; padding: 6px 0; font-size: 15px; font-weight: 540; color: var(--label-2); }
+.sh-nav a[aria-current] { color: var(--label); font-weight: 720; }
+.sh-nav a[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 3px; background: #ed4e28; }
+.sh-top .btn.icon { background: none; }
+.sh-more { display: flex; flex-wrap: wrap; gap: 4px 18px; width: 92%; max-width: var(--content-w); margin: 32px auto 16px; padding-top: 14px; border-top: 1px solid var(--sep); font-size: 14px; }
+.sh-more a { color: var(--label-2); padding: 6px 0; }
+.sh-more a:hover { color: var(--spot); }
+.main .page { margin-left: auto; margin-right: auto; }
+.tabbar .tab[aria-current='page'] { color: var(--spot); }
+.tabbar .tab { font-size: 10px; }
+@media (max-width: 800px) {
+  .sh-nav { display: none; }
+  .sh-top { height: 68px; gap: 4px; }
+  .sh-brand { font-size: 30px; }
+  .tabbar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--bg); border-top: 1px solid var(--sep); padding: 4px 0 calc(4px + env(safe-area-inset-bottom)); }
+  .main { padding-bottom: 72px; }
+}
+@media (min-width: 801px) { .tabbar { display: none; } }
+@media print { .sh-top, .sh-more, .tabbar { display: none !important; } }

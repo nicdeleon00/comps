@@ -318,10 +318,11 @@ function App() {
       </main>
       <footer className="shell">
         <span>Comps · USD estimates · {new Date(market.date).toLocaleDateString()}</span>
-        <a className="link" href={base + 'sales'}>Sales</a>
-        <a className="link" href={base + 'mastersets'}>Master sets</a>
-        <a className="link" href={base + 'deals'}>Deals & grading</a>
-        <a className="link" href={base + 'collectors'}>Collectors</a>
+        {['deals', 'grading', 'mastersets', 'market', 'sealed', 'sales', 'history', 'collectors'].map((k) => (
+          <a className="link" key={k} href={base + k}>
+            {k === 'mastersets' ? 'Master Sets' : k[0].toUpperCase() + k.slice(1)}
+          </a>
+        ))}
         <a className="link" href={base + 'collection?classic'}>Binders, import & sharing</a>
       </footer>
       {p && (
