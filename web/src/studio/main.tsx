@@ -11,6 +11,7 @@ import './print.css'
 import './night.css'
 import './accounts.css'
 import { Trade, blank } from './Trade.tsx'
+import { Stock } from './Stock.tsx'
 import { findProducts, money, quote, normalize } from './model.ts'
 import type { Product, Category, Lot, Book } from './model.ts'
 import { load } from './feed.ts'
@@ -34,7 +35,7 @@ const tabs = [
   ['trade', 'Trade', ArrowLeftRight],
   ['stock', 'Stock', Store],
 ] as const
-const own = ['', 'discover', 'collection', 'sets', 'watchlist', 'trade']
+const own = ['', 'discover', 'collection', 'sets', 'watchlist', 'trade', 'stock']
 const readRoute = () => location.pathname.slice(base.length).replace(/\/+$/, '')
 const readCard = () => {
   const q = new URLSearchParams(location.search)
@@ -217,6 +218,20 @@ function App() {
     const offAuth = onAuth(reload)
     if (currentUser()) refreshSales().then(reload)
     window.addEventListener('popstate', move)
+    // Links between these screens change page without reloading the catalog.
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.('a')
+      if (!a || a.target || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return
+      const url = new URL(a.href)
+      if (url.origin !== location.origin || !url.pathname.startsWith(base) || url.searchParams.has('classic')) return
+      const path = url.pathname.slice(base.length)
+      if (!own.includes(path.split('/')[0])) return
+      e.preventDefault()
+      history.pushState({}, '', url.pathname + url.search)
+      move()
+      window.scrollTo(0, 0)
+    }
+    document.addEventListener('click', onClick)
     window.addEventListener('storage', reload)
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'k' && !document.querySelector('dialog[open]')) {
@@ -236,6 +251,7 @@ function App() {
       offSync()
       offAuth()
       window.removeEventListener('popstate', move)
+      document.removeEventListener('click', onClick)
       window.removeEventListener('storage', reload)
       window.removeEventListener('keydown', onKey)
       media.removeEventListener('change', theme)
@@ -261,7 +277,7 @@ function App() {
       </div>
     )
   const p = card.id ? products.get(card.id) : null
-  const [page, sub] = route.split('/')
+  const [page, sub, third] = route.split('/')
   const active = page === 'discover' ? '' : page
   const alerts = Object.entries(book.watch).filter(([k, v]) => v > 0 && (quote(products.get(+k)) ?? Infinity) <= v).length
   const link = (path: string) => ({
@@ -309,7 +325,9 @@ function App() {
         </div>
       </header>
       <main className="shell">
-        {page === 'trade' ? (
+        {page === 'stock' ? (
+          <Stock key={route} storeId={third} product={new URLSearchParams(location.search).get('upc') ?? undefined} />
+        ) : page === 'trade' ? (
           <Trade offers={offers} set={setOffers} />
         ) : page === 'collection' ? (
           <Collection />
