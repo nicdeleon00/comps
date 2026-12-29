@@ -54,7 +54,7 @@ function transition(update: () => void) {
 export function navigate(to: string, { replace = false, scroll = true } = {}) {
   // Discover, Collection, Sets and Watchlist are the new screens: a full load swaps over.
   const target = parse(to)
-  if (/^\/(collection|sets(\/[^/]+)?|watchlist|discover)?$/.test(target.path) && !target.query.has('classic')) {
+  if (/^\/(collection|sets(\/[^/]+)?|watchlist|discover|trade)?$/.test(target.path) && !target.query.has('classic')) {
     location.assign(withBase(target.path === '/' ? '/collection' : to))
     return
   }

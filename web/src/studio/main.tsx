@@ -9,6 +9,8 @@ import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 import './print.css'
 import './night.css'
+import './accounts.css'
+import { Trade, blank } from './Trade.tsx'
 import { findProducts, money, quote, normalize } from './model.ts'
 import type { Product, Category, Lot, Book } from './model.ts'
 import { load } from './feed.ts'
@@ -32,7 +34,7 @@ const tabs = [
   ['trade', 'Trade', ArrowLeftRight],
   ['stock', 'Stock', Store],
 ] as const
-const own = ['', 'discover', 'collection', 'sets', 'watchlist']
+const own = ['', 'discover', 'collection', 'sets', 'watchlist', 'trade']
 const readRoute = () => location.pathname.slice(base.length).replace(/\/+$/, '')
 const readCard = () => {
   const q = new URLSearchParams(location.search)
@@ -136,7 +138,8 @@ function App() {
     [overlay, panel] = useState<Panel>(null),
     [lot, edit] = useState<Lot | null>(null)
   const [toast, notice] = useState(''),
-    [version, bump] = useState(0)
+    [version, bump] = useState(0),
+    [offers, setOffers] = useState([blank(), blank()])
   const reload = () => bump((v) => v + 1)
   const scroll = useRef(0)
   const searchMemory = useRef<SearchMemory>({ query: '', type: 'all', limit: 36, scroll: 0 })
@@ -306,7 +309,9 @@ function App() {
         </div>
       </header>
       <main className="shell">
-        {page === 'collection' ? (
+        {page === 'trade' ? (
+          <Trade offers={offers} set={setOffers} />
+        ) : page === 'collection' ? (
           <Collection />
         ) : page === 'sets' ? (
           <Sets id={sub} key={sub} />
@@ -340,7 +345,15 @@ function App() {
           ) : overlay === 'deals' ? (
             <Deals full />
           ) : (
-            <SearchPanel choose={(x) => open(x)} memory={searchMemory.current} />
+            <SearchPanel
+              memory={overlay === 'search' ? searchMemory.current : undefined}
+              choose={(x) => {
+                if (overlay === 'search') return open(x)
+                const side = overlay === 'tradeGive' ? 0 : 1
+                setOffers(offers.map((o, i) => (i === side ? { ...o, products: [...o.products, x.id] } : o)))
+                panel(null)
+              }}
+            />
           )}
         </Dialog>
       )}

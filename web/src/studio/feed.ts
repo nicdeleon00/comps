@@ -18,7 +18,15 @@ export async function load() {
     if (!sets.has(p.setID)) sets.set(p.setID, [])
     sets.get(p.setID)!.push(p)
   })
-  return { products, all, sets, board: boardOf(all), deals: deals.items, date: en.updatedAt, switchDay: en.priceSwitchDay }
+  // Published with the prices; the simple rule below covers a publish that doesn't have it yet.
+  const published = (await json(data + 'board.json').catch(() => null)) as Board | null
+  const fallback = boardOf(all)
+  const board = published ? { ...fallback, ...published, art: [] } : fallback
+  for (const k of ['spotlight', 'movers', 'en', 'ja', 'sealed', 'sets'] as const) {
+    board[k] = board[k].filter((id) => products.has(id))
+    if (!board[k].length) board[k] = fallback[k]
+  }
+  return { products, all, sets, board, deals: deals.items, date: en.updatedAt, switchDay: en.priceSwitchDay }
 }
 /** The featured lists, picked here from published prices. */
 function boardOf(all: Product[]): Board {

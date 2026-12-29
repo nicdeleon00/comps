@@ -1,0 +1,133 @@
+.members {
+  overflow-wrap: anywhere;
+}
+.members .memberTitle,
+.friendForm,
+.members .shareBox,
+.swapCard,
+.members .codeSlip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.members h2 {
+  margin: 0;
+  letter-spacing: -0.04em;
+}
+.members h3 {
+  margin: 24px 0 6px;
+}
+.members p,
+.members small {
+  color: var(--sub);
+  line-height: 1.45;
+}
+.members small {
+  display: block;
+  margin: 5px 0;
+  font-size: 13px;
+}
+.members input,
+.members select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: white;
+  color: var(--ink);
+  margin: 5px 0 14px;
+  font-size: 16px;
+}
+.members .codeSlip {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-block: 1px dashed var(--line);
+  margin: 16px 0;
+  font-family: var(--mono);
+}
+.members .codeSlip button {
+  letter-spacing: 0.08em;
+  font-size: 16px;
+  user-select: text;
+}
+.members .friendForm input {
+  margin: 0;
+}
+.members .shareBox input {
+  width: 18px;
+  margin: 0;
+  height: 18px;
+  accent-color: var(--orange);
+}
+.members .shareBox {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.members .exchange {
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: #fffdf7;
+  border-radius: 6px;
+}
+.members .swapCard .photo,
+.members .swapCard .missing {
+  width: 46px;
+  flex: none;
+}
+.members .swapCard {
+  text-align: left;
+  font-size: 14px;
+}
+.members .pickSwap {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  color: inherit;
+}
+.members .pickSwap[aria-pressed='true'] {
+  background: #ffe6d9;
+  outline: 1px solid var(--orange);
+}
+.members button:disabled {
+  opacity: 0.5;
+}
+.members .actions {
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.members .primary,
+.members .secondary {
+  white-space: nowrap;
+}
+.members [role='alert'] {
+  color: var(--red);
+}
+.nav .accountAccess {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  font-weight: 650;
+  color: var(--ink);
+  padding: 5px 0;
+}
+.nav .accountAccess:hover {
+  color: var(--orange);
+}
+@media (max-width: 1190px) {
+  .nav .accountAccess span {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  .nav.shell {
+    gap: 7px;
+  }
+  .nav .brand {
+    margin-right: 0;
+  }
+}

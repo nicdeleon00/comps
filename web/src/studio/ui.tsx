@@ -6,7 +6,7 @@ import type { Book, Lot, Product, Point } from './model.ts'
 import type { Market } from './feed.ts'
 
 export type Panel =
-  'search' | 'deals' | 'movers' | 'alerts' | null
+  'search' | 'deals' | 'movers' | 'alerts' | 'tradeGive' | 'tradeGet' | null
 type Shared = Market & {
   book: Book
   save: (b: Book, why?: string) => void

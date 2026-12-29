@@ -5,6 +5,7 @@
 //   data/sets/<groupId>.json      every card in a set, priced
 //   data/cards/<shard>.json       full card detail (history, grading, signals) for cards worth ≥ $1
 //   data/index.json               compact catalog for search, scanning and pricing on the phone
+//   data/board.json               featured lists and their price history for the website's Discover screen
 //   data/sealed.json              sealed products: [id, name, type, setId, market, lowestAsk, image]
 //   data/index-ja.json            the same for Japanese cards
 
@@ -15,6 +16,7 @@ import { safeJSON, log } from './lib/util.js';
 import { buildIndex, byPrinting } from './catalogIndex.js';
 import { sealedIndex, sealedHistory } from './sealed.js';
 import { buildJapaneseIndex } from './japan.js';
+import { buildBoard } from './board.js';
 
 const SHARDS = 128;
 export const shardOf = (id) => {
@@ -84,6 +86,10 @@ export async function exportStatic({ db, api, outDir, minDetailUsd = 1 }) {
   // Japanese cards, in their own file (see japan.js).
   const japan = buildJapaneseIndex(db);
   if (japan.cards.length) write(outDir, 'index-ja.json', japan);
+
+  const series = (id, variant) => (shards[shardOf(`tcg:${id}`)][`tcg:${id}`]?.history?.[variant] ?? []).filter((p) => p[1] != null).map((p) => [p[0], p[1]]);
+  const allIds = [...cards, ...(japan.cards ?? [])].map((c) => c[0]).concat(sealedIndex(db).items.map((i) => i[0]));
+  write(outDir, 'board.json', buildBoard({ cards, allIds, seriesOf: series }));
 
   log.info(`export: ${cards.length} cards in index, ${japan.cards.length} Japanese, ${ids.length} detail pages, ${sets.items.length} sets → ${outDir}`);
   return { cards: cards.length, details: ids.length, sets: sets.items.length };
