@@ -28,13 +28,23 @@ export function createLot(p: Product, v = p.variants[0][0]): Lot {
   }
 }
 export function download(name: string, body: string) {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(
-    new Blob([body], { type: name.endsWith('.csv') ? 'text/csv' : 'application/json' }),
-  )
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+  const type = name.endsWith('.csv') ? 'text/csv' : 'application/json'
+  const save = () => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([body], { type }))
+    a.download = name
+    document.body.append(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+  }
+  // Phones often ignore a download link (notably an iPhone home screen app), so offer the share
+  // sheet there. Computers, and phones that cannot share this kind of file, download as before.
+  const data = { files: [new File([body], name, { type })] }
+  if (!matchMedia('(pointer: coarse)').matches || !navigator.canShare?.(data)) return save()
+  navigator.share(data).catch((e) => {
+    if (e?.name !== 'AbortError') save()
+  })
 }
 export function LotForm({ initial, close }: { initial: Lot; close: () => void }) {
   const { book, products, save } = useApp(),
